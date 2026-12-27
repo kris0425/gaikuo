@@ -1,4 +1,5 @@
 // 介面共用工具：建立元素、數字格式、設定、縮圖佇列
+import { fireThumb } from './world-fire.js';
 import * as models from './models.js';
 import { CAT, ZKEY } from './data.js';
 import { ico, CATICO, ZICO } from './ui-icons.js';
@@ -32,16 +33,16 @@ export function keep() { try { localStorage.setItem(KEY, JSON.stringify(settings
 export const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // 縮圖：先放自己畫的方塊圖，模型組有圖就換上。每次更新最多做一張，不卡畫面
-const cache = new Map, queue = [];
+const cache = new Map, queue = [], NIGHT = '<svg viewBox="0 0 100 100"><rect width="100" height="100" rx="10" fill="#141d42"/></svg>';
 export function thumb(key, size = 128, art) {
-  const box = el('span.thumb', { html: art || blockArt(key) }), have = cache.get(key + size);
+  const box = el('span.thumb', { html: art || (key.startsWith('f:') ? NIGHT : blockArt(key)) }), have = cache.get(key + size);
   if (have) use(box, have); else if (have !== null) queue.push([box, key, size]); return box }
 function use(box, src) { const im = el('img', { alt: '', draggable: false, src }); im.decoding = 'async'; box.replaceChildren(im) }
 export function thumbTick(ms = 5) {
   const t = performance.now(); let skip = 0;
   while (queue.length && performance.now() - t < ms && skip < 40) {
     const [box, key, size] = queue.shift(); if (!box.isConnected) { skip++; if (box._w !== 1) { box._w = 1; queue.push([box, key, size]) } continue }
-    const id = key + size; let u = cache.get(id); if (u === undefined) { try { u = models.getThumb?.(key, size) || null; if (u && typeof u != 'string') u = u.toDataURL('image/png') } catch (e) { console.error('縮圖畫不出來', key, e); u = null } cache.set(id, u) } if (u) use(box, u) } }
+    const id = key + size; let u = cache.get(id); if (u === undefined) { try { u = (key.startsWith('f:') ? fireThumb(key.slice(2), size) : models.getThumb?.(key, size)) || null; if (u && typeof u != 'string') u = u.toDataURL('image/png') } catch (e) { console.error('縮圖畫不出來', key, e); u = null } cache.set(id, u) } if (u) use(box, u) } }
 
 // 備用插圖：一塊方格基地上的等角方塊，加上類別圖示
 export function blockArt(key) {
