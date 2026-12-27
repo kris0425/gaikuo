@@ -10,7 +10,7 @@ import { husk } from './world-warm.js';
 const DEEP = WATER_Y - .8 /* 水要多深才划得動 */, LANE = 7.4, SEG = 16, PI2 = Math.PI * 2;
 // 找賽道：離岸至少兩格的水面裡，最長、最靠近市中心、又看得到岸邊的一段。回傳起點、方向、長度（公尺）、幾條水道
 export function course(sim) {
-  const D = new Uint8Array(N * N).fill(9), q = []; for (let i = 0; i < N * N; i++) if (sim.terrain[i] !== T.WATER || sim.road[i] || sim.elev?.[i] || sim.rl?.[i] || sim.cellB[i]) { D[i] = 0; q.push(i) }
+  const D = new Uint8Array(N * N).fill(9), q = [], quay = sim.ferryQuay?.(); /* 渡輪碼頭前面不划龍舟 */ for (let i = 0; i < N * N; i++) if (sim.terrain[i] !== T.WATER || sim.road[i] || sim.elev?.[i] || sim.rl?.[i] || sim.cellB[i] || quay?.has(i)) { D[i] = 0; q.push(i) }
   for (let h = 0; h < q.length; h++) { const i = q[h], x = i % N, d = D[i] + 1; if (d > 6) break; for (const j of [x ? i - 1 : -1, x < N - 1 ? i + 1 : -1, i - N, i + N]) if (j >= 0 && j < N * N && D[j] > d) { D[j] = d; q.push(j) } }
   const hub = sim._hub?.() || { x: N / 2, z: N / 2 }, at = (x, z) => { const a = Math.floor(x), b = Math.floor(z); return a < 1 || b < 1 || a > N - 2 || b > N - 2 ? 0 : D[ix(a, b)] };
   for (const [need, lanes, lo] of [[2, 4, 9], [2, 4, 6.5], [1, 2, 5]]) { let best = null, bs = -1e9;
@@ -44,7 +44,7 @@ export function createRegatta(W) {
   let eye = null; const mid = () => { const c = R.c, a = R.b.map(b => b.s); return c.at(c.S0 - 4 + (Math.max(...a) + Math.min(...a)) / 2, 0) };
   // 賽道再往水深的地方挪一挪：從船尾到停船的地方，每條水道都要真的有水，不能擱在沙灘或穿過橋
   function fit(c) {
-    const hw = c.lanes * LANE / 2, dry = (t, x) => { const X = c.x + c.dx * t + c.dz * x, Z = c.z + c.dz * t - c.dx * x, i = Math.floor((X + HALF) / CELL), k = Math.floor((Z + HALF) / CELL); if (!inMap(i, k)) return true; const j = ix(i, k); return sim.terrain[j] !== T.WATER || !!sim.road[j] || !!sim.elev?.[j] || !!sim.rl?.[j] || !!sim.cellB[j] || W.groundY(X, Z) > DEEP }; let best = null, bs = -1e9;
+    const hw = c.lanes * LANE / 2, dry = (t, x) => { const X = c.x + c.dx * t + c.dz * x, Z = c.z + c.dz * t - c.dx * x, i = Math.floor((X + HALF) / CELL), k = Math.floor((Z + HALF) / CELL); if (!inMap(i, k)) return true; const j = ix(i, k); return sim.terrain[j] !== T.WATER || !!sim.road[j] || !!sim.elev?.[j] || !!sim.rl?.[j] || !!sim.cellB[j] || !!sim.ferryQuay?.().has(j) || W.groundY(X, Z) > DEEP }; let best = null, bs = -1e9;
     for (let o = -30; o <= 30; o += 2) { let a = null, run = 0, at = 0; for (let t = -40; t <= c.len + 40; t += 4) { let ok = true; for (let x = -hw; ok && x <= hw + .01; x += hw / 4) ok = !dry(t, o + x); if (ok) { a ??= t; if (t - a > run) { run = t - a; at = a } } else a = null } const s = Math.min(run, 212) - Math.abs(o) * .5; if (s > bs) { bs = s; best = { o, run, at } } }
     if (best && best.run > 76) { const { o, run, at } = best; c.x += c.dx * at + c.dz * o; c.z += c.dz * at - c.dx * o; c.len = run } return c }
   function watch() {

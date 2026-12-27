@@ -20,7 +20,7 @@ const wheel = (k, x, y, z, r = .5, c = '#e2452f') => k.d(() => { k.tube([x, y, z
 // 欄杆：柱子加兩道扶手，不擋視線
 export const rail = (k, a, b, h = 1.05, c = '#f4f6f5', gap = 2.2) => k.d(() => k.part(() => { const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) / gap)); for (const y of [h, h * .52]) k.tube([a[0], a[1] + y, a[2]], [b[0], b[1] + y, b[2]], .055, 3, 'plain', c); for (let i = 0; i <= n; i++) { const t = i / n, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, z = a[2] + (b[2] - a[2]) * t; k.tube([x, y, z], [x, y + h, z], .06, 3, 'plain', c) } }));
 const ringRail = (k, x, y, z, r, n = 12, h = 1.05, c = '#f4f6f5', skip) => k.d(() => k.part(() => { for (let i = 0; i < n; i++) { if (skip?.(i)) continue; const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, p = [x + Math.sin(a) * r, y, z + Math.cos(a) * r], q = [x + Math.sin(b) * r, y, z + Math.cos(b) * r]; for (const e of [h, h * .52]) k.tube([p[0], y + e, p[2]], [q[0], y + e, q[2]], .055, 3, 'plain', c); k.tube(p, [p[0], y + h, p[2]], .06, 3, 'plain', c) } }));
-const lampPost = (k, x, y, z, h = 4) => k.d(() => { k.tube([x, y, z], [x, y + h, z], .09, 4, 'plain', '#5d6a70'); k.as(FX.NIGHT, () => k.blob(x, y + h + .15, z, .36, .36, .36, '#fff0c8', '#fff6de', 0, 'emit', -1)) });
+export const lampPost = (k, x, y, z, h = 4) => k.d(() => { k.tube([x, y, z], [x, y + h, z], .09, 4, 'plain', '#5d6a70'); k.as(FX.NIGHT, () => k.blob(x, y + h + .15, z, .36, .36, .36, '#fff0c8', '#fff6de', 0, 'emit', -1)) });
 // 圓形沉澱池：池壁、水面、慢慢轉的刮泥橋
 function clarifier(k, x, z, r, tint, h = 1.4) {
   k.cyl(x, .05, z, r, r, h, 18, 'conc', '#e6e2d8', { cap: '' }); if (!k.lod) lathe(k, x, h + .05, z, [[r, 0], [r - .5, 0], [r - .5, -.55]], 18, 'plain', ['#f4f1ea', '#e8e4da', '#8a9a90']); k.as(FX.OFF, () => k.fan(x, h - .4, z, r - .45, 0, 18, 'flow', tint));
@@ -92,8 +92,8 @@ export const water = {
    k 的座標同基地（背面 −z）；o：Z 背面邊緣、X 半寬、L 從邊緣到取水口或水線的距離、g(x,z) 地面高度、wet(x,z) 夠不夠深 */
 // 渠底：每一段都要高過下面的沙灘，而且只能往海的方向越來越低
 const bed = (o, w, n, f) => { const B = [], s = o.L / n; for (let i = 0; i <= n; i++) { let h = f(i / n); for (const q of [-1, -.5, 0, .5, 1]) for (const e of i < n ? [0, .5] : [0]) h = Math.max(h, o.g(q * w, -o.Z - s * (i + e)) + .1); B.push(h) } for (let i = n - 1; i >= 0; i--) B[i] = Math.max(B[i], B[i + 1]); return B };
-const GAPS = { fport: [[-28.4, -21.6], [21.6, 28.4]], desal: [[22.6, 30]], pier: [[-4.6, 4.6]], pump: [[2.9, 7.6]], bigpump: [[-15.8, 15.8]], outlet: [[-5.6, 5.6]], wwtp: [[-6.8, 6.8]] };
-function quay(k, key, o) { // 護岸：背面與兩側的擋土牆、壓頂、防撞輪胎、爬梯
+export const GAPS = { fport: [[-28.4, -21.6], [21.6, 28.4]], desal: [[22.6, 30]], pier: [[-4.6, 4.6]], pump: [[2.9, 7.6]], bigpump: [[-15.8, 15.8]], outlet: [[-5.6, 5.6]], wwtp: [[-6.8, 6.8]] };
+export function quay(k, key, o) { // 護岸：背面與兩側的擋土牆、壓頂、防撞輪胎、爬梯
   const { X, Z } = o, low = Math.min(...[-1, -.5, 0, .5, 1].flatMap(t => [o.g(t * X, -Z), o.g(t * X, -Z - 3)])), y0 = Math.min(-1, low) - 1; k.wall(X, -Z, -X, -Z, y0, .12, 'conc', [shade(CONC, .62), shade(CONC, .62), CONC, CONC]); k.wall(-X, -Z, -X, Z, y0, .12, 'conc', CONC); k.wall(X, Z, X, -Z, y0, .12, 'conc', CONC); const gaps = GAPS[key] || [];
   k.box(0, .02, -Z + .3, X * 2 + .3, .26, .9, 'conc', '#f0ede5', { skip: '' }); if (low < -1.2) for (let x = -X + 2; x < X; x += 4) if (!gaps.some(([a, b]) => x > a - .6 && x < b + .6)) { k.box(x, -1.35, -Z - .18, .95, .95, .36, 'plain', '#2b2f31', { skip: '' }); k.box(x, -1.1, -Z - .37, .42, .42, .02, 'plain', '#5c6366', { skip: '' }) }
   if (low < -1.6) k.box(-X + .9, y0, -Z - .1, .62, -y0 + .9, .1, 'louver', YEL, { skip: '' }) }
