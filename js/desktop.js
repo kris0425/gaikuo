@@ -20,7 +20,7 @@ function bar() {
   if (!d?.window || !d.Menu || !acts) return; const M = (label, k, accelerator, any) => ({ label, ...(accelerator ? { accelerator } : {}), click: () => { d.window.show().catch(() => { }); if (any || can()) acts[k]() } }), line = { type: 'separator' };
   d.Menu.setApplicationMenu([
     { label: '遊戲', submenu: [M('新城市', 'fresh', 'CmdOrCtrl+N', 1), line, M('存檔', 'save', 'CmdOrCtrl+S'), M('存檔與讀檔', 'saves', 'CmdOrCtrl+O'), line, M('設定', 'set')] },
-    { role: 'editMenu' }, { label: '檢視', submenu: [M('全螢幕', 'full', '', 1), M('藏起介面', 'bare', 'CmdOrCtrl+Shift+H'), M('拍照', 'photo', 'CmdOrCtrl+Shift+P')] },
+    { role: 'editMenu' }, { label: '檢視', submenu: [M('全螢幕', 'full', '', 1), M('藏起介面', 'bare', 'CmdOrCtrl+Shift+H'), M('拍照', 'photo', 'CmdOrCtrl+Shift+P'), M('逛街', 'walk')] },
     { label: '說明', submenu: [M('操作說明', 'help', '', 1), M('建築圖鑑', 'deck'), M('設定集', 'book', '', 1)] }]).catch(e => console.debug('選單', e.message)) }
 
 // 程式圖示：路牌藍底白框，裡面一排街屋和一條路
