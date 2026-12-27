@@ -73,7 +73,7 @@ export const PARTS = {
   /* 神轎：兩根長轎槓，轎身雕花貼金，兩層翹脊頂，前後掛燈籠。骨頭 0 轎身，1～4 四角的燈籠，5 前後的小燈串 */
   sedan(k) {
     const w = .62, d = .74, y0 = .92, y1 = 2.14, z = 0; // 半寬、半深、轎底、簷口
-    for (const s of [-1, 1]) { k.C('#8a1a14', 0, .5).tube([s * .5, 1.12, -2.6], [s * .5, 1.12, 2.6], .048, .048, 9); k.C(GOLD, 0, .9); for (const q of [-2.6, 2.6]) k.ball(s * .5, 1.12, q, .062, .062, .062, 9); for (const q of [-1.9, -1.1, 1.1, 1.9]) k.at(s * .5, 1.12, q, { rx: PI / 2 }, () => k.lathe([[.056, -.04], [.056, .04]], 9)) } for (const q of [-2.05, -1.25, 1.25, 2.05]) { k.C('#8a1a14', 0, .5).tube([-.72, 1.2, q], [.72, 1.2, q], .034, .034, 7); k.C(GOLD, 0, .9); for (const s of [-.72, .72]) k.ball(s, 1.2, q, .044, .044, .044, 7) }
+    const px = SEDAN.x, py = SEDAN.y; for (const s of [-1, 1]) { k.C('#8a1a14', 0, .5).tube([s * px, py, -2.75], [s * px, py, 2.75], .046, .046, 9); k.C(GOLD, 0, .9); for (const q of [-2.75, 2.75]) k.ball(s * px, py, q, .06, .06, .06, 9); for (const q of [-1.7, -.95, .95, 1.7]) k.at(s * px, py, q, { rx: PI / 2 }, () => k.lathe([[.054, -.04], [.054, .04]], 9)); k.C('#8a1a14', 0, .4); for (const q of [-.55, .55]) k.box(s * (px - .05), py - .05, q, .14, .1, .1) } for (const q of [-1.0, 1.0]) { k.C('#8a1a14', 0, .5).tube([-px - .06, py + .07, q], [px + .06, py + .07, q], .03, .03, 7); k.C(GOLD, 0, .9); for (const s of [-1, 1]) k.ball(s * (px + .06), py + .07, q, .038, .038, .038, 7) }
     // 轎底：一層一層往外的台座
     k.C('#ffffff', 0, .7); k.box(0, y0, z, w * 2 + .14, .1, d * 2 + .14, { all: 'key', t: 'gold' }); k.box(0, y0 + .1, z, w * 2 + .06, .16, d * 2 + .06, { all: 'belt', t: 'gold' }); k.box(0, y0 - .06, z, w * 2 + .06, .06, d * 2 + .06, { all: 'key', t: 0 }); k.C('#ffffff').frill([[-w - .03, y0 - .04, d + .03], [w + .03, y0 - .04, d + .03], [w + .03, y0 - .04, -d - .03], [-w - .03, y0 - .04, -d - .03]], .16, .7);
     // 四根盤龍柱、前後裙板、兩側花窗
@@ -88,7 +88,7 @@ export const PARTS = {
     // 發光的邊：現在的神轎都會裝小燈
     k.C('#ffc04a', 1); if (!k.far) for (const [Y, a, b, l] of [[y1 + .0, .885, 1.005, .17], [y1 + .48, .605, .625, .15]]) for (let i = 0; i < 40; i++) { const t = i / 40 * 4, q = t | 0, f = t - q, C = [[-1, 1], [1, 1], [1, -1], [-1, -1]], A = C[q], B = C[(q + 1) % 4], X = A[0] + (B[0] - A[0]) * f, Z = A[1] + (B[1] - A[1]) * f; k.ball(X * a, Y - .02 + abs(f * 2 - 1) ** 3 * l, Z * b, .014, .014, .014, 4) }
     [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([sx, sz], i) => { k.bone(i + 1); k.C('#5a3a1c').tube([0, 0, 0], [0, -.07, 0], .005, .005, 3); k.at(0, -.24, 0, () => lantern(k, .125, .3, 1)) }); k.bone(0) },
-  // 後面跟著的香爐擔：一根扁擔挑兩個雕花箱
+  // 香擔：一根扁擔挑兩個雕花箱
   joust(k) { k.C(BAM, 0, .2).tube([0, 1.44, -1.05], [0, 1.44, 1.05], .026, .026, 7); for (const s of [-1, 1]) { k.bone(s < 0 ? 1 : 2); k.C('#a3211a'); for (const x of [-.17, .17]) for (const z of [-.13, .13]) k.tube([0, 0, 0], [x, -.52, z], .006, .006, 3); k.C('#ffffff', 0, .6); k.box(0, -1.02, 0, .4, .38, .32, { all: 'carve', t: null }); k.box(0, -1.06, 0, .46, .05, .38, { all: 'key', t: null }); k.box(0, -.65, 0, .46, .06, .38, { all: 'key', t: null }); k.C(GOLD, .12, .9).at(0, -.59, 0, () => { k.lathe([[.05, 0], [.11, .05], [.12, .11], [.1, .14]], 12); if (!k.far) for (let i = 0; i < 5; i++) { const a = i * 1.26; k.C('#c2352a').tube([sin(a) * .04, .1, cos(a) * .04], [sin(a) * .07, .32, cos(a) * .07], .004, .004, 3); k.C('#ff7a2a', 1).ball(sin(a) * .07, .325, cos(a) * .07, .007, .008, .007, 4) } }) } k.bone(0) },
 
   /* 大神尪：一高一矮。骨頭 0 身體、1 左臂、2 右臂、3 頭、4 左腿、5 右腿。袖子長長的，走路時整隻手甩起來 */
@@ -167,6 +167,7 @@ const trim = (k, P, r, c) => { const m = P.length - 1; for (let i = 0; i < m; i+
 // 火焰葉：從 p 往 d 長出去，中間鼓、尖端收；up 是葉面的朝向
 const leaf = (k, p, d, up, len, w, c, curl = .3, gw = .05, tex = 'leaf') => { const D = nrm(d), S = nrm([D[1] * up[2] - D[2] * up[1], D[2] * up[0] - D[0] * up[2], D[0] * up[1] - D[1] * up[0]]), U = [S[1] * D[2] - S[2] * D[1], S[2] * D[0] - S[0] * D[2], S[0] * D[1] - S[1] * D[0]]; k.C(c, gw).move(MOVE.HANG, () => k.grid(2, k.sg(5), (s, t) => { const x = (s * 2 - 1) * w * (1 - t) ** .75 * (.55 + 1.1 * t * (1 - t) * 1.6), y = curl * t * t * len + (1 - (s * 2 - 1) ** 2) * w * .3 * (1 - t); return [0, 1, 2].map(q => p[q] + D[q] * t * len + S[q] * x + U[q] * y) }, tex, { w: (s, t) => t * .5 })) };
 
+export const SEDAN = { x: .74, y: 1.45 }; // 轎槓離中心多遠、多高（剛好在肩上）
 export const DRAGON = { n: 22, len: 11.5 };
 // 龍頭：寬額、翹鼻、鹿角、長鬚、兩排火焰鬃。原點在脖子後面，嘴朝 +z；骨頭 1 是下巴
 function dragonHead(k) {

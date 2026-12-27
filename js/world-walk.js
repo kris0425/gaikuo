@@ -83,6 +83,7 @@ export function createWalk(W) {
   /* ---- 和路上的人車相處 ---- */
   function crowd(dt) {
     for (const v of near) if (!ride && inCar(v, P.x, P.z, R * .7)) { const s = Math.sin(v.yaw), k = Math.cos(v.yaw), l = (P.x - v.x) * k - (P.z - v.z) * s, q = (l < 0 ? -1 : 1) * 3.2 * dt; go(k * q, -s * q, R) } // 車子靠過來：往旁邊讓
+    if (W.parade?.on && !ride) W.parade.nudge(P, (a, b) => go(a, b, R), dt);
     for (const p of W.people.Q) { const dx = p.px - P.x, dz = p.pz - P.z, d = Math.hypot(dx, dz); if (d > 1.5 || d < .01) continue; const n = [[0, 1], [1, 0], [0, -1], [-1, 0]][p.side], s = dx * n[0] + dz * n[1]; p.o += (s < 0 ? -1 : 1) * dt * 1.5 * (1.5 - d) * (Math.abs(p.o) < 8 ? 1 : 0); if (d < .62 && !ride) go(-dx / d * dt * 1.4, -dz / d * dt * 1.4, R) } }
   // 車流來問：玩家在這台車前面幾公尺（world-traffic.js）。沒擋到就回很大的數字
   function ahead(v) { if (!on || v.yaw === undefined) return 1e3; const dx = P.x - v.x, dz = P.z - v.z; if (dx * dx + dz * dz > 1500 || Math.abs(v.y - P.y) > 2.4) return 1e3; const s = Math.sin(v.yaw), k = Math.cos(v.yaw), f = dx * s + dz * k, G = W.traffic.G[v.k]; if (f < G.z1 * .5 || Math.abs(dx * k - dz * s) > G.w + (ride ? .75 : .6)) return 1e3; api.pace = Math.max(0, P.v * Math.cos(P.yaw - v.yaw)); return Math.max(.05, f - G.len / 2 - (ride ? 1.2 : .4)) }
