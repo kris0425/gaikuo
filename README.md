@@ -23,16 +23,16 @@ node test/start.js     # 試跑一支測試，看到「全部正確」就對了
 
 ## 測試
 
-- `bash tools/test-all.sh`：一次跑 23 支，約五分鐘，每支都要 `exit 0`。
+- `bash tools/test-all.sh`：一次跑 26 支，約六分鐘，每支都要 `exit 0`。
 - `node test/start.js`、`node test/play.js river`：開始畫面、實際蓋一座城市。
 - `node test/warm.js 390 844 touch low 1`（再跑 `2`）：第一次畫的時候不能卡。
 - `node test/models-check.mjs`、`models-holes.mjs`、`models-float.mjs`、`models-tex.mjs`：模型有沒有破洞、浮空、貼圖錯。
 - `node test/sim-hash.mjs river good 600 .37`：模擬結果要和下面一樣。只改畫面卻變了，就是改壞了。
 
 ```
-540:5929:29596:86d1d470ee:41eaf58246:0892cb1960
-570:6486:25844:fad92d4004:2c97b80171:28ada79931
-600:6868:27804:c0bae99603:7987f5aecc:eb9ea6d5d7
+540:5985:29999:34e6e97d58:a200d140a9:64f9ff9ec6
+570:6556:21019:fb3587c4ee:21fedfb62f:64f9ff9ec6
+600:6771:20973:ca89a50d43:efd6af8b3d:a906752ce8
 ```
 
 - 主畫面版：先 `node app/build.mjs`，再 `node test/app-offline.js a`（離線）、`b`（換新版、斷線）、`c`（iPhone）。上線後用 `node test/app-live.js home` 和 `python3 test/app-check.py` 檢查網址。

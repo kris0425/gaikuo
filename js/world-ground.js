@@ -130,7 +130,7 @@ export function createGround(W) {
       #else
       float fr=.03+.72*pow(clamp(1.-dot(V,wN),0.,1.),4.); totalEmissiveRadiance+=uSky*fr*(1.-uLayer*.8);
       #endif
-      float sp=pow(max(dot(wN,H),0.),240.)*3.2+pow(max(dot(wN,H),0.),38.)*.10; totalEmissiveRadiance+=uSunCol*sp*(1.-uLayer)*.8; 
+      /* 波光：近看一點一點，遠看連成一條光路；雲越厚越淡 */ float nh=max(dot(wN,H),0.), clr=1.-clamp(uWx.z,0.,1.), sp=(pow(nh,mix(1300.,260.,smoothstep(140.,1100.,length(cameraPosition-vWp))))*2.2+pow(nh,40.)*.05)*clr*clr*clr; totalEmissiveRadiance+=uSunCol*sp*(1.-uLayer)*.8;
       #ifndef LUX
       vec4 lm=lightMap(mapUv(vWp)); totalEmissiveRadiance+=lm.rgb*uNight*.35;
       #endif
