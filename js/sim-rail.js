@@ -84,7 +84,7 @@ export function mixRail(S) {
       let { cost, reason, bad } = p, warn = ''; if (!this.unlocked(R.key)) { bad++; reason = `${MILESTONES[R.unlock].name}（${fmt(MILESTONES[R.unlock].pop)} 人）解鎖` }
       const stc = new Set; if (p.st) for (const s of p.st.L) { const o = this.stops.find(q => q.id === s.id && s.id); if (!o || o.i !== s.i) for (const i of this.stopCells(s)) stc.add(i) } const cells = [...new Set([...p.all, ...stc])].map(i => ({ x: i % N, z: i / N | 0, ok: p.ok.get(i) ?? true, bridge: this.terrain[i] === T.WATER, ...(this.cellB[i] && p.ok.get(i) ? { over: 1 } : 0), ...(stc.has(i) ? { st: 1 } : 0), v: p.B[i] & 15 }));
       const q = this._raze(p.old, cells); if (q) cost += q.cost - q.refund; if (!bad && !this.sandbox && cost > 0 && this.stats.money < cost) { bad++; reason = '錢不夠' }
-      if (!bad && p.st) { const dry = p.st.L.filter(s => !s.id && this._stopRoad(k, s.i, s.ax) < 0).length; if (dry) warn = `有 ${dry} 站旁邊沒有路，乘客走不到` }
+      if (!bad && p.st) { const dry = p.st.L.filter(s => !s.id && this._stopRoad(k, s.i, s.ax) < 0).length; if (dry) warn = `有 ${dry} 站沒有路可到` }
       const names = new Set; if (p.joined.size) for (const l of this.railNet().lines) if (l.k === k && p.joined.has(l.comp)) names.add(l.name); const join = p.joined.size ? names.size && names.size < 3 ? '接上' + [...names].join('、') : '接上原來的軌道' : '';
       return { ok: !bad && p.nw + p.all.length > 0, cost, reason, cells, over: q, warn, rail: k + 1, n: p.nw, ns: p.st ? p.st.add : 0, join, note: [p.st && p.st.add ? `${p.st.add} 站` : '', join].filter(Boolean).join('，'), p } },
     buildRail(type, x0, z0, x1, z1, over) {
