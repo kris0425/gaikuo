@@ -18,12 +18,14 @@ import { MARK, MARKN } from './models-mark.js';
 import { MARK2 } from './models-mark2.js';
 import { MEGAP } from './models-mega.js';
 import { GRANDS, GRANDP } from './models-grand.js';
+import { BOATP } from './models-boats.js';
+import { DECOP } from './models-deco.js';
 import { VEH, PROP, ROADM } from './models-props.js';
 import { initTrees, getTree, mergeTrees, treeKey, primeTree } from './models-tree.js';
 export { materials };
 const GROW = { rl, rh, cl, ch, in: inn, of }, CAP = { low: 5, mid: 8, high: 12 }, FULL = { low: 9, mid: 14, high: 22 }, NV = { rl: () => 5, cl: l => 5, rh: (l, L) => l == '1x2' ? 5 : 8, ch: (l, L) => [0, 5, 6, 12][L], of: (l, L) => [0, 5, 7, 10][L], in: () => 3 }; let cap = CAP.mid, full = FULL.mid;
 // 每種分區、每種基地、每一級各有幾款
-Object.assign(PROP, RIDEP, MEGAP, GRANDP); const SV = { bus: BUSN, ...CIVICN, ...BIGN, ...FUNN, ...MARKN }, CV = { ...svc, ...CIVIC, ...BIG, ...FUN, ...MARK, ...MARK2, ...GRANDS }; // 公共設施：有好幾款外型的
+Object.assign(PROP, RIDEP, MEGAP, GRANDP, BOATP, DECOP); const SV = { bus: BUSN, ...CIVICN, ...BIGN, ...FUNN, ...MARKN }, CV = { ...svc, ...CIVIC, ...BIG, ...FUN, ...MARK, ...MARK2, ...GRANDS }; // 公共設施：有好幾款外型的
 export const variants = (key, fw, fd, level) => { const a = lotOf(key, fw, fd, level); return a ? listOf(key, a).length : SV[key] || 1 }; const lotOf = (key, fw, fd, level) => { const z = GROW[key]; if (!z) return; let lot = fw + 'x' + fd; if (!z[lot]) lot = z[fd + 'x' + fw] ? fd + 'x' + fw : Object.keys(z)[0]; const L = Math.max(1, Math.min(ZKEY[key].cells.length, level | 0)), n = Math.min(cap, lot == '1x1' && key != 'in' ? 9 : NV[key](lot, L)); return [lot, L, n] };
 // 一塊基地能長出哪些房子：原本的款式和新的種類交錯排。款式上限小的手機，每一種也都看得到
 const MORE = [TOWN, TOWN2, TOWN3], LIST = {}, listOf = (key, [lot, L, n]) => LIST[key + lot + L] ||= (() => { const ex = [], K = MORE.flatMap(t => t[key]?.[lot] || []).filter(e => L >= e[2] && L <= e[3]), o = []; for (let q = 0; q < 6; q++) for (const e of K) if (q < e[4]) ex.push([e, q]); for (let i = 0; i < Math.max(n, ex.length); i++) { if (i < n) o.push(i); if (i < ex.length) o.push(ex[i]) } return o.slice(0, full) })();
@@ -59,7 +61,7 @@ let netTex, netMat; export function getScaffold(fw, fd, h) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); g.setIndex(ix); g.computeBoundingSphere(); return memo[id] = { geo: g, mat: netMat, h }
 }
 // 縮圖：鍵＝目錄鍵、'rl' 或 'rl:3'、'road:1'／'street'…、'v:car'、'p:lamp'。'rl:日式宿舍'。回傳 canvas，透明底；ui-kit 會記住畫好的圖
-let TS; const RK = { street: 1, avenue: 2, highway: 3 };
+let TS; const RK = { street: 1, avenue: 2, highway: 3, elev: 4 };
 const thumbModel = key => { const [a, b] = key.split(':'); if (GROW[a] && b && !+b) { const k = kindOf(a, b); return k && getModel(a, k) } if (GROW[a]) { const z = ZKEY[a], lv = +b || 1, lot = a == 'rl' || a == 'cl' ? (a == 'rl' && lv == 1 ? [2, 2] : [1, 1]) : a == 'in' ? [2, 2] : lv > 2 && a == 'rh' ? [2, 2] : z.lots[0]; return getModel(a, { fw: lot[0], fd: lot[1], level: lv, base: 1, ...(a == 'rh' && lv > 3 ? { v: lv == 5 ? 4 : 3 } : { seed: .3 }) }) } const c = CAT[a]; return c && getModel(a, { fw: c.w, fd: c.d }) };
 const thumbTrees = key => { const a = key.split(':'), rd = RK[a[0]] || a[0] == 'road' && a[1], m = rd ? memo['road' + rd] : thumbModel(key); return m?.trees ? mergeTrees(m.trees.map(([x, y, z, h, t, q]) => { const n = t == 'b' ? 'bush' : t == 1 ? 'tree0' : t == 2 ? 'palm' : t == 3 ? 'tree3' : q < .6 ? 'tree2' : 'tree4', s = getTree(n).h; return [x, y, z, t == 'b' ? h * .78 : h / s, q * 6.28, n] })) : null };
 function thumbMesh(key) { let [a, b] = key.split(':'); if (RK[a]) { b = RK[a]; a = 'road' } if (a == 'road') { const id = 'road' + b; memo[id] ||= (([k]) => ({ geo: k.geo(T), trees: k.trees }))(build(id, ROADM[id])); return [memo[id].geo, materials.prop] } if (a == 'v') return VEH[b] && [getVehicle(b).geo, materials.prop]; if (a == 't') return [primeTree(b), materials.tree]; /* 't:tree11'：開得最好的樣子 */ if (a == 'p' && treeKey(b)) return [getTree(b).geo, materials.tree]; if (a == 'p') { const p = getProp(b); return p && [p.geo, materials.prop] } const m = thumbModel(key); return m && [m.geo, materials.building] }

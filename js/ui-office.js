@@ -7,8 +7,8 @@ import { el, add, txt, cls, attr, num, cash, ymd, thumb } from './ui-kit.js';
 import { ico } from './ui-icons.js';
 import { face } from './ui-face.js';
 
-const icon = (n, s = 24) => el('span', { html: ico(n, s), style: 'display:contents' }), SKI = { clear: 'sun', cloud: 'cloud', rain: 'rain', storm: 'storm', typhoon: 'typhoon' };
-const BRIEF = { clear: '晴', cloud: '多雲', rain: '雨', storm: '雷雨', typhoon: '颱風' };
+const icon = (n, s = 24) => el('span', { html: ico(n, s), style: 'display:contents' }), SKI = { clear: 'sun', cloud: 'cloud', rain: 'rain', storm: 'storm', typhoon: 'typhoon', snow: 'snow' };
+const BRIEF = { clear: '晴', cloud: '多雲', rain: '雨', storm: '雷雨', typhoon: '颱風', snow: '下雪' };
 export const skyIcon = (k, night) => k == 'clear' && night ? 'moon' : SKI[k] || 'sun';
 const date = d => { const [, m, q] = ymd(d); return `${m} 月 ${q} 日` }, span = (a, b) => { const [, m, p] = ymd(a), [, n, q] = ymd(b - 1); return m == n ? `${m} 月 ${p}～${q} 日` : `${m} 月 ${p} 日～${n} 月 ${q} 日` };
 const pm = v => (v > 0 ? '+' : '−') + Math.round(Math.abs(v) * 100) + '%';
@@ -79,7 +79,7 @@ export function createOffice(U, { S, api, audio, hud, world, go, toast, openPane
     s.on('card', q(d => { shut = ''; draw(); if (S.away || !d.auto || d.done === undefined) return; const c = CARDS[d.id], o = c?.o[d.done]; if (o) toast({ level: 'info', ico: c.ico, text: `${typeof c.title == 'string' ? c.title.replace(/[？?]$/, '') : '颱風警報'}：${o.t}` }) }));
     s.on('badge', q(({ key }) => { if (S.away) return; got.push(key); if (!gt) gt = setTimeout(badges, 900) }));
     s.on('sky', q(d => { if (S.away) return; if (d.k == 'warn' && api.speed > 1) { setSpeed(1); toast({ level: 'warn', ico: 'typhoon', text: '颱風警報，先放慢速度', again: true }) } }));
-    s.on('fest', q(f => { if (S.away) return; const p = world.fest?.(f); if (f.k != 'amuse' && f.k != 'stadium') audio.fest?.(f.k); else if (f.k == 'stadium') for (const t of [600, 6200]) setTimeout(() => audio.once?.('cheer'), t); if (p) toast({ level: 'good', ico: 'star', text: { year: '跨年煙火開始了！', lamp: '元宵節快樂，天燈升空了', temple: '廟前放起了煙火', amuse: '遊樂園的夜間遊行開始了', stadium: '冠軍戰結束，球場放起了煙火' }[f.k] || '放煙火了', act: ['去看', () => { world.focus?.(p.x, p.z, 520); audio.play('whoosh') }], ms: 14000, again: true }) })) }
+    s.on('fest', q(f => { if (S.away) return; const p = world.fest?.(f); if (f.k != 'amuse' && f.k != 'stadium') audio.fest?.(f.k == 'boat' ? 'temple' : f.k); else if (f.k == 'stadium') for (const t of [600, 6200]) setTimeout(() => audio.once?.('cheer'), t); if (p) toast({ level: 'good', ico: 'star', text: { year: '跨年煙火開始了！', lamp: '元宵節快樂，天燈升空了', boat: '龍舟賽要開始了！', temple: '廟前放起了煙火', amuse: '遊樂園的夜間遊行開始了', stadium: '冠軍戰結束，球場放起了煙火' }[f.k] || '放煙火了', act: ['去看', () => { if (f.k != 'boat' || !world.watchBoats?.()) world.focus?.(p.x, p.z, p.d || 520); audio.play('whoosh') }], ms: 14000, again: true }) })) }
 
   /* ---- 上方日期旁的天氣 ---- */
   let hs = ''; function hudSky(iconBox, text) { const s = sim(), k = s.sky, t = s.wx.ty, wait = t && s.day < t.at, h = world.hour, night = h >= 0 && (h < 5.6 || h > 18.6), n = wait ? 'typhoon' : skyIcon(k.k, night), g = n + (wait ? 1 : 0); if (g != hs) { hs = g; iconBox.innerHTML = ico(n, 18); iconBox.dataset.k = wait ? 'typhoon' : k.k } txt(text, wait ? `${t.at - s.day} 天後` : `${k.temp}° ${BRIEF[k.k]}`); cls(text, 'dn', !!wait) }

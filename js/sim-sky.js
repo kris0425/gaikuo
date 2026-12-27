@@ -9,7 +9,8 @@ export const SKY = {
   cloud: { name: '多雲', solar: .98, wind: 1, fire: 1, rain: 0, gloom: .5, gust: .2, bolt: 0, dt: 0 },
   rain: { name: '下雨', solar: .84, wind: 1.1, fire: .4, rain: .55, gloom: .75, gust: .35, bolt: 0, dt: -3 },
   storm: { name: '雷陣雨', solar: .76, wind: 1.2, fire: .4, rain: .85, gloom: .9, gust: .55, bolt: 1, dt: -2 },
-  typhoon: { name: '颱風', solar: .5, wind: .35, fire: .1, rain: 1, gloom: 1, gust: 1, bolt: .25, dt: -4 } };
+  typhoon: { name: '颱風', solar: .5, wind: .35, fire: .1, rain: 1, gloom: 1, gust: 1, bolt: .25, dt: -4 },
+  snow: { name: '下雪', solar: .8, wind: 1, fire: .5, rain: 0, gloom: .46, gust: .14, bolt: 0, dt: -16, snow: 1 } };
 export const SEASON = ['冬天', '冬天', '春天', '春天', '梅雨季', '梅雨季', '夏天', '夏天', '颱風季', '秋天', '秋天', '冬天'];
 const WARM = [16, 17, 19, 23, 26, 29, 32, 32, 29, 26, 22, 18]; // 各月均溫
 // 各月的天氣比重：晴、多雲、雨、雷陣雨（冬天乾、五六月梅雨、七八月午後雷陣雨）
@@ -35,7 +36,9 @@ export function mixSky(Sim) {
       let a = 0, b = L.length - 1; while (a < b) { const m = a + b >> 1; if (L[m].b <= day) a = m + 1; else b = m } return a },
     // 某一天的天氣（颱風來時前後都在下雨）
     skyOn(day) { const t = this.wx.ty; if (t) { if (day >= t.at && day < t.at + GALE) return t.hit || this.day < t.at ? 'typhoon' : 'rain'; // 還沒到之前，預報一律當作會來
-       if (day >= t.at - 6 && day < t.at || day >= t.at + GALE && day < t.at + GALE + (t.hit ? 10 : 3)) return 'rain' } return this._sp?.[this._spell(day)].k ?? this._sp[0].k },
+       if (day >= t.at - 6 && day < t.at || day >= t.at + GALE && day < t.at + GALE + (t.hit ? 10 : 3)) return 'rain' } return this._cold(day) ? 'snow' : this._sp?.[this._spell(day)].k ?? this._sp[0].k },
+    // 寒流：每年聖誕節前後一定下一次雪，過年前後看運氣；第一年的一月不下，讓新手安心開局
+    _cold(day) { const y = Math.floor((day + 60) / YEAR); if (y < 1) return 0; const a = y * YEAR - 26 + (this._hs(y, 300) * 8 | 0); if (day >= a && day < a + 26 + (this._hs(y, 301) * 10 | 0)) return 1; const c = y * YEAR + 18 + (this._hs(y, 302) * 14 | 0); return this._hs(y, 303) < .7 && day >= c && day < c + 14 + (this._hs(y, 304) * 10 | 0) ? 2 : 0 },
     get sky() { if (this._now && this._now.day === this.day && this._now.ty === this.wx.ty) return this._now; this._spell(this.day); const k = this.skyOn(this.day), t = this.wx.ty, f = k == 'typhoon' ? this._gale() : 0; return this._now = { day: this.day, ty: t, k, ...SKY[k], power: f, temp: this.tempOn(this.day, k), month: month(this.day), season: SEASON[month(this.day)] } },
     tempOn(day, k) { const m = month(day), t = day % 30 / 30, w = t < .5 ? WARM[(m + 11) % 12] * (.5 - t) + WARM[m] * (.5 + t) : WARM[m] * (1.5 - t) + WARM[(m + 1) % 12] * (t - .5); return Math.round(w + SKY[k].dt + (this._hs(this._spell(day), 4) - .5) * 3) },
     // 往後幾段天氣：給預報用
@@ -49,7 +52,7 @@ export function mixSky(Sim) {
     get dayOff() { const t = this.wx.ty; return !!(t && t.off && this.day >= t.at - 1 && this.day < t.at + GALE) },
     get workK() { return this.dayOff ? .6 : 1 }, // 停班停課：商店、工廠、辦公室這幾天的稅收
     _weather() { // 每天一次
-      const w = this.wx, S = this.stats, day = this.day; let t = w.ty;
+      const w = this.wx, S = this.stats, day = this.day; let t = w.ty; if (this._cold(day) && !this._cold(day - 1)) { this._mood('snow', .008, 40, '下雪了'); this._note('good', '寒流來了，平地也下雪！大家都跑出來拍照', undefined, undefined, 'snow', 40) }
       if (!t && this.disasters && S.pop >= 2000) { const y = day / YEAR | 0; for (const at of this._tyPlan(y)) { if (at <= w.done || at - day > WARN || at - day < ASK) continue; w.done = at; const i = w.n++, p = Math.round((.35 + .55 * this._hs(at, 5)) * 20) / 20, hit = this._hs(at, 6) < p; t = w.ty = { name: NAMES[(this._hs(0, 77) * 20 + i * 7 | 0) % NAMES.length], at, p, hit, pow: hit ? .6 + .4 * this._hs(at, 7) : 0, prep: 0, off: 0, ask: 0, tree: 0, cut: 0, dmg: 0, hurt: 0 }; this._now = null; this._note('warn', `颱風${t.name}形成，大約 ${at - day} 天後接近`, undefined, undefined, 'ty' + at, 1); this.emit('sky', { k: 'warn', ty: t }); break } }
       if (w.down.length && !(t && day >= t.at - 1)) this._replant();
       if (!t) return; if (!t.ask && day >= t.at - ASK) { t.ask = 1; this._ask('typhoon', { at: t.at }, t.at - 2) }
@@ -66,5 +69,5 @@ export function mixSky(Sim) {
       const cost = Math.round((t.tree * 22 + t.cut * 30 + t.dmg * 260) / 10) * 10; if (cost) this._pay(cost); if (t.hit) { this.life.gale++; if (!t.hurt) this.life.safe++ } const calm = !t.hit, v = calm ? (t.off ? .015 : .008) : t.off ? .025 : -.075; this._mood('ty', v, t.hit && !t.off ? 130 : 80, calm ? t.off ? '多放了幾天假' : '颱風沒來' : t.off ? '颱風時平安在家' : '颱風天還要上班');
       t.cost = cost; this.emit('sky', { k: 'end', ty: { ...t } }); const s = calm ? t.off ? `颱風${t.name}沒有來，店家白白關了幾天` : `颱風${t.name}走遠了，一切照常` : `颱風${t.name}過去了：倒了 ${t.tree} 棵樹、${t.cut} 棟停電、${t.dmg} 棟屋頂受損，清理花了 ${fmt(cost)}`; this._note(calm ? 'info' : 'warn', s, undefined, undefined, 'tye' + t.at, 1); this.wx.log = { day: this.day, text: s } },
     _replant() { // 倒掉的樹慢慢補種回去
-      const w = this.wx, c = []; for (let k = 0; k < 2 && w.down.length; k++) { const [i, v] = w.down.shift(); if (this.trees[i] < 3 && !this.road[i] && !this.cellB[i] && !this.pyl[i] && !this.zone[i]) { this.trees[i] += v; c.push(i) } } if (c.length) { this._ad = true; this.emit('trees', { cells: this._cells(c) }) } } };
+      const w = this.wx, c = []; for (let k = 0; k < 2 && w.down.length; k++) { const [i, v] = w.down.shift(); if (this.trees[i] < 3 && !this.road[i] && !this.elev[i] && !this.cellB[i] && !this.pyl[i] && !this.zone[i]) { this.trees[i] += v; c.push(i) } } if (c.length) { this._ad = true; this.emit('trees', { cells: this._cells(c) }) } } };
   for (const k of Object.getOwnPropertyNames(P)) Object.defineProperty(Sim.prototype, k, Object.getOwnPropertyDescriptor(P, k)) }

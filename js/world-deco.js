@@ -1,0 +1,42 @@
+// 節慶佈置：十一月底到一月初是聖誕節，一月中到二月底是過年與元宵。只是畫面，不影響城市。
+// 掛在商店多的街上：跨街的燈串、路燈上的花圈或燈籠和布條、行道樹上的小燈；空地上擺大聖誕樹或主燈，街口立牌樓，積雪時有雪人，聖誕節的晚上雪橇會飛過市區。
+import * as THREE from 'three';
+import { N, CELL, HALF, T, ix } from './data.js';
+import { clamp, hash } from './world-util.js';
+import { getProp, materials } from './models.js';
+import { SPECIES } from './models-tree.js';
+import { CH, NC } from './world-ground.js';
+const D4 = [[0, 1], [1, 0], [0, -1], [-1, 0]], H = Math.PI / 2, LIM = { low: .5, mid: .8, high: 1, ultra: 1.2 }, COM = { cl: 2, ch: 3, of: 1.4 };
+export const decoOf = d => (d = ((d % 360) + 360) % 360, d >= 324 || d < 7 ? 'xmas' : d >= 14 && d < 60 ? 'newyear' : '');
+const SET = { xmas: { line: 'xline', lamp: 'xlamp', flag: 'xflag', arch: 'xarch', big: 'xtree', bulb: 'xbulb', glow: [[1.5, .42, .30], [1.5, 1.1, .35], [.4, 1.3, .6], [.4, .8, 1.6]] }, newyear: { line: 'yline', lamp: 'ylamp', flag: 'yflag', arch: 'yarch', big: 'ytower', bulb: null, glow: [[1.7, .36, .18]] } };
+
+export function createDeco(W) {
+  const { sim, scene, u } = W, used = new Set, m4 = new THREE.Matrix4, eu = new THREE.Euler; let mode = 'auto', kind = '', sig = '', wait = 0, spots = [], heads = [], ver = 0, first = true, gate = [], fly = null, ang = 0, snow = false, hub = { x: N / 2, z: N / 2 };
+  const want = () => mode == 'auto' ? decoOf(W.month != null ? W.month * 30 : sim.day) : mode == 'off' ? '' : mode, w = v => (v + .5) * CELL - HALF;
+  function build() {
+    for (const k of used) W.scatter.set(k, null); used.clear(); spots = []; heads = []; ver++; if (!kind && !snow) return;
+    const S = SET[kind], q = LIM[W.quality] || 1, P = new Map, R = W.roads; hub = sim._hub?.() || hub;
+    const put = (n, x, y, z, r = 0, s = 1) => { const a = clamp(Math.floor((x + HALF) / CELL / CH), 0, NC - 1), b = clamp(Math.floor((z + HALF) / CELL / CH), 0, NC - 1), k = b * NC + a, o = P.get(k) || {}; P.set(k, o); (o[n] ||= []).push([x, y, z, r, s]) }, glow = (x, y, z, i, k = 1) => { const c = S.glow[i % S.glow.length]; heads.push([x, y, z, c, k]) };
+    // 每一格附近有多少店面
+    const A = new Float32Array((N + 1) * (N + 1)), I = (x, z) => A[z * (N + 1) + x], near = (x, z, r) => { const a = Math.max(0, x - r), b = Math.max(0, z - r), c = Math.min(N, x + r + 1), d = Math.min(N, z + r + 1); return I(c, d) - I(a, d) - I(c, b) + I(a, b) };
+    for (let z = 0; z < N; z++) for (let x = 0, s = 0; x < N; x++) { const b = sim.cellB[ix(x, z)], o = b ? sim.buildings.get(b) : null; s += o ? COM[o.kind] || (o.kind == 'svc' ? .8 : .25) : 0; A[(z + 1) * (N + 1) + x + 1] = A[z * (N + 1) + x + 1] + s }
+    const C = []; for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) { const t = sim.road[ix(x, z)]; if (!t || t > 2 || W.bridgeAt(x, z)) continue; const v = near(x, z, 2) - Math.hypot(x - hub.x, z - hub.z) * .06; if (v > 3) C.push([v, x, z]) } C.sort((a, b) => b[0] - a[0]); C.length = Math.min(C.length, 300 * q | 0); const F = new Set(C.map(c => ix(c[1], c[2])));
+    const straight = (x, z) => { if (!F.has(ix(x, z)) || sim.elev?.[ix(x, z)]) return -1; const a = R.arms(x, z); return a[0] && a[2] && !a[1] && !a[3] ? 0 : a[1] && a[3] && !a[0] && !a[2] ? 1 : -1 }, arch = [];
+    if (S) {
+      for (const [v, x, z] of C) { const ax = straight(x, z); if (ax < 0) continue; for (const e of [ax, ax + 2]) { const [dx, dz] = D4[e], j = R.junction(x - dx, z - dz) && straight(x + dx, z + dz) == ax; if (j && v > 7 && arch.length < 7 && arch.every(o => Math.hypot(o[0] - x, o[1] - z) > 6)) arch.push([x, z, dx, dz, ax]) } }
+      const no = new Set(arch.map(([x, z, dx, dz]) => (x + dx / 2) + ',' + (z + dz / 2))); gate = arch; for (const [x, z, dx, dz, ax] of arch) { const X = w(x + dx / 2), Z = w(z + dz / 2); put(S.arch, X, .18, Z, ax ? H : 0); glow(X, 6.6, Z, 0, 1.6) }
+      for (const [, x, z] of C) { const ax = straight(x, z); if (ax < 0) continue; const [dx, dz] = D4[ax]; if (straight(x + dx, z + dz) != ax || no.has((x + dx / 2) + ',' + (z + dz / 2))) continue; const X = w(x + dx / 2), Z = w(z + dz / 2); put(S.line, X, .2, Z, ax ? H : 0); for (const k of [-4, 0, 4]) glow(X + (ax ? 0 : k), 5.7 + Math.abs(k) * .13, Z + (ax ? k : 0), x + z + k + 8, kind == 'xmas' ? .62 : .8) }
+      let nl = 0, nt = 0; for (const c of R.chunks.values()) for (const n in c.props) { const sp = SPECIES[n], la = n == 'lamp' || n == 'lamp2' || n == 'lampn'; if (!la && !(S.bulb && sp && (sp.k == 'round' || sp.k == 'tier') && sp.r > 1.8)) continue;
+        for (const [x, y, z, r, s] of c.props[n]) { if (!F.has(ix(Math.floor((x + HALF) / CELL), Math.floor((z + HALF) / CELL)))) continue; if (la) { if (nl++ > 260 * q) continue; put(S.lamp, x, y, z, r, s); if (n != 'lampn') put(S.flag, x, y, z, r, s); glow(x + Math.sin(r) * .9 * s, y + 4.7 * s, z + Math.cos(r) * .9 * s, nl, .8) } else { if (nt++ > 190 * q) continue; sp.k == 'tier' ? put(S.bulb + 'c', x, y + sp.y0 * s, z, r, sp.r * s) : put(S.bulb, x, y + sp.cy * s, z, r, sp.r * s * .97) } } }
+      // 空地上的大聖誕樹（主燈）：找離市中心近、平的、路邊的一格
+      const L = []; for (let z = 2; z < N - 2; z++) for (let x = 2; x < N - 2; x++) { const i = ix(x, z); if (sim.cellB[i] || sim.road[i] || sim.terrain[i] != T.LAND || sim.trees[i] || !sim.isOwned(x, z) || sim.pyl?.[i] || sim.elev?.[i]) continue; if (!D4.some(([a, b]) => { const t = sim.road[ix(x + a, z + b)]; return t && t < 3 })) continue; const v = near(x, z, 3) - Math.hypot(x - hub.x, z - hub.z) * .5 - (sim.zone[i] ? 5 : 0); L.push([v, x, z]) }
+      L.sort((a, b) => b[0] - a[0]); for (const [, x, z] of L) { if (spots.length >= 3) break; if (spots.some(o => Math.hypot(o.x - x, o.z - z) < 13)) continue; const X = w(x), Z = w(z), g = [-6, 6].flatMap(a => [-6, 6].map(b => W.groundY(X + a, Z + b))), lo = Math.min(...g), hi = Math.max(...g); if (hi - lo > .5) continue; const o = [0, 1, 2, 3].find(k => { const t = sim.road[ix(x + D4[k][0], z + D4[k][1])]; return t && t < 3 }), r = o * H; put(S.big, X, lo + .02, Z, r); spots.push({ x, z, X, Z }); if (kind == 'xmas') for (let i = 0; i < 16; i++) { const a = i * 2.4, rr = 3.9 - i * .23; glow(X + Math.sin(a) * rr, lo + 3 + i * .72, Z + Math.cos(a) * rr, 1, .42) } else for (let i = 0; i < 6; i++) { const a = r + i / 6 * 6.2832 + .3; glow(X + Math.sin(a) * 6.2, lo + 3.4, Z + Math.cos(a) * 6.2, 0, .8) } } }
+    // 積了雪：騎樓前堆雪人
+    if (snow) { let n = 0; for (const [, x, z] of C) { const ax = straight(x, z); if (ax < 0 || hash(x, z, 91) > .34 || n++ > 60 * q) continue; const s = hash(x, z, 92) < .5 ? 1 : -1, al = hash(x, z, 93) < .5 ? 1.7 : -1.7, X = w(x) + (ax ? al : s * 7.1), Z = w(z) + (ax ? s * 7.1 : al); put('xsnow', X, .2, Z, Math.atan2(ax ? 0 : -s, ax ? -s : 0) + (hash(x, z, 94) - .5) * .9, .42 + hash(x, z, 95) * .2) } }
+    for (const [k, o] of P) { const id = 'deco' + k; used.add(id); W.scatter.set(id, o, (k % NC + .5) * CH * CELL - HALF, ((k / NC | 0) + .5) * CH * CELL - HALF) } }
+  // 聖誕節的晚上：雪橇繞著市區飛
+  function sleigh(dt) { const on = kind == 'xmas' && u.uNight.value > .55 && !W.layer; if (!on) { if (fly) fly.visible = false; return } if (!fly) { fly = new THREE.InstancedMesh(getProp('xsleigh').geo, materials.prop, 1); fly.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array([1, 1, 1]), 3); fly.frustumCulled = false; fly.matrixAutoUpdate = false; scene.add(fly) }
+    fly.visible = true; ang += dt * .105; const r = 165 + 30 * Math.sin(ang * .7), x = hub.x * CELL - HALF + Math.cos(ang) * r, z = hub.z * CELL - HALF + Math.sin(ang) * r, y = 74 + 7 * Math.sin(ang * 3.1) + Math.sin(ang * 23) * .8; m4.makeRotationFromEuler(eu.set(-.08 * Math.cos(ang * 3.1), -ang, -.12, 'YXZ')); m4.setPosition(x, y, z); fly.setMatrixAt(0, m4); fly.instanceMatrix.needsUpdate = true; W.deco.at = [x, y, z] }
+  return { get kind() { return kind }, get mode() { return mode }, get spots() { return spots }, get gates() { return gate }, get heads() { return heads }, get ver() { return ver }, at: null, set(m) { mode = SET[m] || m == 'off' ? m : 'auto'; wait = 0; sig = '' },
+    update(dt) { if (!W.roads || !W.scatter) return; sleigh(dt); if ((wait -= dt) > 0) return; wait = 1.2; const k = want(), c = W.wx?.cover || 0; snow = snow ? c > .4 : c > .7; const s = [k, snow, W.quality, W.roads.ver, sim.buildings.size].join(); if (s == sig || k == kind && !k && !snow && sig && !used.size) { sig = s; return } const fresh = k != kind; if (!fresh && sig) wait = 5; sig = s; kind = k; build(); if (fresh && k && !first && mode == 'auto' && W.month == null) W.onDeco?.(k, spots[0]); first = false },
+    dispose() { if (fly) { scene.remove(fly); fly.dispose() } } } }

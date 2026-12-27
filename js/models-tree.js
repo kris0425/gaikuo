@@ -121,18 +121,18 @@ vec3 tPos(){ vec3 p=position, o=vec3(0.); vCl=aCol; vTuv=aUv; vec3 w0=tObj[3].xy
  p+=transpose(mat3(tObj))*o/(tS*tS)*tS; p.xz+=(vec2(sin(uTime*1.1+ph),cos(uTime*.9+ph*1.3))*(.0095+.015*uWind.z)+uWind.xy*(.045*uWind.z+.022*uWind.z*sin(uTime*2.6+ph)))*max(0.,p.y-1.); vTw=(tObj*vec4(p,1.)).xyz; return p; }
 `;
 const FP = /* glsl */`
-uniform sampler2D uLeaf,uLM; uniform vec4 uWx; uniform float uNight,uLayer; uniform vec3 uSunDir,uSunCol,uSkyHor; varying vec2 vTuv; varying vec4 vCl; varying vec3 vTw; varying float vTm;
+uniform sampler2D uLeaf,uLM; uniform vec4 uWx; uniform float uNight,uLayer,uSnow; uniform vec3 uSunDir,uSunCol,uSkyHor; varying vec2 vTuv; varying vec4 vCl; varying vec3 vTw; varying float vTm;
 float tAlpha(float a){ vec2 d=fwidth(vTuv)*1024.; float l=max(0.,log2(max(d.x,d.y)+1e-4)); return min(1.,a*(1.+l*.26)); }
 `;
 function patch(T, m, far, depth, tex) {
   m.onBeforeCompile = s => {
-    for (const k of ['uTime', 'uNight', 'uLayer', 'uSunDir', 'uSunCol', 'uSkyHor', 'uLM', 'uWx', 'uWind']) s.uniforms[k] = U[k]; s.uniforms.uLeaf = { value: tex }; const def = far ? '#define T_FAR\n' : '';
+    for (const k of ['uTime', 'uNight', 'uLayer', 'uSunDir', 'uSunCol', 'uSkyHor', 'uLM', 'uWx', 'uWind', 'uSnow']) s.uniforms[k] = U[k]; s.uniforms.uLeaf = { value: tex }; const def = far ? '#define T_FAR\n' : '';
     s.vertexShader = def + s.vertexShader.replace('#include <common>', '#include <common>\n' + VP).replace('#include <beginnormal_vertex>', 'vec3 objectNormal=tNor();').replace('#include <begin_vertex>', (depth ? 'tInit(); ' : '') + 'vec3 transformed=tPos();').replace('#include <uv_vertex>', '#include <uv_vertex>\n' + (depth ? '' : 'tInit();')).replace('#include <shadowmap_vertex>', '#ifdef USE_SHADOWMAP\n#ifdef T_FAR\nworldPosition.xyz+=uSunDirV*iA.x*tS*1.15;\n#else\nworldPosition.xyz+=uSunDirV*1.6*vTm*step(.3,vCl.a);\n#endif\n#endif\n#include <shadowmap_vertex>'); if (!depth) s.vertexShader = s.vertexShader.replace('uniform float uTime;', 'uniform float uTime; uniform vec3 uSunDirV;'); s.uniforms.uSunDirV = U.uSunDir;
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FP);
     if (depth) { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.a=tAlpha(texture2D(uLeaf,vTuv).a);'); return }
     s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;').replace('#include <map_fragment>', `vec4 lt=texture2D(uLeaf,vTuv); diffuseColor.a=tAlpha(lt.a); { vec3 c=vCl.rgb*vCl.rgb; diffuseColor.rgb=mix(vec3(.13,.20,.045),c,lt.g)*mix(1.,lt.r*2.,.86); }`)
-      .replace('#include <color_fragment>', `#include <color_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.80,.77)*(.62+dot(diffuseColor.rgb,vec3(.33))*.9),uLayer); diffuseColor.rgb*=1.-.13*uWx.x*(1.-uLayer);`)
-      .replace('#include <emissivemap_fragment>', `{ vec3 vd=normalize(vTw-cameraPosition), n=inverseTransformDirection(normal,viewMatrix); float day=(1.-uLayer)*(1.-uNight), ba=max(0.,dot(vd,uSunDir)); totalEmissiveRadiance+=diffuseColor.rgb*vCl.a*day*uSunCol*(.035+.16*ba*ba*ba+.05*max(0.,-dot(n,uSunDir))); if(uNight>.02){ vec3 lm=texture2D(uLM,vTw.xz/2048.+.5).rgb; totalEmissiveRadiance+=diffuseColor.rgb*lm*uNight*(1.-uLayer)*(.75-.25*n.y)*exp(-max(vTw.y,0.)*.11); } }`) };
+      .replace('#include <color_fragment>', `#include <color_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.80,.77)*(.62+dot(diffuseColor.rgb,vec3(.33))*.9),uLayer); diffuseColor.rgb*=1.-.13*uWx.x*(1.-uLayer); float snK=0.; if(uSnow>.004){ snK=uSnow*(1.-uLayer)*smoothstep(-.3,.5,inverseTransformDirection(normalize(vNormal),viewMatrix).y+(lt.r-.5)*.9)*(.3+.7*step(.3,vCl.a)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.83,.90),snK*.92); }`)
+      .replace('#include <emissivemap_fragment>', `{ vec3 vd=normalize(vTw-cameraPosition), n=inverseTransformDirection(normal,viewMatrix); float day=(1.-uLayer)*(1.-uNight), ba=max(0.,dot(vd,uSunDir)); totalEmissiveRadiance+=diffuseColor.rgb*vCl.a*(1.-.7*snK)*day*uSunCol*(.035+.16*ba*ba*ba+.05*max(0.,-dot(n,uSunDir))); if(uNight>.02){ vec3 lm=texture2D(uLM,vTw.xz/2048.+.5).rgb; totalEmissiveRadiance+=diffuseColor.rgb*lm*uNight*(1.-uLayer)*(.75-.25*n.y)*exp(-max(vTw.y,0.)*.11); } }`) };
   m.customProgramCacheKey = () => 'tree' + (far ? 'f' : '') + (depth ? 'd' : ''); return m }
 let T, tex; const memo = {}, MT = {};
 export function initTrees(THREE, mats) {
