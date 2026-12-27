@@ -1,0 +1,21 @@
+// 大建設的規則：node test/mega.mjs [地圖]　機器人蓋城市，照順序推動每一項，檢查付款、停工復工、完工好處、存讀檔一致
+import { Sim } from '../js/sim.js'; import { N, MILESTONES } from '../js/data.js'; import { MEGA, MG, CREWS } from '../js/sim-mega.js'; import { Bot } from './sim-bot.mjs';
+let bad = 0, n = 0; const ok = (c, t, x = '') => { n++; if (!c) bad++; if (!c || process.env.V) console.log(c ? 'ok  ' : '不對', t, x) }, map = process.argv[2] || 'river';
+for (const m of MEGA) ok(m.name && m.desc.length > 8 && m.good.length > 6 && m.months > 0 && m.unlock < MILESTONES.length && Object.keys(m.fx || {}).length, `${m.key} 資料完整`);
+const s = new Sim({ map, seed: .37 }), b = new Bot(s, 'good'), ev = [], t0 = Date.now(); s.on('mega', e => ev.push([s.day, e.k, e.done ? '完工' : e.on ? '開工' : '變動']));
+ok(!s.startMega('ave').ok, '還沒解鎖不能開工', s.startMega('ave').reason); ok(!s.startMega('沒有').ok, '沒有這一項'); const log = []; let started = 0;
+// 先跑到解鎖第一項
+while (s.milestone < 4 && s.day < 900) { b.act(); s.step() } ok(s.milestone >= 4, '到縣轄市', s.day);
+{ const v = s.megaView('ave'); ok(v.st === 'ready' && v.cost > 5e4 && v.pay * MG.ave.months - v.cost < 10, '第一項可以開工', JSON.stringify([v.cost, v.pay])); const m0 = s.stats.money; s.stats.money = v.pay - 1; ok(!s.startMega('ave').ok, '錢不夠一個月不能開工', s.startMega('ave').reason); s.stats.money = Math.max(m0, v.pay * 2);
+  ok(s.startMega('ave').ok, '開工'); ok(!s.startMega('ave').ok, '不能重複開工'); const c = s.life.mega.ave.c, p0 = s.life.mega.ave.p; s.step(); const x = s.life.mega.ave; ok(Math.abs(x.p - p0 - 1 / 240) < 1e-5, '一天蓋一點', x.p); ok(Math.abs(s.stats.breakdown['大建設'] + c / 8) < 1, '收支表有工程款', s.stats.breakdown['大建設']);
+  s.holdMega('ave', true); const p1 = x.p; s.step(); ok(x.p === p1 && !s.stats.breakdown['大建設'], '喊停就不蓋也不付錢'); s.holdMega('ave', false); s.step(); ok(x.p > p1, '再開工');
+  const keep = s.stats.money; s.stats.money = -50; s.step(); ok(x.wait && s.megaView('ave').st === 'wait', '沒錢自動停工'); const p2 = x.p; s.stats.money = c; s.step(); s.step(); ok(!x.wait && x.p > p2, '有錢自動復工'); s.stats.money = keep }
+// 工程進行中存檔再讀檔，之後走法要一模一樣
+{ const j = JSON.stringify(s.serialize()), q = Sim.load(j); for (let d = 0; d < 40; d++) { s.step(); q.step() } ok(JSON.stringify(s.serialize()) === JSON.stringify(q.serialize()), '施工中存讀檔後走法一樣') }
+while (s.megaDone < MEGA.length && s.day < 4200 && Date.now() - t0 < 95000) { b.act(); s.step(); if (s.day === 2400 && s.milestone < 6) { s.milestone = 6; s.stats.money = Math.max(s.stats.money, 6e5) } /* 有的地形機器人蓋不大，直接升級 */  if (s.day % 5 === 0 && s.megaBusy < CREWS) for (const m of MEGA) { const v = s.megaView(m.key); if (v.st === 'ready' && s.stats.money > v.pay * 2) { const r = s.startMega(m.key); if (r.ok) { log.push([s.day, m.name, v.cost, v.pay, Math.round(s.stats.net), s.stats.pop]); break } } } }
+for (const l of log) console.log('  開工', l.join(' ')); ok(s.megaDone === MEGA.length, '全部完工', s.day + ' 日，人口 ' + s.stats.pop); ok(ev.filter(e => e[2] === '完工').length === MEGA.length, '每一項都通知完工');
+{ const f = {}; for (const m of MEGA) for (const k in m.fx) f[k] = (f[k] || 0) + m.fx[k]; const L = s.life, pol = {}; ok(Object.keys(f).every(k => Math.abs(s._mod(k)) > 0), '完工的好處都算進去'); s._tally(); const a = JSON.stringify(s._mm); s._tally(); ok(a === JSON.stringify(s._mm), '重算不會疊加'); s.step(); const up = MEGA.reduce((q, m) => q + m.up, 0); ok(Math.abs(s.stats.breakdown['大建設'] + up) < 2, '只剩維護費', s.stats.breakdown['大建設']) }
+{ s._ad = true; s._amenity(); const v = s.amen.reduce((a, c) => a + c, 0), M = s.life.mega; s.life.mega = {}; s._tally(); s._amenity(); const w = s.amen.reduce((a, c) => a + c, 0); ok(v > w + 5, '地價底子變好', (v - w).toFixed(1)); s.life.mega = M; s._tally(); s._amenity() }
+{ const j = JSON.stringify(s.serialize()), q = Sim.load(j); for (let d = 0; d < 20; d++) { s.step(); q.step() } ok(JSON.stringify(s.serialize()) === JSON.stringify(q.serialize()), '完工後存讀檔走法一樣') }
+{ const q = new Sim({ map: 'isle', seed: .5, sandbox: true }); ok(q.startMega('glow').ok && q.startMega('ave').ok && !q.startMega('ug').ok, '沙盒可以直接開工，還是最多兩項'); for (let i = 0; i < 61; i++) q.step(); ok(q.megaDone === 2, '沙盒兩個月就好', q.megaDone); ok(q.milestone === MILESTONES.length - 1, '沙盒等級到頂') }
+console.log(bad ? `${bad} 項不對` : `全部通過（${n} 項）`, ((Date.now() - t0) / 1000).toFixed(0) + ' 秒'); process.exit(bad ? 1 : 0);

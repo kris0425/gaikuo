@@ -1,0 +1,3 @@
+// 大眾運輸實際效果：範例城市有站與沒站，總車流與塞車格數
+import fs from 'fs'; import { N } from '../js/data.js'; import { Sim } from '../js/sim.js'; const d = JSON.parse(fs.readFileSync(new URL('../demo.json', import.meta.url))).sim;
+for (const off of [0, 1]) { const s = Sim.load(d); if (off) for (const b of [...s.buildings.values()]) if (b.type == 'bus' || b.type == 'metro') s.setOn(b.id, false); for (let i = 0; i < 90; i++) s.step(); let n = 0, jam = 0; for (let i = 0; i < N * N; i++) if (s.road[i]) { n += s.flow[i] * [0, 1, 2.6, 5][s.road[i]]; jam += s.flow[i] > 1 } console.log(off ? '全部停駛' : '正常營運', '總車流', n | 0, '塞車格', jam, '順暢度', s.stats.traffic.toFixed(3), '滿意', s.stats.happy.toFixed(3)) }

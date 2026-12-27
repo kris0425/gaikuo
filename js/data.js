@@ -1,0 +1,160 @@
+// 共用常數與目錄。所有模組只讀；數值平衡在這裡改。
+export const N = 128, CELL = 16, HALF = N * CELL / 2, TILE = 32;
+export const T = { LAND: 0, WATER: 1, HILL: 2 };
+export const ROAD = { NONE: 0, STREET: 1, AVENUE: 2, HIGHWAY: 3 };
+export const ZONE = { NONE: 0, RL: 1, RH: 2, CL: 3, CH: 4, IN: 5, OF: 6 };
+export const ix = (x, z) => z * N + x, inMap = (x, z) => x >= 0 && z >= 0 && x < N && z < N;
+export const cx2w = c => (c + .5) * CELL - HALF, w2c = w => Math.floor((w + HALF) / CELL);
+export const fw = b => b.rot & 1 ? b.d : b.w, fd = b => b.rot & 1 ? b.w : b.d;
+export const FLAG = { POWER: 1, WATER: 2, SEWAGE: 4, GARBAGE: 8, SICK: 16, CRIME: 32, FIRE: 64, ABANDON: 128, NOROAD: 256, NOWORK: 512, NOGOODS: 1024, UPGRADE: 2048 }; // 位元為 1 代表「有這個問題」（UPGRADE 例外：剛升級）
+
+export const ROADS = [null,
+  { id: 1, key: 'street', name: '巷道', cost: 40, upkeep: .4, cap: 1, speed: 1, zone: true, unlock: 0, desc: '雙線道，兩側可以劃分區。' },
+  { id: 2, key: 'avenue', name: '大道', cost: 90, upkeep: 1, cap: 2.6, speed: 1.4, zone: true, unlock: 2, desc: '四線道加行道樹，車多不塞；高密度大樓要臨大道。' },
+  { id: 3, key: 'highway', name: '快速道路', cost: 160, upkeep: 2, cap: 5, speed: 2.4, zone: false, unlock: 0, desc: '最快，但兩側不能蓋房子，也比較吵。' }];
+export const BRIDGE_MUL = 4;
+// 自己拉的管線。hop：中間空幾格以內會自己接上；reach：水管兩旁幾格內有水
+// 可以自己種的樹。id 寫在存檔裡，不能改，也不能重複用；m 是模型。bl 開花、rd 轉紅：十二個數字依序是一月到十二月，0～9。land 只能種在空地；c 是畫方框時的顏色
+export const PLANT = { land: 15, road: 25, clear: 2 }; // 每格多少錢：空地、路邊、移走
+export const TREES = [null,
+  { id: 1, key: 'cherry', m: 'tree11', name: '山櫻花', when: '1～2 月開花', c: '#ff5f92', bl: '893000000001', desc: '過年前後最早開的花。葉子還沒長出來，整棵樹就先紅了。' },
+  { id: 2, key: 'gold', m: 'tree6', name: '黃花風鈴木', when: '3 月開花', c: '#ffcf1f', bl: '049500000000', desc: '葉子掉光才開花，整條路一下子變成金黃色。' },
+  { id: 3, key: 'pink', m: 'tree7', name: '洋紅風鈴木', when: '3～4 月開花', c: '#ff9dbd', bl: '016950000000', desc: '一開就是滿滿一樹粉紅色，風吹過來滿地都是花。' },
+  { id: 4, key: 'kapok', m: 'tree15', name: '木棉', when: '2～4 月開花', c: '#ff6a2a', bl: '039700000000', desc: '樹幹直直的，花又大又重，掉下來會「咚」一聲。' },
+  { id: 5, key: 'lilac', m: 'tree17', name: '苦楝', when: '3～4 月開花', c: '#b79be0', bl: '008900000000', desc: '淡紫色的小花很香。冬天結滿金黃色的果子，鳥最愛吃。' },
+  { id: 6, key: 'tung', m: 'tree16', name: '油桐', when: '4～5 月開花', c: '#fbfaf2', bl: '000690000000', desc: '白色的花落滿地，像五月下雪。種在山上最好看。' },
+  { id: 7, key: 'shower', m: 'tree13', name: '阿勃勒', when: '5～7 月開花', c: '#ffe04a', bl: '000089510000', desc: '黃色的花一串一串往下垂，風一吹就像下黃金雨。' },
+  { id: 8, key: 'flame', m: 'tree5', name: '鳳凰木', when: '5～8 月開花', c: '#f0512c', bl: '000169852000', desc: '畢業季開的花。樹冠像一把大傘，底下很涼。' },
+  { id: 9, key: 'myrtle', m: 'tree14', name: '大花紫薇', when: '6～8 月開花', c: '#b06fd8', bl: '000005984000', desc: '夏天開紫色的花，冬天葉子還會轉紅，一年看兩次。' },
+  { id: 10, key: 'rain', m: 'tree8', name: '台灣欒樹', when: '9～11 月開花', c: '#f3c53a', bl: '000000029963', desc: '先開黃色的花，再結紅褐色的果子，一個秋天換好幾種顏色。' },
+  { id: 11, key: 'silk', m: 'tree12', name: '美人樹', when: '10～11 月開花', c: '#f587b8', bl: '000000004993', desc: '樹幹胖胖的像酒瓶，秋天開滿粉紅色的花。' },
+  { id: 12, key: 'maple', m: 'tree18', name: '楓香', when: '12～1 月轉紅', c: '#e0652a', rd: '830000000269', desc: '天氣一冷葉子就變紅，風一吹落滿地。' },
+  { id: 13, key: 'cypress', m: 'tree10', name: '落羽松', when: '12～1 月轉紅', c: '#c8763a', rd: '970000000159', desc: '長得又高又直，喜歡靠近水。冬天整排變成鐵鏽色。' },
+  { id: 14, key: 'almond', m: 'tree4', name: '小葉欖仁', when: '3 月長新葉', c: '#b9d566', desc: '枝葉一層一層的，像撐開的傘。春天的新葉最嫩。' },
+  { id: 15, key: 'camphor', m: 'tree2', name: '樟樹', when: '整年都綠', c: '#94b84e', desc: '長得大、好遮蔭，葉子揉一揉有香味。' },
+  { id: 16, key: 'banyan', m: 'tree0', name: '榕樹', when: '整年都綠', c: '#7da544', desc: '會長長長的氣根，廟前面最常見，乘涼聊天都靠它。' },
+  { id: 17, key: 'palm', m: 'palm', name: '椰子樹', when: '整年都綠', c: '#a3c052', desc: '種在海邊或大道中間，一看就很有南國的味道。' },
+  { id: 18, key: 'bamboo', m: 'tree9', name: '竹子', when: '整年都綠', c: '#b7cc62', land: 1, desc: '風一吹沙沙響。根會到處跑，不能種在路邊。' }];
+
+export const LINES = {
+  wire: { key: 'wire', cat: 'power', name: '電線', cost: 30, upkeep: .3, hop: 2, desc: '立電塔、拉高壓線，把電廠和城市接起來。房子和分區隔兩格以內會自己接通，再遠就要拉線。' },
+  pipe: { key: 'pipe', cat: 'water', name: '水管', cost: 20, upkeep: .15, reach: 5, desc: '埋在地下，兩旁 5 格內都有水，污水也走同一條。要接到抽水站和排污站。' } };
+
+// cells：每格居民或工作數，依等級；lots：可用基地 [面寬, 進深]
+export const ZONES = [null,
+  { id: 1, key: 'rl', name: '低密度住宅', short: '透天', color: '#7ccf6b', unlock: 0, grp: 'r', cells: [8, 9, 10, 11, 12], lots: [[1, 1], [1, 2], [2, 2]], desc: '透天厝與老公寓。安靜、怕污染。' },
+  { id: 2, key: 'rh', name: '高密度住宅', short: '大樓', color: '#2f9e57', unlock: 3, grp: 'r', cells: [28, 36, 45, 55, 66], lots: [[1, 2], [2, 2], [3, 2], [3, 3]], desc: '華廈與高樓。大基地要臨大道。' },
+  { id: 3, key: 'cl', name: '低密度商業', short: '店面', color: '#6db7ff', unlock: 0, grp: 'c', cells: [5, 7, 9], lots: [[1, 1], [1, 2], [2, 2]], desc: '騎樓店面。需要客人與貨物。' },
+  { id: 4, key: 'ch', name: '高密度商業', short: '百貨', color: '#2468c9', unlock: 3, grp: 'c', cells: [18, 26, 36], lots: [[2, 2], [3, 2], [3, 3]], desc: '旅館、百貨、複合商場。' },
+  { id: 5, key: 'in', name: '工業', short: '工廠', color: '#f0b429', unlock: 0, grp: 'i', cells: [8, 11, 14], lots: [[1, 1], [2, 2], [3, 2], [3, 3]], desc: '提供工作與貨物，會污染、會有貨車。' },
+  { id: 6, key: 'of', name: '辦公', short: '辦公', color: '#8f7be8', unlock: 3, grp: 'o', cells: [24, 34, 46], lots: [[2, 2], [3, 2], [3, 3]], desc: '乾淨、薪水高，需要受過教育的人。' }];
+export const ZKEY = Object.fromEntries(ZONES.filter(Boolean).map(z => [z.key, z]));
+
+// 服務建築。w＝面寬、d＝進深（格）。cap 為容量，range 為沿道路的有效距離（格）。
+export const CATALOG = [
+  { key: 'wind', cat: 'power', name: '風力機', w: 1, d: 1, cost: 4000, upkeep: 40, unlock: 0, power: 80, noise: 3, wx: 'wind', desc: '乾淨但發電少，旁邊有點吵。不必接路。', free: true },
+  { key: 'coal', cat: 'power', name: '火力電廠', w: 4, d: 3, cost: 14000, upkeep: 420, unlock: 0, power: 600, pollute: 9, desc: '便宜有力，煙很大。' },
+  { key: 'bigwind', cat: 'power', name: '大型風力機', w: 2, d: 2, cost: 12000, upkeep: 110, unlock: 3, power: 260, noise: 3, wx: 'wind', open: 1, desc: '比小的高一倍，一座抵三座。風大的日子特別有力。不必接路。', free: true },
+  { key: 'geo', cat: 'power', name: '地熱電廠', w: 3, d: 2, cost: 32000, upkeep: 420, unlock: 3, power: 700, desc: '抽地底的熱水發電，不看天氣，冒的是白白的水蒸氣，不是煙。' },
+  { key: 'solar', cat: 'power', name: '太陽能場', w: 4, d: 3, cost: 26000, upkeep: 260, unlock: 4, power: 500, wx: 'solar', open: 1, desc: '零污染，佔地大。' },
+  { key: 'gas', cat: 'power', name: '燃氣電廠', w: 4, d: 3, cost: 40000, upkeep: 780, unlock: 5, power: 2400, pollute: 3, desc: '大城市的主力電源。' },
+  { key: 'pump', cat: 'water', name: '抽水站', w: 1, d: 1, cost: 3000, upkeep: 80, unlock: 0, water: 600, shore: true, desc: '從河海抽水，水量大。要緊鄰水邊，放在排污站的上游。' },
+  { key: 'tower', cat: 'water', name: '配水塔', w: 1, d: 1, cost: 1800, upkeep: 50, unlock: 0, water: 120, desc: '哪裡都能蓋，水量少。' },
+  { key: 'outlet', cat: 'water', name: '排污站', w: 1, d: 1, cost: 2500, upkeep: 60, unlock: 0, sewage: 600, shore: true, pollute: 4, spill: 1, desc: '把污水直接排進河海。便宜，但下游的水會變髒。要緊鄰水邊。' },
+  { key: 'bigtower', cat: 'water', name: '高架水塔', w: 2, d: 2, cost: 6500, upkeep: 170, unlock: 2, water: 480, open: 1, desc: '哪裡都能蓋，一座抵四座配水塔。圓球漆得很漂亮，遠遠就看得到。' },
+  { key: 'wwtp', cat: 'water', name: '污水處理廠', w: 3, d: 2, cost: 9500, upkeep: 190, unlock: 2, sewage: 1100, shore: true, pollute: 1, spill: .3, desc: '沉澱過再放流，下游乾淨得多。要緊鄰水邊。' },
+  { key: 'bigpump', cat: 'water', name: '大型抽水站', w: 2, d: 2, cost: 15000, upkeep: 340, unlock: 3, water: 3600, shore: true, desc: '四部大泵浦，抵得過六座抽水站。要緊鄰水邊。' },
+  { key: 'treat', cat: 'water', name: '水資源中心', w: 3, d: 3, cost: 18000, upkeep: 320, unlock: 4, sewage: 2000, desc: '污水處理到乾淨為止，不必靠水邊，也不污染河川。' },
+  { key: 'desal', cat: 'water', name: '海水淡化廠', w: 4, d: 3, cost: 36000, upkeep: 760, unlock: 5, water: 5400, shore: true, clean: 1, desc: '把海水或髒掉的河水濾成乾淨的水，不怕上游有污水。要緊鄰水邊。' },
+  { key: 'landfill', cat: 'garbage', name: '掩埋場', w: 4, d: 4, cost: 6000, upkeep: 160, unlock: 1, garbage: 400, pollute: 6, desc: '垃圾車的家。臭味會影響地價。' },
+  { key: 'recyc', cat: 'garbage', name: '資源回收廠', w: 3, d: 2, cost: 14000, upkeep: 260, unlock: 2, garbage: 700, pollute: 1, desc: '瓶罐和紙張分好類，壓成方塊再賣掉。幾乎不臭。' },
+  { key: 'incin', cat: 'garbage', name: '焚化廠', w: 3, d: 3, cost: 28000, upkeep: 480, unlock: 4, garbage: 1800, power: 150, pollute: 2, desc: '燒垃圾還能發電，煙囪是地標。' },
+  { key: 'clinic', cat: 'health', name: '診所', w: 2, d: 2, cost: 6000, upkeep: 180, unlock: 1, cap: 1200, range: 26, desc: '顧好附近居民的健康。' },
+  { key: 'care', cat: 'health', name: '長照中心', w: 2, d: 2, cost: 9000, upkeep: 240, unlock: 3, cap: 1600, range: 30, desc: '陪長輩散步、復健、聊天，附近的人也少生病。' },
+  { key: 'hospital', cat: 'health', name: '醫院', w: 4, d: 3, cost: 34000, upkeep: 900, unlock: 4, cap: 8000, range: 60, desc: '有救護車與直升機坪。' },
+  { key: 'medctr', cat: 'health', name: '醫學中心', w: 5, d: 4, cost: 90000, upkeep: 2200, unlock: 6, cap: 24000, range: 100, desc: '兩棟大樓、急診和直升機坪，一座顧半個大城市。' },
+  { key: 'firebox', cat: 'fire', name: '消防小站', w: 1, d: 1, cost: 2400, upkeep: 75, unlock: 1, range: 14, desc: '一格就放得下，顧一個街區。' },
+  { key: 'fire', cat: 'fire', name: '消防分隊', w: 2, d: 2, cost: 6500, upkeep: 180, unlock: 2, range: 28, desc: '降低火災機率，出車滅火。' },
+  { key: 'firehq', cat: 'fire', name: '消防局', w: 3, d: 3, cost: 24000, upkeep: 520, unlock: 5, range: 60, desc: '涵蓋整個大區，雲梯車也停在這裡。' },
+  { key: 'koban', cat: 'police', name: '警察小站', w: 1, d: 1, cost: 2200, upkeep: 70, unlock: 2, range: 14, desc: '一格就放得下，巷口有人顧。' },
+  { key: 'police', cat: 'police', name: '派出所', w: 2, d: 2, cost: 6000, upkeep: 170, unlock: 2, range: 28, desc: '壓低犯罪，巡邏車會繞行。' },
+  { key: 'policehq', cat: 'police', name: '警察局', w: 3, d: 3, cost: 26000, upkeep: 560, unlock: 5, range: 60, desc: '涵蓋整個大區，門口整夜有人值班。' },
+  { key: 'kinder', cat: 'edu', name: '幼兒園', w: 2, d: 2, cost: 5000, upkeep: 150, unlock: 1, cap: 260, range: 18, as: 'elem', desc: '小巧的第一間學校，跟國小一起算名額。' },
+  { key: 'elem', cat: 'edu', name: '國小', w: 3, d: 3, cost: 9000, upkeep: 260, unlock: 1, cap: 600, range: 28, desc: '有操場。教育第一步。' },
+  { key: 'junior', cat: 'edu', name: '國中', w: 3, d: 3, cost: 16000, upkeep: 430, unlock: 2, cap: 1100, range: 40, as: 'elem', desc: '有風雨球場和腳踏車棚，跟國小一起算名額，收的學生多一倍。' },
+  { key: 'high', cat: 'edu', name: '高中', w: 4, d: 3, cost: 19000, upkeep: 480, unlock: 3, cap: 900, range: 44, desc: '辦公與高級住宅需要。' },
+  { key: 'tech', cat: 'edu', name: '技術學院', w: 4, d: 3, cost: 42000, upkeep: 980, unlock: 4, cap: 2200, range: 64, as: 'high', desc: '實習工廠和演講廳，跟高中一起算名額。機車停得滿滿的。' },
+  { key: 'univ', cat: 'edu', name: '大學', w: 5, d: 4, cost: 60000, upkeep: 1400, unlock: 5, cap: 3000, range: 80, desc: '整座城市的人才來源。' },
+  { key: 'pocket', cat: 'park', name: '口袋公園', w: 1, d: 1, cost: 600, upkeep: 12, unlock: 0, park: 1, range: 6, sub: '公園', open: 1, desc: '一棵大樹和幾張長椅。' },
+  { key: 'park', cat: 'park', name: '鄰里公園', w: 2, d: 2, cost: 2400, upkeep: 40, unlock: 1, park: 2, range: 10, sub: '公園', open: 1, desc: '涼亭、溜滑梯、步道。' },
+  { key: 'play', cat: 'park', name: '兒童遊戲場', w: 1, d: 1, cost: 1100, upkeep: 18, unlock: 1, park: 1.5, range: 8, sub: '公園', open: 1, jobs: 0, desc: '大象溜滑梯、火箭、攀爬網，三種樣子。' },
+  { key: 'garden', cat: 'park', name: '市民農園', w: 2, d: 2, cost: 2600, upkeep: 30, unlock: 1, park: 2, range: 10, sub: '公園', open: 1, jobs: 2, desc: '一人一格菜園，長輩最愛。維護很便宜。' },
+  { key: 'dog', cat: 'park', name: '寵物公園', w: 2, d: 2, cost: 3600, upkeep: 45, unlock: 2, park: 2.3, range: 12, sub: '公園', open: 1, jobs: 2, desc: '草地、跳圈和隧道，給狗狗跑個夠。' },
+  { key: 'botan', cat: 'park', name: '植物園', w: 4, d: 4, cost: 26000, upkeep: 340, unlock: 4, park: 5, range: 26, sub: '公園', open: 1, jobs: 18, desc: '玻璃溫室、荷花池和樹籬迷宮。' },
+  { key: 'court', cat: 'park', name: '籃球場', w: 1, d: 1, cost: 1400, upkeep: 20, unlock: 1, park: 1.5, range: 8, sub: '運動', open: 1, jobs: 0, desc: '一座全場，後面有彩繪牆，晚上開燈。' },
+  { key: 'skate', cat: 'park', name: '滑板公園', w: 2, d: 2, cost: 5200, upkeep: 70, unlock: 2, park: 2.5, range: 13, sub: '運動', open: 1, jobs: 3, desc: '碗池、弧面坡道和塗鴉牆。' },
+  { key: 'pool', cat: 'park', name: '游泳池', w: 3, d: 2, cost: 12000, upkeep: 200, unlock: 3, park: 3.5, range: 18, sub: '運動', desc: '露天的有滑水道，室內的有波浪屋頂。' },
+  { key: 'sport', cat: 'park', name: '運動公園', w: 4, d: 4, cost: 14000, upkeep: 220, unlock: 3, park: 4, range: 20, sub: '運動', open: 1, desc: '跑道、球場、大草坪。' },
+  { key: 'tudi', cat: 'park', name: '土地公廟', w: 1, d: 1, cost: 1600, upkeep: 20, unlock: 0, park: 1, range: 7, sub: '信仰', jobs: 0, desc: '榕樹下的小廟，街坊聊天的地方。' },
+  { key: 'temple', cat: 'park', name: '廟宇', w: 2, d: 3, cost: 9000, upkeep: 90, unlock: 2, park: 3, range: 14, noise: 1, sub: '信仰', desc: '地方信仰中心，地價與人氣都上升。' },
+  { key: 'church', cat: 'park', name: '教堂', w: 2, d: 2, cost: 8000, upkeep: 80, unlock: 2, park: 2.6, range: 14, sub: '信仰', off: 0, jobs: 6, desc: '白色尖塔、紅磚或金色曲面，傍晚亮起花窗。' },
+  { key: 'market', cat: 'park', name: '夜市', w: 2, d: 3, cost: 8000, upkeep: 120, unlock: 3, park: 2, shop: 60, range: 16, noise: 3, sub: '熱鬧', desc: '晚上才熱鬧。帶動商業，也帶來噪音。' },
+  { key: 'fount', cat: 'park', name: '水舞廣場', w: 2, d: 2, cost: 9000, upkeep: 130, unlock: 4, park: 3, shop: 20, range: 14, sub: '熱鬧', open: 1, jobs: 4, desc: '一圈圈水柱跳舞，晚上打上彩色燈光。' },
+  { key: 'pier', cat: 'park', name: '觀景碼頭', w: 3, d: 2, cost: 18000, upkeep: 240, unlock: 3, park: 3.5, shop: 60, range: 20, sub: '熱鬧', open: 1, shore: true, jobs: 12, desc: '木棧道一路伸到水上，看夕陽、看船。要緊鄰水邊。' },
+  { key: 'beach', cat: 'park', name: '海水浴場', w: 4, d: 2, cost: 16000, upkeep: 200, unlock: 4, park: 4, shop: 50, range: 24, sub: '熱鬧', open: 1, shore: true, swim: 1, jobs: 14, desc: '沙灘、陽傘、救生員。要緊鄰水邊，水太髒就沒人想下去。' },
+  { key: 'zoo', cat: 'park', name: '動物園', w: 5, d: 4, cost: 64000, upkeep: 900, unlock: 5, park: 6, shop: 160, range: 36, sub: '熱鬧', open: 1, jobs: 60, unique: true, desc: '長頸鹿、貓熊、台灣黑熊和企鵝，還有繞園區的小火車。' },
+  { key: 'amuse', cat: 'park', name: '遊樂園', w: 5, d: 4, cost: 98000, upkeep: 1300, unlock: 5, park: 5, shop: 320, range: 34, noise: 3, sub: '熱鬧', open: 1, jobs: 90, unique: true, desc: '雲霄飛車、摩天輪、旋轉木馬，晚上整片亮起來。' },
+  { key: 'ubike', cat: 'transit', name: '公共自行車站', w: 1, d: 1, cost: 800, upkeep: 18, unlock: 2, bike: .2, range: 7, off: 1, open: 1, desc: '兩站之間騎車來回，短程就不開車。' },
+  { key: 'bus', cat: 'transit', name: '公車站', w: 1, d: 1, cost: 1500, upkeep: 60, unlock: 3, transit: .22, range: 9, desc: '至少兩站才會通車，讓附近的人少開車。' },
+  { key: 'depot', cat: 'transit', name: '客運轉運站', w: 3, d: 2, cost: 12000, upkeep: 260, unlock: 4, transit: .34, range: 16, as: 'bus', hub: 1, jobs: 24, desc: '五個月台，一座就能通車，跟公車站串在一起。' },
+  { key: 'metro', cat: 'transit', name: '捷運站', w: 2, d: 2, cost: 32000, upkeep: 650, unlock: 5, transit: .5, range: 14, desc: '至少兩站，地下自動連線。' },
+  { key: 'train', cat: 'transit', name: '火車站', w: 5, d: 3, cost: 70000, upkeep: 1300, unlock: 6, transit: .6, range: 22, shop: 200, as: 'metro', hub: 1, jobs: 120, unique: true, desc: '紅磚鐘塔的大車站，一座就能通車，也把遊客載進城裡。' },
+  { key: 'gate', cat: 'land', name: '古城門', w: 2, d: 2, cost: 12000, upkeep: 60, unlock: 2, park: 3, shop: 30, range: 16, unique: true, off: 1, open: 1, jobs: 4, sub: '文化', desc: '地標。石頭城座上的燕尾脊城樓，兩百年前進城都要從這裡過。' },
+  { key: 'library', cat: 'land', name: '圖書館', w: 3, d: 2, cost: 22000, upkeep: 300, unlock: 4, park: 3, edu: .1, range: 24, unique: true, sub: '文化', desc: '地標。教育與地價加分。' },
+  { key: 'astro', cat: 'land', name: '天文館', w: 3, d: 3, cost: 46000, upkeep: 520, unlock: 5, park: 4, edu: .12, range: 30, unique: true, sub: '文化', desc: '地標。大星球裡面是星空劇場，旁邊的圓頂晚上開放看星星。' },
+  { key: 'museum', cat: 'land', name: '美術館', w: 4, d: 3, cost: 70000, upkeep: 700, unlock: 6, park: 6, shop: 200, range: 34, unique: true, sub: '文化', desc: '地標。吸引遊客消費。' },
+  { key: 'opera', cat: 'land', name: '歌劇院', w: 4, d: 3, cost: 120000, upkeep: 1200, unlock: 6, park: 6, shop: 260, edu: .08, range: 38, unique: true, sub: '文化', desc: '地標。正面是一整幅拉開的紅色大布幕，晚上最好看。' },
+  { key: 'palace', cat: 'land', name: '博物院', w: 5, d: 4, cost: 160000, upkeep: 1500, unlock: 7, park: 8, shop: 600, edu: .1, range: 50, unique: true, sub: '文化', desc: '地標。三層白石台基上的大殿，過了牌坊慢慢走進去。' },
+  { key: 'light', cat: 'land', name: '燈塔', w: 2, d: 2, cost: 9000, upkeep: 50, unlock: 2, park: 3, shop: 20, range: 18, unique: true, off: 1, open: 1, jobs: 3, shore: true, sub: '好玩', desc: '地標。背面要靠水。天黑以後，光束會一直掃過水面。' },
+  { key: 'wheel', cat: 'land', name: '大摩天輪', w: 3, d: 3, cost: 76000, upkeep: 620, unlock: 5, park: 6, shop: 260, range: 40, unique: true, sub: '好玩', desc: '地標。五十多公尺高，立在商場的屋頂上，晚上會發光。' },
+  { key: 'aqua', cat: 'land', name: '水族館', w: 4, d: 3, cost: 88000, upkeep: 1000, unlock: 5, park: 5, shop: 320, range: 34, unique: true, sub: '好玩', desc: '地標。房子就是一隻藍鯨，前面的池子裡有海豚表演。' },
+  { key: 'stadium', cat: 'land', name: '棒球場', w: 5, d: 5, cost: 90000, upkeep: 1100, unlock: 5, park: 5, shop: 380, range: 36, unique: true, sub: '好玩', desc: '地標。外牆縫著紅色縫線，像一顆大棒球；晚上六座燈塔全開。' },
+  { key: 'dome', cat: 'land', name: '巨蛋', w: 5, d: 5, cost: 140000, upkeep: 1600, unlock: 6, park: 6, shop: 500, range: 40, unique: true, sub: '好玩', desc: '地標。比賽日全城塞車。' },
+  { key: 'cityhall', cat: 'land', name: '市政府', w: 4, d: 3, cost: 48000, upkeep: 700, unlock: 4, park: 4, range: 30, unique: true, jobs: 300, sub: '城市', desc: '地標。走上階梯穿過大圓洞，左邊的木頭圓樓是議會。' },
+  { key: 'expo', cat: 'land', name: '展覽館', w: 5, d: 3, cost: 84000, upkeep: 900, unlock: 5, shop: 480, jobs: 600, park: 3, range: 30, unique: true, sub: '城市', desc: '地標。三道波浪屋頂，辦展覽、開大會都在這裡。門口有一隻大黑熊。' },
+  { key: 'cloud', cat: 'land', name: '雲頂塔', w: 4, d: 4, cost: 260000, upkeep: 2400, unlock: 7, park: 9, shop: 900, jobs: 1200, range: 60, unique: true, sub: '城市', desc: '全市最高樓，國際都會的象徵。' },
+  // 大型建設（十大建設的後五項）：grand 列進市長室的「大建設」；days 工期（進度存檔時是兩百等份，用能整除的天數）；fill 最多幾成的地可以填海；quay 背後要有一整排水面給船靠；fx、mood 完工後全市的影響；good 給人看的說法
+  { key: 'sci', cat: 'land', sub: '大建設', name: '科學園區', w: 8, d: 6, cost: 460000, upkeep: 2800, unlock: 6, jobs: 900, park: 2, range: 26, unique: true, grand: 1, days: 100, fx: { ind: .2, dind: .08 }, mood: .008, good: '多九百個好工作，工業稅多兩成', desc: '晶圓廠、研發大樓和一座大湖，工程師騎單車上班。' },
+  { key: 'port', cat: 'land', sub: '大建設', name: '貨櫃港', w: 12, d: 5, cost: 620000, upkeep: 3400, unlock: 6, jobs: 700, noise: 3, pollute: 1, range: 22, unique: true, shore: true, quay: 1, fill: .45, grand: 1, days: 100, fx: { ind: .25, shop: .05 }, mood: .006, good: '工業稅多兩成半，店家收入多半成', desc: '三部大吊車忙著上下貨，貨櫃輪開進開出。背面要有一整排水面。' },
+  { key: 'hsr', cat: 'land', sub: '大建設', name: '高鐵站', w: 14, d: 4, cost: 820000, upkeep: 3800, unlock: 7, jobs: 500, shop: 260, range: 26, noise: 2, unique: true, grand: 1, days: 100, fx: { tour: .6, shop: .06 }, mood: .01, good: '觀光收入多六成，店家收入也變多', desc: '流線屋頂下兩座月台，列車從山洞裡衝出來，停一下又出發。' },
+  { key: 'airport', cat: 'land', sub: '大建設', name: '國際機場', w: 14, d: 7, cost: 1150000, upkeep: 5200, unlock: 7, jobs: 1100, shop: 300, noise: 7, pollute: 1, range: 24, unique: true, fill: .4, grand: 1, days: 200, fx: { tour: 1.2 }, mood: .012, good: '觀光收入多一倍多，全城看得到飛機起降', desc: '航廈、塔台和一條跑道，三家航空公司的飛機輪流起降。旁邊會吵。' },
+  { key: 'space', cat: 'land', sub: '大建設', name: '太空中心', w: 9, d: 7, cost: 1500000, upkeep: 6000, unlock: 8, jobs: 600, shop: 260, noise: 5, range: 24, unique: true, fill: .4, grand: 1, days: 200, fx: { tour: .8 }, mood: .03, good: '全市的人都更開心，觀光收入多八成', desc: '火箭從組裝大樓推出來，倒數，點火，升空！' }];
+// as：算進哪一種服務；off：不用水電；open：露天場地（不會失火、地面照公園畫）；hub：一座就能通車；wx：看天氣發電；sub：工具列的小分類；bike：短程少開車
+for (const c of CATALOG) { c.off ??= c.cat === 'power' || c.cat === 'park' && c.park < 3; c.jobs ??= c.cat === 'transit' || c.key === 'pocket' ? 0 : 2 + c.w * c.d * 3 }
+export const CAT = Object.fromEntries(CATALOG.map(c => [c.key, c]));
+export const CATS = [['power', '電力'], ['water', '水與污水'], ['garbage', '垃圾'], ['health', '醫療'], ['fire', '消防'], ['police', '警政'], ['edu', '教育'], ['park', '休閒'], ['transit', '運輸'], ['land', '地標']];
+
+export const MILESTONES = [
+  { pop: 0, name: '聚落', gift: 0, land: 0 }, { pop: 240, name: '村', gift: 12000, land: 1 }, { pop: 800, name: '鄉', gift: 18000, land: 2 }, { pop: 2000, name: '鎮', gift: 26000, land: 3 },
+  { pop: 4500, name: '縣轄市', gift: 40000, land: 5 }, { pop: 9000, name: '市', gift: 60000, land: 7 }, { pop: 18000, name: '直轄市', gift: 100000, land: 9 }, { pop: 36000, name: '國際都會', gift: 200000, land: 12 },
+  { pop: 52000, name: '世界名城', gift: 300000, land: 12 }, { pop: 80000, name: '夢想之都', gift: 500000, land: 12 }]; // land＝累計可加購的土地塊數
+export const START_MONEY = 80000, DAYS_MONTH = 30, SPEEDS = [0, 1, 2.5, 6]; // SPEEDS：每秒幾天
+// 難度：money 開局資金；up 花費倍數；gift 升格獎金倍數；land 地價倍數；tol 市民多容忍幾 % 的稅；fire 火災倍數
+export const LEVELS = {
+  easy: { name: '輕鬆', desc: '開局 15 萬，中央幫忙出四分之一的花費，市民也比較好說話。', money: 150000, up: .75, gift: 1.3, land: .8, tol: 1.5, fire: .5 },
+  normal: { name: '標準', desc: '開局 8 萬，花費和市民都照一般情況。', money: START_MONEY, up: 1, gift: 1, land: 1, tol: 0, fire: 1 },
+  hard: { name: '挑戰', desc: '開局 5 萬，花費多四分之一，地價貴、火災多，市民更挑剔。', money: 50000, up: 1.25, gift: .5, land: 1.4, tol: -1, fire: 1.7 } };
+export const LOANS = [{ name: '農會貸款', amount: 20000, monthly: 560, months: 40, unlock: 1 }, { name: '市政公債', amount: 60000, monthly: 1500, months: 48, unlock: 3 }, { name: '建設基金', amount: 160000, monthly: 3700, months: 54, unlock: 5 }, { name: '重大建設公債', amount: 400000, monthly: 9000, months: 56, unlock: 6 }];
+
+// 圖層：ramp 由低到高；good 為 1 表示高值好
+export const LAYERS = [
+  { key: 'zone', name: '分區', cat: true }, { key: 'traffic', name: '車流', ramp: ['#2fbf71', '#f4c430', '#d7263d'], lo: '順暢', hi: '堵塞' },
+  { key: 'power', name: '電力', ramp: ['#d7263d', '#ffd23f'], lo: '沒電', hi: '供電中' }, { key: 'water', name: '供水', ramp: ['#d7263d', '#1b98e0'], lo: '沒水', hi: '供水中' },
+  { key: 'garbage', name: '垃圾', ramp: ['#e9ecef', '#b08a3e', '#5c3d12'], lo: '乾淨', hi: '堆積' }, { key: 'value', name: '地價', ramp: ['#eef4f8', '#7fb7d6', '#0b4f8a'], lo: '低', hi: '高' },
+  { key: 'pollution', name: '污染', ramp: ['#f3f1ec', '#b79a5b', '#5a3e1b'], lo: '乾淨', hi: '嚴重' }, { key: 'noise', name: '噪音', ramp: ['#f2f0f6', '#c79be0', '#6a1b9a'], lo: '安靜', hi: '很吵' },
+  { key: 'happy', name: '滿意度', ramp: ['#d7263d', '#f4c430', '#2fbf71'], lo: '不滿', hi: '滿意' }, { key: 'health', name: '醫療', ramp: ['#f6e9ec', '#e07a8b', '#b3123a'], lo: '不足', hi: '充足' },
+  { key: 'fire', name: '消防', ramp: ['#f7ece6', '#f29f6b', '#d2491b'], lo: '不足', hi: '充足' }, { key: 'police', name: '警政', ramp: ['#e9eef8', '#7f9ce0', '#1f3f9b'], lo: '不足', hi: '充足' },
+  { key: 'edu', name: '教育', ramp: ['#f4f0e2', '#d9b44a', '#8a6100'], lo: '低', hi: '高' }, { key: 'transit', name: '大眾運輸', ramp: ['#eaf5f3', '#6cc4b4', '#0b7a68'], lo: '沒有', hi: '方便' }];
+export const LAYER = Object.fromEntries(LAYERS.map(l => [l.key, l]));
+
+export function rng(s) { let a = (s * 4294967296) >>> 0 || 1; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }

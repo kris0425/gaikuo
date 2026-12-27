@@ -1,0 +1,35 @@
+// 產生範例城市 demo.json：手工規劃的河口小城，只用公開方法蓋，跑到成熟後存檔
+import fs from 'fs'; import { N, T, ix, CAT, MILESTONES, inMap } from '../js/data.js'; import { Sim } from '../js/sim.js'; import { check } from './sim-play.mjs';
+const s = new Sim({ map: 'river', seed: .61, sandbox: true, name: '港尾市' }), log = []; s.disasters = false;
+const road = (t, ...a) => { const r = s.buildRoad(t, ...a); if (!r.ok) log.push(['road', t, a.join(','), r.reason]); return r.ok }, zone = (z, ...a) => s.paintZone(z, ...a), run = d => { for (let i = 0; i < d; i++) s.step() };
+const near = (key, x, z, R = 12) => { let best = null, bd = 1e9; const c = CAT[key]; for (let rot = 0; rot < 4; rot++) for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) { const w = rot & 1 ? c.d : c.w, d = rot & 1 ? c.w : c.d, X = x + dx - (w >> 1), Z = z + dz - (d >> 1), q = dx * dx + dz * dz; if (q >= bd || !inMap(X, Z)) continue; const p = s.previewPlace(key, X, Z, rot); if (!p.ok) continue;
+  if (!c.free && !c.shore) { const [fx, fz] = [[0, d], [w, 0], [0, -1], [-1, 0]][rot]; let hit = 0; for (let k = 0; k < (rot & 1 ? d : w); k++) { const a = X + (rot & 1 ? fx : k), b = Z + (rot & 1 ? k : fz); if (inMap(a, b) && s.road[ix(a, b)] && s.road[ix(a, b)] < 3) hit++ } if (!hit) continue } bd = q; best = [X, Z, rot] }
+  if (!best) { log.push(['place', key, x, z]); return 0 } const r = s.place(key, ...best); if (!r.ok) log.push(['place', key, r.reason]); return r.id };
+for (const [x, z] of [[2, 0], [1, 0], [2, 3], [1, 3], [0, 1], [0, 2], [3, 1], [3, 2]]) s.buyLand(x, z);
+// 快速道路進城，過了 x=84 改成大道，跨河到西岸
+s.bulldoze(70, 64, 84, 64); road(2, 36, 64, 84, 64); road(2, 66, 34, 66, 100); road(2, 52, 50, 87, 50); road(2, 52, 78, 90, 78); road(2, 80, 43, 80, 92);
+for (const z of [36, 43, 57, 71, 85, 92]) road(1, z > 80 ? 56 : 52, z, z == 57 || z == 71 ? 87 : 87, z);
+for (const x of [59, 73, 87]) road(x == 59 ? 1 : 2, x, 36, x, 92); road(1, 52, 36, 52, 78); 
+// 東岸外圍透天：5 格間距；西岸小鎮
+road(1, 92, 50, 92, 61); road(1, 97, 55, 97, 61); road(1, 97, 67, 97, 78); road(1, 92, 67, 92, 85); for (const z of [50, 55, 61]) road(1, 87, z, z < 55 ? 92 : 97, z); for (const z of [67, 72, 78, 85]) road(1, 87, z, z > 80 ? 92 : 97, z); road(1, 87, 61, 87, 67) ;
+for (const z of [54, 59, 69, 74]) road(1, 24, z, 39, z); for (const x of [24, 29, 34, 39]) road(1, x, 54, x, 74); road(2, 36, 64, 24, 64);
+// 工業：東南沿快速道路與南側
+road(1, 73, 92, 73, 104); road(1, 80, 92, 80, 104); road(1, 87, 92, 87, 104); road(1, 73, 98, 94, 98); road(1, 73, 104, 94, 104); road(1, 94, 92, 94, 104); road(1, 87, 92, 94, 92);
+// 公用設施
+near('coal', 97, 101); near('coal', 97, 95); near('pump', 51, 40, 5); near('pump', 51, 44, 5); near('pump', 51, 37, 5); near('pump', 51, 34, 6); near('pump', 40, 56, 6); near('pump', 40, 60, 6); near('pump', 40, 71, 6); near('gas', 77, 95, 8); near('policehq', 90, 53, 6); near('high', 32, 56, 7); near('gas', 84, 95, 6); near('tower', 76, 33, 5); near('tower', 95, 58, 5); near('tower', 28, 53, 5); near('outlet', 53, 90, 7); near('treat', 60, 97, 6); near('landfill', 90, 101, 6); near('landfill', 84, 101, 6); near('incin', 76, 101, 5); near('treat', 60, 101, 8); near('incin', 91, 95, 6); for (const z of [30, 26, 33]) near('wind', 56, z, 6), near('wind', 70, z, 6);
+// 市中心公共建築與綠地
+near('temple', 55, 60, 4); near('market', 55, 67, 4); near('hospital', 70, 46, 6); near('park', 69, 61, 3); near('library', 62, 67, 4); near('sport', 56, 82, 5); near('sport', 83, 39, 6); near('high', 76, 82, 5); near('fire', 84, 67, 4); near('police', 69, 74, 4); near('fire', 34, 57, 5); near('police', 32, 61, 4);
+for (const [x, z] of [[62, 54], [83, 54], [76, 88], [94, 58], [94, 75], [31, 71], [62, 39]]) near('elem', x, z, 6); for (const [x, z] of [[83, 74], [62, 88], [27, 57], [94, 81]]) near('clinic', x, z, 6); near('univ', 90, 40, 9); near('fire', 90, 89, 6); near('police', 84, 88, 6); near('fire', 56, 47, 5);
+for (const [x, z] of [[76, 54], [62, 74], [84, 61], [27, 67], [91, 70], [70, 88], [56, 40], [76, 40]]) near('park', x, z, 5);
+for (const [x, z] of [[53, 52], [53, 57], [53, 73], [53, 76], [60, 62], [72, 58], [81, 58], [81, 72], [88, 56], [93, 53], [93, 69], [30, 60], [35, 70], [25, 73], [74, 72], [67, 86], [60, 44], [74, 37], [67, 40]]) near('pocket', x, z, 4);
+for (const [x, z] of [[66, 52], [66, 58], [66, 70], [66, 80], [58, 64], [74, 64], [80, 50], [80, 64], [80, 78], [66, 44], [38, 64], [28, 64], [54, 50], [88, 78]]) near('bus', x, z, 5); near('metro', 69, 66, 5); near('metro', 82, 80, 6); near('metro', 69, 48, 6);
+run(3);
+// 分區：市中心高密度，向外漸低
+const Z = { RL: 1, RH: 2, CL: 3, CH: 4, IN: 5, OF: 6 }; zone(Z.CH, 60, 58, 72, 70); zone(Z.OF, 74, 58, 79, 70); zone(Z.OF, 67, 51, 72, 56); zone(Z.CH, 67, 72, 72, 77);
+zone(Z.RH, 60, 51, 65, 56); zone(Z.RH, 74, 51, 79, 56); zone(Z.RH, 60, 72, 65, 77); zone(Z.RH, 74, 72, 79, 77); zone(Z.RH, 81, 58, 86, 70); zone(Z.RH, 67, 44, 72, 49); zone(Z.RH, 74, 44, 79, 49); zone(Z.RH, 81, 51, 86, 56); zone(Z.RH, 67, 79, 72, 84); zone(Z.RH, 53, 65, 58, 70); zone(Z.RH, 81, 72, 86, 77);
+zone(Z.CL, 53, 58, 58, 63); zone(Z.CL, 53, 71, 58, 77); zone(Z.CL, 53, 51, 58, 56); zone(Z.RL, 53, 37, 65, 49); zone(Z.RL, 67, 37, 86, 43); zone(Z.RL, 81, 44, 86, 49); zone(Z.RL, 57, 79, 65, 91); zone(Z.RL, 67, 86, 86, 91); zone(Z.RL, 74, 79, 86, 84);
+zone(Z.RL, 88, 51, 100, 84); zone(Z.CL, 88, 59, 91, 60); zone(Z.CL, 88, 68, 91, 69); zone(Z.RL, 21, 51, 41, 77); zone(Z.CL, 25, 62, 39, 66); zone(Z.IN, 74, 93, 97, 107); zone(Z.IN, 67, 93, 72, 100); zone(Z.RL, 53, 31, 86, 35);
+const D = +(process.argv[2] || 1220); for (let d = 0; d < D; d++) { s.step(); if (d % 150 == 149) { const t = s.stats; console.log(s.day, t.pop, t.jobs, 'net', t.net | 0, 'hp', t.happy.toFixed(2), 'D', Object.values(t.demand).map(v => v.toFixed(2)).join('/'), 'tr', t.traffic.toFixed(2), 'P', t.power.use | 0, t.power.cap, 'W', t.water.use | 0, t.water.cap, 'S', t.sewage.use | 0, t.sewage.cap, 'G', t.garbage.use | 0, t.garbage.cap, 'edu', t.edu.toFixed(2), s.buildings.size) } }
+s.sandbox = false; s.disasters = true; s.milestone = MILESTONES.reduce((a, m, i) => s.stats.pop >= m.pop ? i : a, 0); s.stats.money = 86400; s._undo.length = 0; run(31); const er = check(s); console.log('不變量', er.length ? er : 'ok', '里程碑', MILESTONES[s.milestone].name, 'net', s.stats.net | 0, s.stats.money | 0); console.log(log.map(l => l.join(' ')).join('\n')); console.log(s.advice().map(a => a.level + ' ' + a.text + ' @' + a.x + ',' + a.z).join('\n')); const fl = {}; for (const b of s.buildings.values()) { const k = b.type + b.level; fl[k] = (fl[k] || 0) + 1 } console.log(JSON.stringify(fl));
+const json = JSON.stringify({ v: 1, name: '港尾市', sim: s.serialize() }); fs.writeFileSync(new URL('../demo.json', import.meta.url), json); console.log('bytes', json.length);
+if (process.env.M) for (let z = 28; z < 110; z++) { let l = ''; for (let x = 18; x < 104; x++) { const i = ix(x, z), b = s.buildings.get(s.cellB[i]); l += s.road[i] ? ' .=#'[s.road[i]] : b ? (b.kind == 'svc' ? '@' : 'rRcCio'['rl rh cl ch in of'.split(' ').indexOf(b.type)]) : s.terrain[i] == 1 ? '~' : s.terrain[i] == 2 ? '^' : s.zone[i] ? '_' : s.trees[i] ? 't' : ' ' } console.log(l) }

@@ -1,0 +1,5 @@
+// 用法：node test/sim-hash.mjs 地圖 機器人 天數 種子；印出每 30 天的狀態指紋。拿來比兩個版本的模擬是不是一模一樣
+import { createHash } from 'node:crypto'; import { Sim } from '../js/sim.js'; import { Bot } from './sim-bot.mjs';
+const [, , map = 'river', kind = 'good', days = '600', seed = '.37'] = process.argv, s = new Sim({ map, seed: +seed }), b = new Bot(s, kind), h = v => createHash('md5').update(v).digest('hex').slice(0, 10), out = [];
+for (let d = 0; d < +days; d++) { b.act(); s.step(); if (d % 30 === 29) { const j = s.serialize(); { const u = Buffer.from(j.b, 'base64'); for (let p = 0; p < u.length; p += 36) u[p + 4] = 0; j.b = u.toString('hex') + [...s.buildings.values()].map(b => b.type).join(); delete j.types } out.push(s.day + ':' + s.stats.pop + ':' + Math.round(s.stats.money) + ':' + h(JSON.stringify(j)) + ':' + h(JSON.stringify([...['power', 'water', 'pol', 'value', 'happy'].map(k => { const l = s.layer(k); return h(Buffer.from((l && (l.a || l.data || l).buffer) || new Uint8Array(0))) })])) + ':' + h(JSON.stringify(s.advice()))) } }
+console.log(out.join('\n'));

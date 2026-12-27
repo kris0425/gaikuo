@@ -1,0 +1,5 @@
+// 用法：node test/ui-shot.js '{"fake":1,"w":390,"h":844,"touch":1,"dark":0,"out":"<目錄>","v":[["名稱","頁面內執行的 JS"],["_不截圖","..."]]}'
+const { open, S } = require('./ui-lib.js'), fs = require('fs'), path = require('path');
+(async () => { const J = JSON.parse(process.argv[2]), out = J.out || S + '/uishots'; fs.mkdirSync(out, { recursive: true }); const t = await open(J); await t.p.waitForTimeout(J.settle ?? 900); let bad = 0;
+  for (const [n, js] of J.v) { if (js) try { const r = await t.p.evaluate(`(async()=>{const $=i=>document.getElementById(i),wait=ms=>new Promise(r=>setTimeout(r,ms));${js}})()`); if (r != null) console.log(n, JSON.stringify(r)) } catch (e) { bad++; console.log('ERR', n, e.message.slice(0, 500)) } if (n[0] != '_') { await t.p.waitForTimeout(350); await t.p.screenshot({ path: path.join(out, n + '.png') }); console.log('shot', n) } }
+  await t.done(); process.exit(bad || t.errs.length ? 1 : 0) })().catch(e => { console.log('STOP', e.message.slice(0, 600)); process.exit(1) });

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>街廓</title>
+<meta name="claude:search" content="街廓是一款在瀏覽器裡玩的 3D 城市建造遊戲，玩法像《模擬城市》與《城市：天際線》。從台灣的小聚落開始，挑一張河口、海灣、盆地、縱谷、三角洲或離島的地圖，畫道路、劃分住宅商業工業區、拉電線和水管、蓋學校和捷運，看居民、機車和垃圾車在街上跑，碰上梅雨和颱風，讀市民的來信，一路長成國際都會。電腦用滑鼠和快捷鍵玩，可以全螢幕，也能裝成電腦程式；手機和平板用手指玩。A city builder like SimCity or Cities: Skylines: a miniature Taiwanese town in 3D on endless random maps, with day and night, weather and typhoons, letters from residents, budgets and saves. Mouse and keyboard on a computer, touch on phones and tablets.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b4a9c">
+<link rel="stylesheet" href="./css/ui.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<!-- 清單由 test/preload.mjs 產生 -->
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
+<link rel="modulepreload" href="./js/sim.js">
+<link rel="modulepreload" href="./js/main.js">
+<link rel="modulepreload" href="./js/world-lux.js">
+<link rel="modulepreload" href="./js/ui.js">
+<link rel="modulepreload" href="./js/ui-photo.js">
+<link rel="modulepreload" href="./js/ui-office.js">
+<link rel="modulepreload" href="./js/ui-face.js">
+<link rel="modulepreload" href="./js/sim-life.js">
+<link rel="modulepreload" href="./js/sim-trees.js">
+<link rel="modulepreload" href="./js/ui-hold.js">
+<link rel="modulepreload" href="./js/ui-touch.js">
+<link rel="modulepreload" href="./js/ui-coach.js">
+<link rel="modulepreload" href="./js/ui-deck.js">
+<link rel="modulepreload" href="./js/ui-book.js">
+<link rel="modulepreload" href="./js/ui-panels.js">
+<link rel="modulepreload" href="./js/ui-pc.js">
+<link rel="modulepreload" href="./js/desktop.js">
+<link rel="modulepreload" href="./js/ui-mega.js">
+<link rel="modulepreload" href="./js/sim-mega.js">
+<link rel="modulepreload" href="./js/ui-new.js">
+<link rel="modulepreload" href="./js/ui-audio.js">
+<link rel="modulepreload" href="./js/ui-amb.js">
+<link rel="modulepreload" href="./js/ui-spots.js">
+<link rel="modulepreload" href="./js/ui-cars.js">
+<link rel="modulepreload" href="./js/ui-music.js">
+<link rel="modulepreload" href="./js/ui-kit.js">
+<link rel="modulepreload" href="./js/ui-icons.js">
+<link rel="modulepreload" href="./js/world.js">
+<link rel="modulepreload" href="./js/world-mega.js">
+<link rel="modulepreload" href="./js/world-bank.js">
+<link rel="modulepreload" href="./js/world-shot.js">
+<link rel="modulepreload" href="./js/world-fest.js">
+<link rel="modulepreload" href="./js/world-beacon.js">
+<link rel="modulepreload" href="./js/world-grand.js">
+<link rel="modulepreload" href="./js/world-rides.js">
+<link rel="modulepreload" href="./js/world-shore.js">
+<link rel="modulepreload" href="./js/world-lines.js">
+<link rel="modulepreload" href="./js/sim-lines.js">
+<link rel="modulepreload" href="./js/world-preview.js">
+<link rel="modulepreload" href="./js/world-people.js">
+<link rel="modulepreload" href="./js/world-traffic.js">
+<link rel="modulepreload" href="./js/world-fx.js">
+<link rel="modulepreload" href="./js/world-petals.js">
+<link rel="modulepreload" href="./js/world-build.js">
+<link rel="modulepreload" href="./js/world-roofs.js">
+<link rel="modulepreload" href="./js/world-roads.js">
+<link rel="modulepreload" href="./js/world-stops.js">
+<link rel="modulepreload" href="./js/world-scatter.js">
+<link rel="modulepreload" href="./js/world-lots.js">
+<link rel="modulepreload" href="./js/world-ground.js">
+<link rel="modulepreload" href="./js/world-sky.js">
+<link rel="modulepreload" href="./js/sim-sky.js">
+<link rel="modulepreload" href="./js/world-warm.js">
+<link rel="modulepreload" href="./js/map.js">
+<link rel="modulepreload" href="./js/world-light.js">
+<link rel="modulepreload" href="./js/world-cam.js">
+<link rel="modulepreload" href="./js/world-util.js">
+<link rel="modulepreload" href="./js/models.js">
+<link rel="modulepreload" href="./js/models-tree.js">
+<link rel="modulepreload" href="./js/models-grand.js">
+<link rel="modulepreload" href="./js/models-mega.js">
+<link rel="modulepreload" href="./js/models-mark2.js">
+<link rel="modulepreload" href="./js/models-mark.js">
+<link rel="modulepreload" href="./js/models-fun.js">
+<link rel="modulepreload" href="./js/models-zoo.js">
+<link rel="modulepreload" href="./js/models-big.js">
+<link rel="modulepreload" href="./js/models-civic.js">
+<link rel="modulepreload" href="./js/models-back.js">
+<link rel="modulepreload" href="./js/models-town3.js">
+<link rel="modulepreload" href="./js/models-town2.js">
+<link rel="modulepreload" href="./js/models-town.js">
+<link rel="modulepreload" href="./js/models-svc.js">
+<link rel="modulepreload" href="./js/models-bus.js">
+<link rel="modulepreload" href="./js/models-water.js">
+<link rel="modulepreload" href="./js/models-props.js">
+<link rel="modulepreload" href="./js/models-coach.js">
+<link rel="modulepreload" href="./js/models-grow.js">
+<link rel="modulepreload" href="./js/models-tower.js">
+<link rel="modulepreload" href="./js/models-parts.js">
+<link rel="modulepreload" href="./js/models-moto.js">
+<link rel="modulepreload" href="./js/models-people.js">
+<link rel="modulepreload" href="./js/models-cars.js">
+<link rel="modulepreload" href="./js/models-mat.js">
+<link rel="modulepreload" href="./js/models-atlas-town.js">
+<link rel="modulepreload" href="./js/models-atlas.js">
+<link rel="modulepreload" href="./js/models-kit.js">
+<link rel="modulepreload" href="./js/saves.js">
+<link rel="modulepreload" href="./js/data.js">
+<!-- 清單結束 -->
+</head>
+<body>
+<canvas id="view" tabindex="-1" aria-label="城市畫面"></canvas>
+<div id="ui"></div>
+<div id="boot" role="status" aria-live="polite">
+  <svg id="boot-art" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+  <div class="boot-sign"><b>街廓</b><span>從小鎮蓋到國際都會</span></div>
+  <div class="boot-road"><i id="boot-line"></i><svg id="boot-truck" viewBox="0 0 84 46" width="84" height="46" aria-hidden="true"><path d="M4 8h48v28H4z" fill="#f2b81f"/><path d="M4 8h48v7H4z" fill="#fff4cf"/><path d="M12 15v21M22 15v21M32 15v21M42 15v21" stroke="#c98f0c" stroke-width="2"/><path d="M52 14h16l10 12v10H52z" fill="#f6c945"/><path d="M57 18h9l7 8H57z" fill="#24415f"/><path d="M4 34h74v5H4z" fill="#3a4550"/><circle cx="18" cy="39" r="6.500" fill="#1d252d"/><circle cx="18" cy="39" r="2.500" fill="#c8d0d8"/><circle cx="64" cy="39" r="6.500" fill="#1d252d"/><circle cx="64" cy="39" r="2.500" fill="#c8d0d8"/><path d="M56 9h8v5h-8z" fill="#d8401f"/></svg></div>
+  <p id="boot-step">準備中</p>
+  <div id="boot-fail" hidden><h1>遊戲開不起來</h1><p id="boot-why"></p><button type="button" id="boot-retry">重新載入</button></div>
+</div>
+<noscript><p style="position:fixed;inset:0;margin:0;padding:24px;background:#fff;color:#16202b">這個遊戲需要開啟 JavaScript。</p></noscript>
+
+<script>
+// 開場插圖與開機流程（一般腳本，模組全掛了也能顯示訊息）
+(function () {
+  var $ = function (i) { return document.getElementById(i) }, up = false, dead = false, veil = 0;
+  // 沒有本機存檔的人，開始畫面背後是範例城市：先叫下來
+  try { if (!/new=|mock=/.test(location.search) && !(JSON.parse(localStorage.getItem('gaikuo.index')) || []).length) { var d = document.createElement('link'); d.rel = 'preload'; d.as = 'fetch'; d.crossOrigin = 'anonymous'; d.href = './demo.json'; document.head.appendChild(d) } } catch (e) { }
+  // 字型：載不到就用系統字
+  var f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700&display=swap'; document.head.appendChild(f);
+
+  // ---- 一排台灣街屋 ----
+  function art() {
+    var G = 640, o = '', late = '', W = function (c) { return 'color-mix(in srgb,' + c + ' var(--wl),#14233f)' }, r = function (x, y, w, h, c, e) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + c + '"' + (e || '') + '/>' };
+    o += '<defs><linearGradient id="bs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="s1"/><stop offset="1" class="s2"/></linearGradient><linearGradient id="bd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1420" stop-opacity=".62"/><stop offset="1" stop-color="#0b1420" stop-opacity=".25"/></linearGradient></defs>';
+    o += '<rect width="1200" height="800" fill="url(#bs)"/><circle class="sun" cx="930" cy="190" r="58"/>';
+    o += '<path class="m1" d="M0 470C90 380 170 400 250 350c70-44 120 20 200 0 90-22 130-90 220-60 80 27 120 80 210 60 110-24 190-70 320 10v440H0z"/><path class="m2" d="M0 540c120-70 220-40 330-80 100-36 180 20 290 0 120-22 200-60 320-30 100 25 170 20 260 60v310H0z"/>';
+    // 後排公寓
+    [[-10, 330, 120], [118, 390, 96], [330, 300, 104], [446, 372, 90], [650, 318, 96], [762, 376, 110], [985, 296, 100], [1096, 360, 120]].forEach(function (b, k) {
+      var x = b[0], y = b[1], w = b[2]; o += r(x, y, w, G - y, 'var(--b' + (k % 3 + 1) + ')'); for (var j = y + 16; j < G - 60; j += 32) for (var i = x + 12; i < x + w - 16; i += 27) o += r(i, j, 15, 17, (i * 7 + j * 3 | 0) % 5 ? 'var(--w1)' : 'var(--w2)');
+      o += r(x + w * .58, y - 30, 26, 30, W('#aebac4')) + r(x + w * .58, y - 30, 8, 30, W('#d9e1e7')) + r(x + w * .58 - 3, y - 4, 32, 4, '#7d8a95') });
+    // 前排透天厝：[x, 寬, 高, 牆, 直招字, 直招色, 橫招字, 橫招色, 屋頂]
+    [[-70, 140, 236, '#cfd6d8', '書店', '#1f6f8f', '文具行', '#1f6f8f', 0], [70, 160, 268, '#e8dfcd', '旅社', '#b5452c', '小吃部', '#c8352b', 1], [230, 150, 330, '#a8523c', '眼鏡', '#1c5fb0', '眼鏡行', '#1c5fb0', 0], [380, 158, 262, '#dfe3e2', '五金', '#c98a12', '五金百貨', '#d99a1b', 2], [538, 150, 344, '#efe7d6', '牙科', '#2a7d62', '早餐店', '#d8401f', 1], [688, 162, 288, '#c9b79c', '麵', '#c8352b', '牛肉麵', '#c8352b', 0], [850, 150, 318, '#d8dedf', '藥', '#1f7f55', '大藥局', '#1f7f55', 2], [1000, 152, 256, '#b06249', '茶', '#2f6d3a', '手搖飲料', '#2f8a4a', 1], [1152, 150, 300, '#e6dcc7', '米', '#80551d', '米糧行', '#80551d', 0]].forEach(function (b) {
+      var x = b[0], w = b[1], h = b[2], y = G - h, n = Math.round((h - 84) / 62), f = (h - 84) / n, i, k; o += r(x, y, w, h, W(b[3])) + r(x, y, 7, h, '#fff', ' opacity=".28"') + r(x + w - 9, y, 9, h, '#0b1420', ' opacity=".16"') + r(x - 3, y - 7, w + 6, 9, '#0b1420', ' opacity=".28"');
+      for (k = 0; k < n; k++) { var Y = y + 14 + k * f; o += r(x, Y + f - 16, w, 4, '#0b1420', ' opacity=".13"'); for (i = 0; i < 2; i++) { var X = x + 18 + i * (w * .44), lit = (x + k * 3 + i) % 3 == 0; o += r(X, Y, w * .33, f - 26, lit ? 'var(--w2)' : 'var(--w3)') + r(X, Y, w * .33, 5, '#0b1420', ' opacity=".3"');
+        if ((k + i) % 2) for (var g = X + 5; g < X + w * .33; g += 7) o += r(g, Y, 1.6, f - 26, '#f4f7f9', ' opacity=".75"'); else o += r(X - 4, Y - 6, w * .33 + 8, 7, k % 2 ? '#2f8a5d' : '#3a7fb5') } if (k % 2 == 0) o += r(x + w * .43, Y + f - 44, 17, 14, '#e9eef1') + '<circle cx="' + (x + w * .43 + 8) + '" cy="' + (Y + f - 37) + '" r="4.500" fill="#97a5b0"/>' }
+      if (b[8]) { var c = b[8] == 1 ? '#2f8a5d' : '#3f86b8'; o += r(x + 16, y - 46, w - 44, 40, W('#cfd8dc')) + r(x + 26, y - 36, 26, 20, 'var(--w3)') + '<path d="M' + (x + 6) + ' ' + (y - 44) + 'l12-18h' + (w - 48) + 'l12 18z" fill="' + W(c) + '"/>'; for (i = x + 26; i < x + w - 34; i += 11) o += '<path d="M' + i + ' ' + (y - 62) + 'v18" stroke="#0b1420" stroke-opacity=".18" stroke-width="2"/>' }
+      else o += r(x + 26, y - 40, 30, 33, W('#b9c5ce')) + r(x + 26, y - 40, 9, 33, W('#e6edf1')) + r(x + 22, y - 8, 38, 3, '#6d7a85') + '<path d="M' + (x + w - 30) + ' ' + (y - 7) + 'v-44m-12 10h24m-19 9h14" stroke="#5b6772" stroke-width="2.500" fill="none"/>';
+      o += r(x + 9, G - 66, w - 18, 66, 'var(--sh)') + r(x + 9, G - 66, w - 18, 66, 'url(#bd)') + r(x + 24, G - 48, 34, 48, 'var(--w2)', ' opacity=".85"') + r(x + 70, G - 40, w - 98, 22, 'var(--w2)', ' opacity=".6"');
+      o += r(x + 4, G - 88, w - 8, 25, b[7]) + '<text x="' + (x + w / 2) + '" y="' + (G - 69.500) + '" font-size="18" text-anchor="middle" fill="#fff">' + b[6] + '</text>';
+      var L = b[4].length, H = L * 26 + 14; late += r(x + w - 20, y + 34, 32, H, '#0b1420', ' opacity=".2"') + r(x + w - 23, y + 30, 32, H, b[5]) + r(x + w - 20.500, y + 32.500, 27, H - 5, 'none', ' stroke="#fff" stroke-width="1.500"'); for (i = 0; i < L; i++) late += '<text x="' + (x + w - 7) + '" y="' + (y + 56 + i * 26) + '" font-size="22" text-anchor="middle" fill="#fff">' + b[4][i] + '</text>' });
+    // 直招最後畫，才不會被隔壁蓋住；接著是街道、機車、電桿
+    o += late + r(-10, G, 1220, 16, '#b9c0c4') + r(-10, G + 16, 1220, 150, 'var(--rd)') + r(-10, G + 22, 1220, 3, '#f1c232');
+    [[462, '#c8352b'], [506, '#2f7dc0'], [722, '#eef2f4'], [764, '#2a7d62'], [250, '#e2a92b'], [980, '#c8352b']].forEach(function (s) { o += '<g transform="translate(' + s[0] + ' ' + (G - 24) + ')"><path d="M4 24c0-9 6-14 14-14h8L30-2h7" stroke="#26313b" stroke-width="3" fill="none"/><path d="M6 20c1-7 6-10 13-10l9 1 4-9 4 2-3 18z" fill="' + s[1] + '"/><path d="M5 9h17v4H7z" fill="#26313b"/><circle cx="8" cy="25" r="6.500" fill="#1d252d"/><circle cx="35" cy="25" r="6.500" fill="#1d252d"/><circle cx="8" cy="25" r="2.500" fill="#b9c5ce"/><circle cx="35" cy="25" r="2.500" fill="#b9c5ce"/></g>' });
+    o += '<path d="M0 262C200 300 280 300 346 268 520 310 700 312 872 268 990 306 1100 300 1200 270M0 286C200 322 280 322 346 288 520 330 700 332 872 288 990 326 1100 320 1200 292" stroke="#22303c" stroke-width="2" fill="none" opacity=".55"/>' + r(342, 236, 9, 412, '#7e8a92') + r(320, 262, 53, 6, '#5b6772') + r(868, 236, 9, 412, '#7e8a92') + r(846, 262, 53, 6, '#5b6772');
+    $('boot-art').innerHTML = o }
+  try { art() } catch (e) { }
+
+  // ---- 進度與失敗 ----
+  function step(p, t) { if (dead) return; $('boot-line').style.transform = 'scaleX(' + p + ')'; $('boot-truck').style.left = 'calc(' + p * 100 + '% - ' + p * 84 + 'px)'; if (t) $('boot-step').textContent = t }
+  window.cityFail = function (err) { if (up && !err) return; dead = true; var b = $('boot'), m = String(err && (err.message || err) || ''); b.hidden = false; b.className = 'fail'; $('boot-fail').hidden = false;
+    $('boot-why').textContent = err === 'webgl' ? '這個瀏覽器沒有開啟 3D 繪圖（WebGL2）。請換新版的 Chrome、Edge 或 Safari，或在瀏覽器設定裡打開硬體加速。' : /fetch|import|load|network/i.test(m) ? '有檔案沒有下載完成，通常是網路不穩。請檢查網路後重新載入。' : '啟動時出了問題，請重新載入一次。(' + m.slice(0, 120) + ')' };
+  window.cityBoot = step; window.cityUp = function () { if (dead || up) return; up = true; step(1, '開工'); if (late) setTimeout(late, 1200); setTimeout(function () { var b = $('boot'); b.classList.add('out'); setTimeout(function () { b.hidden = true; b.classList.remove('out') }, 600) }, 120) };
+  // 換城市時再蓋上來
+  window.cityVeil = function (on) { if (dead) return; var b = $('boot'); clearTimeout(veil); if (on) { b.classList.add('quick'); step(0, '準備中'); b.classList.add('out'); b.hidden = false; b.offsetWidth; b.classList.remove('out') } else { step(1, '開工'); veil = setTimeout(function () { b.classList.add('out'); veil = setTimeout(function () { b.hidden = true; b.classList.remove('out', 'quick') }, 320) }, 160) } };
+  // main.js 把每一格的模擬、畫面、介面分開保護；第一次出錯會叫這裡。還沒開場就蓋住畫面說明，開場後只跳一則小提示
+  var late = null, told = {}; window.cityFrameError = function (part, err) { if (told[part]) return; told[part] = 1;
+    if (!up && part != 'sim') return window.cityFail(err || part);
+    var say = function () { try { window.city.ui.toast({ level: 'warn', text: part == 'world' ? '畫面出了點問題，請先存檔再重新載入' : part == 'sim' ? '城市的計算出了點問題，請先存檔再重新載入' : '介面出了點問題，請重新載入' }) } catch (e) { } };
+    up ? say() : late = say };
+  $('boot-retry').onclick = function () { location.reload() };
+  var gl = null; try { gl = document.createElement('canvas').getContext('webgl2') } catch (e) { } if (!gl) { window.cityFail('webgl'); window.cityStop = true }
+  step(.04, '準備中')
+})();
+</script>
+<script type="module">
+// 依序載入，進度是真的：每一步都等檔案到齊
+if (!window.cityStop) {
+  const S = window.cityBoot, steps = [['three', '載入繪圖引擎'], ['./js/map.js', '攤開地圖'], ['./js/models.js', '搬來建材'], ['./js/ui.js', '掛上路牌'], ['./js/world.js', '鋪路與種樹']];
+  try {
+    let k = 0; for (const [m, t] of steps) { S(.05 + k * .055, t); await import(m); k++ }
+    S(.34, '搬來建材'); await import('./js/main.js');
+  } catch (e) { console.error(e); window.cityFail(e) }
+}
+</script>
+</body>
+</html>

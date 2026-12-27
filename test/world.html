@@ -1,0 +1,9 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;overflow:hidden;background:#333}#view{position:fixed;inset:0;width:100%;height:100%;display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head><body><canvas id="view"></canvas>
+<script type="module">
+// 只有世界、沒有介面的測試頁：lux=1 電腦的進階光影、lux=2 手機的。?q=mid&map=river&sim=1（真模擬）&load=demo（範例城市）&empty=1
+import { createWorld } from './js/world.js';
+const Q = new URLSearchParams(location.search), { Sim } = await import(Q.has('sim') ? './js/sim.js' : './js/mock.js'), sim = Q.has('load') ? Sim.load(await (await fetch(Q.get('load') == 'demo' ? './demo.json' : './test/world-' + Q.get('load') + '.json')).json().then(d => d.sim || d)) : new Sim({ map: Q.get('map') || 'river', sandbox: true, empty: Q.has('empty') }), lux = Q.has('lux') ? await import('./js/world-lux.js').then(m => W => (window.LW = W, m.createLux(W, Q.get('lux') == '2'))) : null, t0 = performance.now(), world = await createWorld({ canvas: document.getElementById('view'), sim, quality: Q.get('q') || 'mid', lux });
+// step(n,dt)：只算不畫 n 次，最後畫一次
+window.city = { sim, world, Sim, boot: Math.round(performance.now() - t0), step(n = 1, dt = .05, sp = 1) { world.noRender = true; for (let i = 0; i < n - 1; i++) world.update(dt, sp); world.noRender = false; world.update(dt, sp); return world.stats() } }; window.city.ready = true;
+</script></body></html>
