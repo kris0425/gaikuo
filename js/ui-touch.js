@@ -35,7 +35,7 @@ export function createTouch(C) {
     const t = S.tool, p = S.pend; if (!t || p?.kind != 'draft') return; const g = [p.a.x, p.a.z, p.b.x, p.b.z]; let r;
     if (t.kind == 'road') { r = sim().previewRoad(t.type, ...g, true); if (t.type > 4 && t.type < 7 && !p.moved) r = { ...r, ok: r.cells.every(c => c.ok !== false), warn: '' }; /* 只點了起點：先不管長度 */ world.showPreview(r, { kind: 'road', key: t.type }) }
     else if (t.kind == 'zone') { r = sim().previewZone(t.zone, ...g); const n = r.cells.some(q => q.ok); world.showPreview(r, { kind: 'zone', key: t.zone }); r = { ...r, ok: r.ok && n, reason: r.reason || (t.zone ? '要在道路兩側 3 格內' : '這裡沒有分區') } }
-    else if (t.kind == 'farm') { r = sim().previewFarm(t.fm, ...g); world.showPreview(r, { kind: 'farm', key: t.fm }); p.text = C.farmText(r) + (r.cost ? '，' + C.cash(r.cost) : '') }
+    else if (t.kind == 'farm') { r = sim().previewFarm(t.fm, ...g); world.showPreview(r, { kind: 'farm', key: t.fm }); p.text = C.farmText(r, r.cost ? C.cash(r.cost) + '，' : '') }
     else if (t.kind == 'plant') { r = sim().previewPlant(t.sp, ...g); world.showPreview(r, { kind: 'plant', key: t.sp }); p.text = C.treeText(r) }
     else if (t.kind == 'line') { r = sim().previewLine(t.line, ...g); world.showPreview(r, { kind: 'line', key: t.line }); p.text = C.lineText(r) }
     else if (t.kind == 'unline') { r = sim().previewCut(t.line, ...g); world.showPreview(r, { kind: 'line', key: t.line, cut: true }); p.text = `拆 ${r.cells.length} 格` + (r.refund ? `，退回 ${cash(r.refund)}` : '') }
