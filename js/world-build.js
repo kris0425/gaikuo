@@ -2,7 +2,7 @@
 import { husk } from './world-warm.js';
 import * as THREE from 'three';
 import { N, CELL, HALF, T, FLAG, CAT, ZKEY, ix, inMap, fw, fd } from './data.js';
-import { getModel, variants, nameOf, getScaffold, materials } from './models.js';
+import { getModel, variants, nameOf, getScaffold, materials, modelKey, modelState, nextModel } from './models.js';
 import { clamp, lerp, ss, Geo } from './world-util.js';
 import { yard } from './world-scatter.js';
 import { roofOf, roofPlants } from './world-roofs.js';
@@ -19,6 +19,9 @@ export function adapt(m, W, st) {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWq;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 w0=vec4(transformed,1.);\n#ifdef USE_BATCHING\nw0=batchingMatrix*w0;\n#endif\n#ifdef USE_INSTANCING\nw0=instanceMatrix*w0;\n#endif\nvWq=(modelMatrix*w0).xyz; }');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWq; uniform sampler2D uLM; uniform float uNightW,uLayerW;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef LUX\nif(uNightW>.01) totalEmissiveRadiance+=diffuseColor.rgb*luxWash(vWq,inverseTransformDirection(normal,viewMatrix));\n#else\n{ vec2 lu=vWq.xz/2048.+.5; totalEmissiveRadiance+=diffuseColor.rgb*texture2D(uLM,lu).rgb*uNightW*.85*(1.-uLayerW)*exp(-max(vWq.y,0.)*.16); }\n#endif\n') } };
   m.customProgramCacheKey = function () { return (k ? k.call(this) : '') + '|world' }; m.needsUpdate = true; return m }
+
+// 這座城市會用到哪些模型：開場時先交給背景幫手做。款式還沒定的先不管，蓋到的時候再做
+export const wishes = s => { const m = new Map; for (const b of s.buildings.values()) { const n = variants(b.type, fw(b), fd(b), b.level), g = b.kind == 'grow'; let v = 0; if (g) { if (!(b.look >= 100 && (b.look / 100 | 0) == b.level && b.look % 100 < n)) continue; v = b.look % 100 } else if (n > 1) { if (b.look == null) continue; v = b.look } const o = { fw: fw(b), fd: fd(b), level: b.level, v }; m.set([b.type, o.fw, o.fd, o.level, v].join(), [b.type, o]) } return [...m.values()] };
 
 export function createBuild(W) {
   const { sim, u, scene } = W; let cap = 1024, VC = 240000, IC = 480000;
@@ -42,7 +45,7 @@ export function createBuild(W) {
   // 公共設施有好幾款的：挑附近沒出現過的那一款。只看位置，所以擺放時的殘影和蓋好的樣子一定相同
   const look = (key, x, z, id) => { const n = variants(key, 1, 1, 1); if (n < 2) return 0; const far = new Float32Array(n).fill(1e6); for (const q of pick.values()) if (q.fam == key && q.id != id && q.v < n) { const d = Math.hypot(q.x - x, q.z - z); if (d < far[q.v]) far[q.v] = d } let v = 0; for (let i = 1; i < n; i++) if (far[i] > far[v] + .5) v = i; return v };
   const skin = b => { if (variants(b.type, 1, 1, 1) < 2) return 0; b.look ??= look(b.type, b.x, b.z, b.id); pick.set(b.id, { id: b.id, fam: b.type, v: b.look, x: b.x, z: b.z }); return b.look };
-  const model = b => b.kind == 'grow' ? getModel(b.type, { fw: fw(b), fd: fd(b), level: b.level, v: style(b) }) : getModel(b.type, { fw: fw(b), fd: fd(b), level: b.level, v: skin(b) });
+  const spec = b => ({ fw: fw(b), fd: fd(b), level: b.level, v: b.kind == 'grow' ? style(b) : skin(b) }), model = b => getModel(b.type, spec(b));
   const setM = (o, sy = 1, sx = 1) => { const [x, z] = o.c; m4.compose(v3.set(x, 0, z), qt.setFromAxisAngle(UP, o.rot * Math.PI / 2), sc.set(sx * (o.b.kind == 'grow' ? 1.002 : 1), sy * (o.q ?? 1), sx * (o.b.kind == 'grow' ? 1.002 : 1))); B.setMatrixAt(o.slot, m4) };
   const state = o => { const b = o.b, i = o.slot * 8, F = b.flags; const v0 = F & FLAG.POWER || F & FLAG.ABANDON || b.on === false ? 0 : 1, v1 = clamp(b.progress, 0, 1), v2 = F & FLAG.ABANDON ? 1 : F & FLAG.FIRE ? .75 : F & (FLAG.GARBAGE | FLAG.CRIME) ? .3 : 0; if (sd[i] !== v0 || sd[i + 1] !== v1 || sd[i + 2] !== v2) { sd[i] = v0; sd[i + 1] = v1; sd[i + 2] = v2; sd[i + 3] = b.seed; st.needsUpdate = true } };
   // 牆面顏色：同一款房子每棟偏一點冷暖，街景才不會一片灰
@@ -78,7 +81,10 @@ export function createBuild(W) {
     // 標出會被拆掉的建築；傳 null 就全部恢復
     mark(l) { const n = new Set(l || []); if (n.size === marks.size && [...n].every(i => marks.has(i))) return; const all = new Set([...marks, ...n]), old = marks; marks = n; for (const id of all) { const o = S.get(id); if (!o || old.has(id) === n.has(id)) continue; sink.add(o); paint(o); plant(o) } st.needsUpdate = true },
     // 開場時一次蓋完所有房子：每放一棟交出進度，外面決定要不要停下來喘口氣
-    *init() { const L = [...sim.buildings.values()]; let i = 0; for (const b of L) { add(b, false); yield ++i / L.length } },
+    *init(wait) {
+      const L = [...sim.buildings.values()], n = L.length; let i = 0; if (!wait) { for (const b of L) { add(b, false); yield ++i / n } return }
+      let rest = L.map(b => [b, modelKey(b.type, spec(b))]); // 先照順序把每棟的款式挑好，再看誰的模型先好就先蓋誰
+      while (rest.length) { const later = []; for (const q of rest) if (modelState(q[1]) == 'ok') { add(q[0], false); yield ++i / n } else later.push(q); if (later.length == rest.length) { const k = later.findIndex(q => modelState(q[1]) != 'busy'); if (k < 0) yield [i / n, nextModel()]; else { add(later.splice(k, 1)[0][0], false); yield ++i / n } } rest = later } },
     warm() { const n = getScaffold(1, 1, 6).mat; return [husk(n, { cast: 1, now: [...sim.buildings.values()].some(b => b.progress < 1) })] },
     update(dt) {
       for (let k = 0; k < 5 && turn.length; k++) { const o = turn.pop(); if (S.get(o.b.id) === o) plant(o) }

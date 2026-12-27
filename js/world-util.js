@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { TURF } from './season.js';
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x) };
-export const hash = (x, z, k = 0) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263) ^ Math.imul(k + 1, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296 };
+import { hash } from './data.js'; export { hash };
 export const lin = c => { const k = new THREE.Color(c); return [k.r, k.g, k.b] }, glc = c => `vec3(${lin(c).map(v => v.toFixed(4)).join(',')})`;
 // 四個頻道各一張可重複的碎形雜訊
 export function noiseTex(size = 256) {

@@ -40,15 +40,28 @@ const KIND = {}, kindOf = (key, name) => KIND[key + ':' + name] ||= (() => { con
 const memo = {}, bytes = {};
 let T, R3, atlas; export const info = { ids: 0 };
 // o.pause：每畫一小段就停一下，讓開場畫面動
-export async function initModels(THREE, renderer, o = {}) { if (T) return materials; const t = performance.now(); T = THREE; cap = CAP[o.quality] || CAP.mid; full = FULL[o.quality] || FULL.mid; R3 = renderer; atlas = await buildAtlas(THREE, renderer, o.quality || 'mid', o.pause); await o.pause?.(1); makeMaterials(THREE, atlas.tex); initTrees(THREE, materials); info.atlas = { size: atlas.size, layers: atlas.layers, bytes: atlas.bytes }; info.initMs = performance.now() - t; return materials }
+export async function initModels(THREE, renderer, o = {}) { if (T) return materials; const t = performance.now(); T = THREE; size(o.quality); R3 = renderer; atlas = await buildAtlas(THREE, renderer, o.quality || 'mid', o.pause); await o.pause?.(1); makeMaterials(THREE, atlas.tex); initTrees(THREE, materials); info.atlas = { size: atlas.size, layers: atlas.layers, bytes: atlas.bytes }; info.initMs = performance.now() - t; return materials }
 const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 9973 + .5) / 9973 };
 const build = (id, f, n = 150) => { const k = new Kit(false, hash(id)), l = new Kit(true, hash(id)); f(k); f(l); return [k, l.trim(n)] };
 // 分區：依 seed 選變體；服務：一種
 let newest = ''; // 最近新做的模型（圖鑑的縮圖畫完就丟）
-export function getModel(key, { fw = 1, fd = 1, level = 1, seed = 0, v: va, base, kind } = {}) {
+const plan = (key, { fw = 1, fd = 1, level = 1, seed = 0, v: va, base, kind } = {}) => {
   const z = GROW[key], key0 = key; let f; if (z) { const a = lotOf(key, fw, fd, level), [lot, L] = a, A = base ? Array.from({ length: a[2] }, (_, i) => i) : listOf(key, a), n = A.length, i = kind ? [kind, 0] : A[va == null ? Math.min(n - 1, Math.floor(seed * n)) : va % n]; if (i[0]) { const [e, q] = i; f = k => { e[1](k, L, q, ...e.slice(5)); dress(k, e[1].name, q) }; key += lot + '_' + L + '_' + e[1].name + q } else { f = k => { z[lot](k, L, i); const b = key0 == 'in' ? L < 3 && key0 : key0 == 'cl' ? L > 1 ? 'cls' : lot == '2x2' ? 'clb' : key0 : key0 == 'rl' && L < 2 && lot == '2x2' ? 'san' : key0; if (b) dress(k, b, i) }; key += lot + '_' + L + '_' + i } } else { const v = SV[key] ? (va | 0) % SV[key] : 0, n = key; f = CV[n] ? k => { CV[n](k, v); dress(k, n, v) } : k => svcAny(k, n, fw, fd); if (v) key += '_' + v }
-  if (memo[key]) return memo[key]; const [k, l] = build(key, f), h = Math.ceil(k.H); const m = memo[key] = { id: key, geo: k.geo(T, h), lod: l.geo(T, h), h: k.H, tris: k.tris, lodTris: l.tris }; if (k.smoke) m.smoke = k.smoke; if (k.glow) m.glow = k.glow; if (k.ppl) m.ppl = k.ppl; if (k.trees) m.trees = k.trees; info.ids++; newest = key; return m
-}
+  return [key, f] };
+const make = (key, f) => { const [k, l] = build(key, f), h = Math.ceil(k.H); const m = { id: key, geo: k.geo(T, h), lod: l.geo(T, h), h: k.H, tris: k.tris, lodTris: l.tris }; if (k.smoke) m.smoke = k.smoke; if (k.glow) m.glow = k.glow; if (k.ppl) m.ppl = k.ppl; if (k.trees) m.trees = k.trees; return m };
+export function getModel(key, o) { const [id, f] = plan(key, o); if (memo[id]) return memo[id]; info.ids++; newest = id; jobs.delete(id); return memo[id] = make(id, f) }
+// —— 開城市時請背景幫手一起做模型。沒有幫手也沒關係：主程式自己會做，只是慢一點 ——
+// 還沒人做的工作放在 jobs；幫手一次拿幾件，主程式閒著也拿。做好的直接放進 memo
+const jobs = new Map, busy = new Map; let crew = [], bell = null; const ring = () => { bell?.(); bell = null }, size = q => { cap = CAP[q] || CAP.mid; full = FULL[q] || FULL.mid };
+export const modelKey = (key, o) => plan(key, o)[0], modelState = id => memo[id] ? 'ok' : busy.has(id) ? 'busy' : jobs.has(id) ? 'todo' : '';
+export const forge = (t, q, [key, o]) => { T = t; size(q); const [id, f] = plan(key, o); return make(id, f) }; // 幫手那邊用的
+const thaw = g => { const a = new T.BufferGeometry, b = new T.Vector3, v = q => new T.Vector3(q.x, q.y, q.z); for (const k in g.attributes) { const q = g.attributes[k]; a.setAttribute(k, new T.BufferAttribute(q.array, q.itemSize, q.normalized)) } a.setIndex(new T.BufferAttribute(g.index.array, 1)); a.boundingBox = new T.Box3(v(g.boundingBox.min), v(g.boundingBox.max)); a.boundingSphere = new T.Sphere(v(g.boundingSphere.center), g.boundingSphere.radius); return a };
+const fire = w => { w.on = 0; w.h.terminate(); for (const [id, x] of busy) if (x[1] === w) { busy.delete(id); jobs.set(id, x[0]) } crew = crew.filter(q => q !== w); ring() };
+const deal = w => { if (!w.on) return; const L = []; for (const [id, s] of [...jobs].slice(-5)) { jobs.delete(id); busy.set(id, [s, w]); L.push([id, s]) } if (L.length) w.h.postMessage({ q: w.q, list: L }); else fire(w) };
+export function ask(list, q) {
+  const cores = navigator.hardwareConcurrency || 2, n = matchMedia('(pointer:coarse)').matches ? Math.min(2, cores - 1) : Math.min(3, cores - 1); size(q); for (const s of list) { const id = plan(...s)[0]; if (!memo[id] && !busy.has(id)) jobs.set(id, s) } if (jobs.size < 24 || typeof Worker == 'undefined') { if (!crew.length) jobs.clear(); return }
+  while (crew.length < n) { let h; try { h = new Worker(new URL('./models-hand.js', import.meta.url), { type: 'module' }) } catch (e) { break } const w = { h, q, on: 1 }; crew.push(w); h.onerror = h.onmessageerror = () => fire(w); h.onmessage = e => { if (e.data != 'ready') for (const [id, m] of e.data) { busy.delete(id); if (m && T && !memo[id]) { m.geo = thaw(m.geo); m.lod = thaw(m.lod); memo[id] = m; info.ids++; info.hand = (info.hand || 0) + 1 } } deal(w); ring() } } }
+export const nextModel = () => new Promise(r => { bell = r; setTimeout(r, 400) }); // 等幫手交下一批
 export function getVehicle(kind) { const id = 'v:' + kind, d = VEH[kind] || VEH.car; if (memo[id]) return memo[id]; const [k, l] = build(id, k => { k.roll = 1; d[1](k) }, d[2] || 400); return memo[id] = { geo: k.geo(T), lod: l.geo(T), len: d[0], h: k.H, tris: k.tris, lodTris: l.tris, wr: k.wr || .5 } }
 export function getProp(name) { const id = 'p:' + name; if (memo[id]) return memo[id]; if (!PROP[name]) return null; const [k, l] = build(id, PROP[name], /^pylon/.test(name) ? 420 : RLOD[name] || 110); return memo[id] = { geo: k.geo(T), lod: l.geo(T), h: k.H, tris: k.tris } }
 export const around = { before: null, after: null }; // 畫縮圖前後要做的事（電腦版光照用）

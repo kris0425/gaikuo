@@ -180,3 +180,5 @@ export const LAYERS = [
 export const LAYER = Object.fromEntries(LAYERS.map(l => [l.key, l]));
 
 export function rng(s) { let a = (s * 4294967296) >>> 0 || 1; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
+// 位置 → 0～1 的固定亂數（畫面用；不會動到規則的亂數）
+export const hash = (x, z, k = 0) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263) ^ Math.imul(k + 1, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296 };

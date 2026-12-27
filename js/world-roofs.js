@@ -1,10 +1,10 @@
 // 屋頂：從房子的模型量出哪裡是平的、上面沒東西，給綠屋頂種樹用；也量出主要的屋頂多高，給夜景打燈用。每種模型只量一次。
 import { META } from './models-kit.js';
 import { SPECIES } from './models-tree.js';
-import { hash } from './world-util.js';
+import { hash } from './data.js';
 const memo = new WeakMap;
 export function roofOf(m) {
-  let R = memo.get(m); if (R) return R; const g = m.geo, P = g.attributes.position.array, A = g.attributes.aMat, I = g.index.array, b = g.boundingBox || (g.computeBoundingBox(), g.boundingBox), x0 = Math.floor(b.min.x) - 1, z0 = Math.floor(b.min.z) - 1, W = Math.min(128, Math.ceil(b.max.x) + 1 - x0), D = Math.min(128, Math.ceil(b.max.z) + 1 - z0), H = new Float32Array(W * D).fill(-1), L = new Int8Array(W * D).fill(-1), RC = META.roofc.i, PU = META.pu.i, q3 = P.length / g.attributes.position.count | 0;
+  let R = m.roof || memo.get(m); if (R) return R; const g = m.geo, P = g.attributes.position.array, A = g.attributes.aMat, I = g.index.array, b = g.boundingBox || (g.computeBoundingBox(), g.boundingBox), x0 = Math.floor(b.min.x) - 1, z0 = Math.floor(b.min.z) - 1, W = Math.min(128, Math.ceil(b.max.x) + 1 - x0), D = Math.min(128, Math.ceil(b.max.z) + 1 - z0), H = new Float32Array(W * D).fill(-1), L = new Int8Array(W * D).fill(-1), RC = META.roofc.i, PU = META.pu.i, q3 = P.length / g.attributes.position.count | 0;
   for (let i = 0; i < I.length; i += 3) {
     const a = I[i] * q3, c = I[i + 1] * q3, d = I[i + 2] * q3, ya = P[a + 1], yc = P[c + 1], yd = P[d + 1]; if (ya < 3 && yc < 3 && yd < 3) continue; const ax = P[a] - x0, az = P[a + 2] - z0, cx = P[c] - x0, cz = P[c + 2] - z0, dx = P[d] - x0, dz = P[d + 2] - z0, det = (cx - ax) * (dz - az) - (dx - ax) * (cz - az), l = A.getX(I[i]), flat = det < -1e-4 && Math.abs(ya - yc) + Math.abs(ya - yd) < .02 ? l === RC || l === PU ? 1 : 0 : -2; let any = false;
     if (Math.abs(det) > 1e-4) { const X0 = Math.max(0, Math.min(ax, cx, dx) | 0), X1 = Math.min(W - 1, Math.max(ax, cx, dx) | 0), Z0 = Math.max(0, Math.min(az, cz, dz) | 0), Z1 = Math.min(D - 1, Math.max(az, cz, dz) | 0); for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= X1; x++) { const px = x + .5 - ax, pz = z + .5 - az, s = (px * (dz - az) - (dx - ax) * pz) / det, t = ((cx - ax) * pz - px * (cz - az)) / det; if (s < -.001 || t < -.001 || s + t > 1.001) continue; any = true; const y = ya + s * (yc - ya) + t * (yd - ya), k = z * W + x; if (y > H[k]) { H[k] = y; L[k] = flat } } }
