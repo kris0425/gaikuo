@@ -11,7 +11,8 @@ export const FLAG = { POWER: 1, WATER: 2, SEWAGE: 4, GARBAGE: 8, SICK: 16, CRIME
 export const ROADS = [null,
   { id: 1, key: 'street', name: '巷道', cost: 40, upkeep: .4, cap: 1, speed: 1, zone: true, unlock: 0, desc: '雙線道，兩側可以劃分區。' },
   { id: 2, key: 'avenue', name: '大道', cost: 90, upkeep: 1, cap: 2.6, speed: 1.4, zone: true, unlock: 2, desc: '四線道加行道樹，車多不塞；高密度大樓要臨大道。' },
-  { id: 3, key: 'highway', name: '快速道路', cost: 160, upkeep: 2, cap: 5, speed: 2.4, zone: false, unlock: 0, desc: '最快，但兩側不能蓋房子，也比較吵。' }];
+  { id: 3, key: 'highway', name: '快速道路', cost: 160, upkeep: 2, cap: 5, speed: 2.4, zone: false, unlock: 0, desc: '最快，但兩側不能蓋房子，也比較吵。' },
+  { id: 4, key: 'elev', name: '高架道路', cost: 380, upkeep: 4, cap: 4.4, speed: 2.4, zone: false, unlock: 2, desc: '跨過馬路和河，不用等紅綠燈，也能蓋在大道正上方。兩頭各三格是匝道，會接到旁邊的路。' }];
 export const BRIDGE_MUL = 4;
 // 自己拉的管線。hop：中間空幾格以內會自己接上；reach：水管兩旁幾格內有水
 // 可以自己種的樹。id 寫在存檔裡，不能改，也不能重複用；m 是模型。bl 開花、rd 轉紅：十二個數字依序是一月到十二月，0～9。land 只能種在空地；c 是畫方框時的顏色
