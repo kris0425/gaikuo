@@ -74,7 +74,7 @@ export function createPC(C) {
   /* ---- 裝成電腦程式 ---- */
   const appText = () => app.state == 'available' ? ['安裝成電腦程式', '有自己的視窗和圖示'] : app.state == 'installed' && app.canOpen ? ['打開電腦程式', '這台電腦已經裝好了'] : null;
   async function runApp() { audio.play('tick'); const r = app.state == 'installed' ? await app.open() : await app.install(); if (r == 'installed') toast({ level: 'good', text: '正在安裝，好了會出現在你的程式清單裡', ms: 6000, again: true }); else if (r == 'failed' || r == 'unavailable') toast({ level: 'warn', text: '現在沒辦法安裝，請稍後再試', again: true }) }
-  app.menu({ fresh: () => U.newCity(), save: () => C.save(), saves: () => U.act('save'), set: () => S.pane?.k == 'settings' || openPane('settings'), bare: () => bare(), photo: () => U.photo.open(), full: () => fullscreen(), help: () => U.act('help'), book: () => U.book(), deck: () => U.book('deck') }, () => !S.away);
+  app.menu({ fresh: () => U.newCity(), save: () => C.save(), saves: () => U.act('save'), set: () => S.pane?.k == 'settings' || openPane('settings'), bare: () => bare(), photo: () => U.photo.open(), walk: () => U.walk.open(), full: () => fullscreen(), help: () => U.act('help'), book: () => U.book(), deck: () => U.book('deck') }, () => !S.away);
 
   /* ---- 開始畫面 ---- */
   function start(box, nav) {

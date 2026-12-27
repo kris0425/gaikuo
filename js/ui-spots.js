@@ -15,7 +15,7 @@ const BED = {
   stadium: [['crowd', 1, 92, 17.7, 21.6, 1], ['crowd', .3, 60, 13, 16.8, 1]], dome: [['crowd', .42, 62, 18.6, 21.8, 0]], sport: [['kids', .4, 46, 7, 19.5, 1]],
   pier: [['gull', .85, 62, 5.2, 18.8, .8]], light: [['gull', .75, 62, 5.2, 18.8, .8]], beach: [['gull', .5, 62, 5.2, 18.8, .8], ['kids', .5, 46, 9, 18.4, 1]],
   kinder: BREAK(.85, 34), elem: BREAK(1, 46), junior: BREAK(.75, 46), high: BREAK(.5, 46), play: [['kids', .75, 30, 8, 19, 1]], pool: [['kids', .7, 36, 9, 20, 1]], park: [['kids', .34, 34, 8, 18.6, 1]], skate: [['kids', .3, 28, 9, 20, 1]],
-  market: [['market', 1, 52, 16.8, 24.7, .6]], fount: [['fount', 1, 38, 7.6, 23, 0]],
+  market: [['market', 1, 52, 16.8, 24.7, .6]], fmarket: [['market', .7, 40, 6.4, 17.6, .7]], fount: [['fount', 1, 38, 7.6, 23, 0]],
   coal: [['works', .9, 68]], gas: [['works', .7, 56]], geo: [['works', .5, 50]], incin: [['works', .8, 60]], recyc: [['works', .8, 44, 7, 18.5]], desal: [['works', .5, 50]], treat: [['works', .35, 44]], port: [['works', .6, 80], ['gull', .4, 70, 5.2, 18.8, .8]], sci: [['fount', .5, 34, 7.6, 22, 0]], airport: [['works', .16, 60, 5.6, 24.2]], landfill: [['works', .45, 50, 7, 17.5]] };
 // 種類 → [聲音, 多大聲, 傳多遠, 幾點, 到幾點, 至少隔幾秒, 平均再等幾秒, 多怕雨]
 const ONE = {
@@ -48,7 +48,7 @@ export function createSpots() {
     const h = e.h >= 0 ? e.h : 12, w = e.wx || {}, wet = Math.min(1, (w.rain || 0) * 1.5), gale = (w.gust || 0) > .7, dry = k => k ? (gale ? 0 : 1 - k * wet) : 1, S = {}, C = {}, T = {}, R = { beds: {}, shots: [], soon: [] };
     const put = (k, a, p) => { const s = S[k] ||= { q: 0, p: 0, m: 0 }; s.q += a * a; s.p += a * a * p; s.m = Math.max(s.m, a) };
     for (const q of list) { const { d, p } = to(e.ear, q);
-      if (q.bed) for (const [k, g, r, a, b, rain] of q.bed) { if (d > r * 5.2) continue; const v = g * amp(d, r) * (a === undefined ? 1 : gate(h, a, b)) * dry(rain); if (v > .004) put(k, v, p) }
+      if (q.bed) for (const [k, g, r, a, b, rain] of q.bed) { if (d > r * 5.2) continue; const v = g * amp(d, r) * (e.ear.walk && d < 2 ? 1.35 : 1) * (a === undefined ? 1 : gate(h, a, b)) * dry(rain); if (v > .004) put(k, v, p) }
       if (q.one) for (const y of q.one) { const [k, g, r, a, b, , , rain] = y; if (d > r * 5.2) continue; const v = amp(d, r) * gate(h, a, b) * dry(rain) * (k == 'cock' && q.one == HOME ? e.rural || 0 : 1); if (v < .06) continue; const c = C[k] ||= { v: 0, n: 0, y }; if (q.one != HOME) { if (v > c.v) Object.assign(c, { v, p, y, n: 1e9 }) } else if (c.n < 1e9 && Math.random() * ++c.n < 1) Object.assign(c, { v, p, y }) } // 住家：附近的隨便挑一戶
       if (q.at) { const [k, g, r] = q.at; if (d < r * 5.2) { const v = amp(d, r); if (v > .05 && v > (T[k]?.v || 0)) T[k] = { v, p, y: q.at } } }
       if (SOON[q.t] && d < (q.t == 'amuse' ? 360 : 1100)) R.soon.push(...SOON[q.t]) }
