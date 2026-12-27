@@ -18,6 +18,10 @@ Android 和電腦用 Chrome 打開後，按開始畫面上的「安裝成 App」
 
 改了任何檔案之後執行 `node tools/files.mjs`，更新離線清單，手機才會知道有新版。玩的人下次打開就會換上。
 
+## 原始檔
+
+這個分支是打包好、直接能玩的版本。原始檔、打包工具、測試和設計筆記在 [`source`](../../tree/source) 分支。
+
 ## 用到的東西
 
 - 3D：three.js（MIT，`lib/three-LICENSE.txt`）
