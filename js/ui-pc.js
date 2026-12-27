@@ -5,10 +5,10 @@ import { ico } from './ui-icons.js';
 import { app } from './desktop.js';
 
 // 工具列每一顆按鈕各有一個字母，直接印在按鈕上
-export const KEY = { road: 'C', zone: 'Z', power: 'V', water: 'O', garbage: 'G', health: 'Y', fire: 'N', police: 'J', edu: 'K', park: 'I', transit: 'U', land: 'B', doze: 'X', layers: 'L', plot: 'T' };
-const SAY = { road: '畫巷道、大道、快速道路和高架道路', zone: '指定哪裡蓋住宅、店面、工廠和辦公室', power: '蓋電廠，道路會自己送電', water: '抽水站、水塔和污水設施', garbage: '掩埋場、回收廠和焚化廠', health: '診所、醫院和長照中心', fire: '消防小站、分隊和消防局', police: '警察小站、派出所和警察局', edu: '從幼兒園到大學', park: '公園、球場、廟宇和夜市', transit: '公車、捷運、轉運站和自行車站', land: '圖書館、美術館、巨蛋和雲頂塔', doze: '拆掉建築、道路或樹木', layers: '用顏色看供水、地價或車流', plot: '買新的土地往外擴張' };
+export const KEY = { road: 'C', zone: 'Z', power: 'V', water: 'O', garbage: 'G', health: 'Y', fire: 'N', police: 'J', edu: 'K', park: 'I', transit: 'U', farm: '4', land: 'B', doze: 'X', layers: 'L', plot: 'T' };
+const SAY = { road: '畫巷道、大道、快速道路和高架道路', zone: '指定哪裡蓋住宅、店面、工廠和辦公室', power: '蓋電廠，道路會自己送電', water: '抽水站、水塔和污水設施', garbage: '掩埋場、回收廠和焚化廠', health: '診所、醫院和長照中心', fire: '消防小站、分隊和消防局', police: '警察小站、派出所和警察局', edu: '從幼兒園到大學', park: '公園、球場、廟宇和夜市', transit: '公車、捷運、轉運站和自行車站', farm: '水田、果園、茶園、魚塭，還有農會和漁港', land: '圖書館、美術館、巨蛋和雲頂塔', doze: '拆掉建築、道路或樹木', layers: '用顏色看供水、地價或車流', plot: '買新的土地往外擴張' };
 // 建議清單：點一下就飛過去，並打開用得到的工具
-const GO = { road: 'road', noroad: 'road', island: 'road', avenue: 'road', traffic: 'road', zone: 'zone', zr: 'zone', zc: 'zone', zi: 'zone', zo: 'zone', goods: 'zone', jobs: 'zone', power: 'power', water: 'water', sewage: 'water', taint: 'water', garbage: 'garbage', health: 'health', sick: 'health', elem: 'edu', high: 'edu', police: 'police', crime: 'police', park: 'park', fire: 'fire', land: 'plot' };
+const GO = { road: 'road', noroad: 'road', island: 'road', avenue: 'road', traffic: 'road', zone: 'zone', zr: 'zone', zc: 'zone', zi: 'zone', zo: 'zone', goods: 'zone', jobs: 'zone', power: 'power', water: 'water', sewage: 'water', taint: 'water', garbage: 'garbage', health: 'health', sick: 'health', elem: 'edu', high: 'edu', police: 'police', crime: 'police', park: 'park', fire: 'fire', land: 'plot', farm: 'farm', fcoop: 'farm', fport: 'farm' };
 const SIZE = { s: .87, l: 1.15 };
 const MAC = /Mac/.test(navigator.platform || ''); export const MOD = MAC ? '⌘' : 'Ctrl', ALT = MAC ? '⌥' : 'Alt'; // 鍵帽上印的字
 export const keys = (...k) => k.map(q => el('kbd', 0, q));

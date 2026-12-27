@@ -137,7 +137,7 @@ export function mixLife(Sim) {
     _initLife() { this.life = { mail: [], card: null, mood: [], mods: [], pol: {}, ach: {}, seen: {}, fav: {}, n: 0, m: 0, nm: 0, nc: 0, ok: 0, gale: 0, safe: 0, paid: 0, burn: 0 }; this._mv = 0; this._mm = {} },
     _saveLife() { return JSON.parse(JSON.stringify(this.life)) }, _loadLife(j) { this._initLife(); if (j) Object.assign(this.life, JSON.parse(JSON.stringify(j))); else this.life.burn = this.day; this._tally() },
     _tally() { // 把政策和還沒過期的影響加總
-      const L = this.life, m = this._mm = {}, day = this.day; L.mood = L.mood.filter(q => q.to > day); L.mods = L.mods.filter(q => q.to > day); for (const q of L.mods) m[q.k] = (m[q.k] || 0) + q.v; for (const k in L.pol) for (const f in POL[k]?.fx) m[f] = (m[f] || 0) + POL[k].fx[f]; this._mv = clamp(L.mood.reduce((a, q) => a + q.v, 0), -.12, .12) + this._megaFx(m); this._treeFx(m) },
+      const L = this.life, m = this._mm = {}, day = this.day; L.mood = L.mood.filter(q => q.to > day); L.mods = L.mods.filter(q => q.to > day); for (const q of L.mods) m[q.k] = (m[q.k] || 0) + q.v; for (const k in L.pol) for (const f in POL[k]?.fx) m[f] = (m[f] || 0) + POL[k].fx[f]; this._mv = clamp(L.mood.reduce((a, q) => a + q.v, 0), -.12, .12) + this._megaFx(m) + this._farmFx(m); this._treeFx(m) },
     _mod(k) { return this._mm[k] || 0 }, // 某一項目前的加減成數
     _mood(id, v, days, name) { const L = this.life; L.mood = L.mood.filter(q => q.id !== id); L.mood.push({ id, v, to: this.day + days, name }); this._tally() },
     _addMod(k, v, days) { this.life.mods.push({ k, v, to: this.day + days }); this._tally() },
@@ -149,7 +149,7 @@ export function mixLife(Sim) {
 
     /* ── 每天 ── */
     _daily() {
-      const L = this.life, day = this.day, S = this.stats; this._tally(); if (this._mgo) this._megaDay(); this._grandDay(); this._treeDay(); if (this._exa[0]) L.burn = day; // _exa[0]：正在失火的那一棟
+      const L = this.life, day = this.day, S = this.stats; this._farmDay(); this._tally(); if (this._mgo) this._megaDay(); this._grandDay(); this._treeDay(); if (this._exa[0]) L.burn = day; // _exa[0]：正在失火的那一棟
       for (const m of L.mail) if (m.st < 2) this._check(m); if (L.mail.length > 30) L.mail = L.mail.slice(-30); // 舊信只留最近的
       if (day % 5 === 0) for (const a of BADGES) if (!L.ach[a.key] && a.ok(this)) { L.ach[a.key] = day; this.emit('badge', { key: a.key }) }
       if (L.fest?.length) L.fest = L.fest.filter(f => { if (day < f.at) return true; this.emit('fest', f) }); if (L.card && day >= L.card.to) { const c = L.card; this.answer(CARDS[c.id].o.length - 1, true) }

@@ -70,7 +70,10 @@ export const SPECIES = {
   tree15: { k: 'tier', h: 12.2, r: 3.7, y0: 3.8, n: 5, t: ['broad2'], lo: '#447430', hi: '#96ba4e', pf: .3, fc: ['#d23a14', '#ff8f3c'], fl: .92, bark: '#a0957f', tr: .32, cards: [92, 30], far: 'crownB', br: '789500000002' }, // 木棉
   tree16: { k: 'round', h: 9, r: 3.9, ch: 2.7, cy: 6, n: 10, t: ['broad2'], lo: '#40722e', hi: '#9abe54', pf: 1.5, fc: ['#e4e2d4', '#ffffff'], fl: .84, up: .45, bark: '#8f8676', tr: .27, cards: [100, 30], far: 'crownA', tn: ['#a8842c', '#e2c456', '300000000028'], br: '652000000003' }, // 油桐
   tree17: { k: 'round', h: 8.8, r: 3.5, ch: 2.6, cy: 6, n: 9, t: ['fine'], lo: '#4a7b34', hi: '#a5c55e', fc: ['#9273c2', '#dccdf2'], fl: .86, bark: '#6c5e51', tr: .26, cards: [92, 28], far: 'crownB', pd: ['#a8822e', '#dcc06a', '950000000048'], br: '885000000024' }, // 苦楝
-  tree18: { k: 'round', h: 11.4, r: 3.1, ch: 4, cy: 6.9, n: 11, t: ['broad'], lo: '#42702c', hi: '#9cba50', bark: '#7a6c5c', tr: .3, cards: [108, 32], far: 'crownA', tn: ['#a02c18', '#f08a34'], br: '442000000001', ng: ['#6fa038', '#cbe26c', '009600000000'] } // 楓香
+  tree18: { k: 'round', h: 11.4, r: 3.1, ch: 4, cy: 6.9, n: 11, t: ['broad'], lo: '#42702c', hi: '#9cba50', bark: '#7a6c5c', tr: .3, cards: [108, 32], far: 'crownA', tn: ['#a02c18', '#f08a34'], br: '442000000001', ng: ['#6fa038', '#cbe26c', '009600000000'] }, // 楓香
+  // 果園裡的樹：矮矮圓圓的，春天開小白花；果子另外擺（models-farm.js 的 fruit）
+  orch0: { k: 'round', h: 4.9, r: 2.5, ch: 1.75, cy: 3.05, n: 8, t: ['broad'], lo: '#35602a', hi: '#86ad46', pf: .4, fc: ['#e9ead8', '#ffffff'], fl: .45, bark: '#7d6a55', tr: .19, cards: [76, 24], far: 'crownA', bl: '005820000000' }, // 柑橘、蓮霧
+  orch1: { k: 'round', h: 5.3, r: 2.6, ch: 1.8, cy: 3.2, n: 8, t: ['broad2'], lo: '#2f5426', hi: '#76993c', pf: .4, fc: ['#d9a878', '#f2d9a8'], fl: .6, bark: '#6f5c49', tr: .22, cards: [76, 24], far: 'crownA', bl: '570000000000' } // 芒果
 };
 for (const t of TREES) if (t) { const s = SPECIES[t.m]; if (t.bl) s.bl = t.bl; if (t.rd) s.tn[2] = t.rd } // 花期和轉紅的月份寫在 data.js，規則和畫面看同一份
 const NAMES = { tree1: 'palm', tree_a: 'tree0', tree_b: 'tree2', tree_c: 'tree3' }; export const treeKey = n => SPECIES[n] ? n : NAMES[n] || null;

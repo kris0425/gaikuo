@@ -57,6 +57,16 @@ export const ZONES = [null,
   { id: 6, key: 'of', name: '辦公', short: '辦公', color: '#8f7be8', unlock: 3, grp: 'o', cells: [24, 34, 46], lots: [[2, 2], [3, 2], [3, 3]], desc: '乾淨、薪水高，需要受過教育的人。' }];
 export const ZKEY = Object.fromEntries(ZONES.filter(Boolean).map(z => [z.key, z]));
 
+// 農漁村：在空地上拉一塊就種起來。year＝一格一年的收成；m＝一月到十二月各收幾成（加起來是 1）；grow＝種下去幾個月才有完整收成；hill＝山坡上也能種
+export const FARMS = [null,
+  { id: 1, key: 'rice', name: '水田', cost: 60, year: 66, m: [0, 0, 0, 0, 0, .35, .05, 0, 0, .1, .5, 0], grow: 4, unlock: 0, color: '#9ccf4f', when: '6 月、11 月', eff: '靠水邊長得好', desc: '一年收兩次。春天放水插秧，夏天和秋天整片金黃，冬天休耕開滿花，還會有人來拍照。' },
+  { id: 2, key: 'veg', name: '菜園', cost: 80, year: 78, m: [.1, .1, .1, .1, .08, .06, .05, .05, .06, .1, .1, .1], grow: 1, unlock: 0, color: '#4fa646', when: '整年都收', eff: '種下去就有收', desc: '高麗菜、青蔥、胡蘿蔔，整年都有進帳。怕颱風。' },
+  { id: 3, key: 'fruit', name: '果園', cost: 150, year: 132, m: [.14, .05, 0, 0, 0, .12, .2, .1, 0, .05, .14, .2], grow: 12, unlock: 1, color: '#f0912e', when: '7 月、11～1 月', eff: '一年後大豐收', desc: '柑橘、芒果和蓮霧。果樹要長一年才有完整的收成。' },
+  { id: 4, key: 'tea', name: '茶園', cost: 180, year: 144, m: [0, 0, 0, .3, .1, .1, .05, .1, .05, .2, .1, 0], grow: 10, unlock: 2, hill: 1, color: '#2f7d5a', when: '4～11 月', eff: '山坡上也能種', desc: '一排一排沿著山坡種。種在山上或山腳下收得多，平地會少三成。' },
+  { id: 5, key: 'fish', name: '魚塭', cost: 240, year: 186, m: [.04, 0, 0, .04, .06, .08, .1, .12, .14, .16, .16, .1], grow: 5, unlock: 2, color: '#3f93c4', when: '7～12 月最多', eff: '收得最多，怕寒流', desc: '水車打著水花，養虱目魚、吳郭魚和蝦。靠水邊比較好養，寒流來會凍傷。' }];
+// range：農家走得到幾格；sell、up：農會幫多遠的田賣、多賣幾成；eat：每位居民每月吃掉多少；sea：漁港一月到十二月的漁獲
+export const FARM = { range: 9, sell: 32, up: .25, eat: .12, sea: [.7, .6, .8, 1, 1.1, 1.1, 1, 1, 1.1, 1.3, 1.3, 1] };
+
 // 服務建築。w＝面寬、d＝進深（格）。cap 為容量，range 為沿道路的有效距離（格）。
 export const CATALOG = [
   { key: 'wind', cat: 'power', name: '風力機', w: 1, d: 1, cost: 4000, upkeep: 40, unlock: 0, power: 80, noise: 3, wx: 'wind', desc: '乾淨但發電少，旁邊有點吵。不必接路。', free: true },
@@ -116,6 +126,11 @@ export const CATALOG = [
   { key: 'depot', cat: 'transit', name: '客運轉運站', w: 3, d: 2, cost: 12000, upkeep: 260, unlock: 4, transit: .34, range: 16, as: 'bus', hub: 1, jobs: 24, desc: '五個月台，一座就能通車，跟公車站串在一起。' },
   { key: 'metro', cat: 'transit', name: '捷運站', w: 2, d: 2, cost: 32000, upkeep: 650, unlock: 5, transit: .5, range: 14, desc: '至少兩站，地下自動連線。' },
   { key: 'train', cat: 'transit', name: '火車站', w: 5, d: 3, cost: 70000, upkeep: 1300, unlock: 6, transit: .6, range: 22, shop: 200, as: 'metro', hub: 1, jobs: 120, unique: true, desc: '紅磚鐘塔的大車站，一座就能通車，也把遊客載進城裡。' },
+  { key: 'fhouse', cat: 'farm', sub: '種田', name: '三合院農家', w: 2, d: 2, cost: 4000, upkeep: 60, unlock: 0, tend: 48, off: 1, jobs: 6, desc: '住著一家種田人。9 格內的田他們都會去照顧，一間顧 48 格。沒有農家的田不會有收成。' },
+  { key: 'fmarket', cat: 'farm', sub: '賣菜、捕魚、玩', name: '農夫市集', w: 2, d: 2, cost: 7000, upkeep: 110, unlock: 1, park: 2.2, shop: 50, range: 14, fresh: 1, off: 1, open: 1, jobs: 8, desc: '早上現採的菜直接賣給鄰居。城裡吃得到在地的菜，大家更開心、店家生意也好。' },
+  { key: 'fcoop', cat: 'farm', sub: '賣菜、捕魚、玩', name: '農會', w: 3, d: 3, cost: 16000, upkeep: 260, unlock: 2, sell: 1, jobs: 30, desc: '碾米、冷藏、辦展售。32 格內的田，收成多賣兩成五。' },
+  { key: 'fport', cat: 'farm', sub: '賣菜、捕魚、玩', name: '漁港', w: 4, d: 3, cost: 30000, upkeep: 340, unlock: 3, haul: 1100, shop: 60, noise: 1, shore: true, jobs: 40, desc: '漁船清晨出海、傍晚回港，魚市場現撈現賣。水要乾淨才抓得到魚，離排污站遠一點。' },
+  { key: 'fstay', cat: 'farm', sub: '賣菜、捕魚、玩', name: '休閒農場', w: 4, d: 3, cost: 26000, upkeep: 300, unlock: 4, park: 4, shop: 150, range: 22, open: 1, off: 0, jobs: 16, desc: '小木屋、乳牛、草地和向日葵，假日很多人帶小孩來玩。' },
   { key: 'gate', cat: 'land', name: '古城門', w: 2, d: 2, cost: 12000, upkeep: 60, unlock: 2, park: 3, shop: 30, range: 16, unique: true, off: 1, open: 1, jobs: 4, sub: '文化', desc: '地標。石頭城座上的燕尾脊城樓，兩百年前進城都要從這裡過。' },
   { key: 'library', cat: 'land', name: '圖書館', w: 3, d: 2, cost: 22000, upkeep: 300, unlock: 4, park: 3, edu: .1, range: 24, unique: true, sub: '文化', desc: '地標。教育與地價加分。' },
   { key: 'astro', cat: 'land', name: '天文館', w: 3, d: 3, cost: 46000, upkeep: 520, unlock: 5, park: 4, edu: .12, range: 30, unique: true, sub: '文化', desc: '地標。大星球裡面是星空劇場，旁邊的圓頂晚上開放看星星。' },
@@ -139,7 +154,7 @@ export const CATALOG = [
 // as：算進哪一種服務；off：不用水電；open：露天場地（不會失火、地面照公園畫）；hub：一座就能通車；wx：看天氣發電；sub：工具列的小分類；bike：短程少開車
 for (const c of CATALOG) { c.off ??= c.cat === 'power' || c.cat === 'park' && c.park < 3; c.jobs ??= c.cat === 'transit' || c.key === 'pocket' ? 0 : 2 + c.w * c.d * 3 }
 export const CAT = Object.fromEntries(CATALOG.map(c => [c.key, c]));
-export const CATS = [['power', '電力'], ['water', '水與污水'], ['garbage', '垃圾'], ['health', '醫療'], ['fire', '消防'], ['police', '警政'], ['edu', '教育'], ['park', '休閒'], ['transit', '運輸'], ['land', '地標']];
+export const CATS = [['power', '電力'], ['water', '水與污水'], ['garbage', '垃圾'], ['health', '醫療'], ['fire', '消防'], ['police', '警政'], ['edu', '教育'], ['park', '休閒'], ['transit', '運輸'], ['farm', '農漁'], ['land', '地標']];
 
 export const MILESTONES = [
   { pop: 0, name: '聚落', gift: 0, land: 0 }, { pop: 240, name: '村', gift: 12000, land: 1 }, { pop: 800, name: '鄉', gift: 18000, land: 2 }, { pop: 2000, name: '鎮', gift: 26000, land: 3 },

@@ -5,6 +5,7 @@ import { heightAt, WATER_Y, noise2 } from './map.js';
 import { getProp, materials } from './models.js';
 import { clamp, lerp, ss, hash, lin, glc, patch, Geo } from './world-util.js';
 import { WET } from './world-sky.js';
+import { CROPS } from './world-farm.js';
 const M = 257, LM = 1024, LC = 128, FAR = 7600; // M：每半格一個頂點；LM：夜光圖邊長（2 公尺一點）；LC：一個 16 格區塊的點數
 export const CH = 16, NC = N / CH;
 const PARK = new Set(['pocket', 'park', 'sport', 'temple', 'elem', 'high', 'univ', 'solar', 'wind']);
@@ -43,13 +44,13 @@ export function createGround(W) {
   const tA = mk(A, THREE.NearestFilter), tB = mk(B, THREE.LinearFilter), lay = new Uint8Array(N * N * 4), tL = mk(lay, THREE.LinearFilter), rch = new Uint8Array(N * N * 4), tR = mk(rch, THREE.NearestFilter), tile = new Uint8Array(16 * 4), tT = mk(tile, THREE.NearestFilter, 4), lm = new Uint8Array(LM * LM * 4).fill(255), tM = mk(lm, THREE.LinearFilter, LM); for (let i = 0; i < lm.length; i += 4) lm[i] = lm[i + 1] = lm[i + 2] = 0;
   Object.assign(u.uCtlA, { value: tA }); u.uCtlB.value = tB; u.uLM.value = tM; u.uLayerTex.value = tL; u.uReachTex.value = tR; u.uTileTex.value = tT;
   const shore = new Uint8Array(N * N), farmN = noise2(map.seed * .53 + .31), farm0 = new Uint8Array(N * N); for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) { const i = ix(x, z); if (sim.terrain[i] != T.LAND) { shore[i] = sim.terrain[i] == T.WATER ? 255 : 0; continue } let s = 0, hl = 0; for (let b = -2; b < 3; b++) for (let a = -2; a < 3; a++) if (inMap(x + a, z + b)) { const t = sim.terrain[ix(x + a, z + b)]; if (t == T.WATER) s = Math.max(s, Math.abs(a) < 2 && Math.abs(b) < 2 ? 2 : 1); if (t == T.HILL && Math.abs(a) < 2 && Math.abs(b) < 2) hl = 1 } shore[i] = s * 110; farm0[i] = !s && !hl && farmN(x / 15, z / 15, 2) > .36 ? 1 : 0 }
-  const dev = i => sim.road[i] || sim.zone[i] || sim.cellB[i] || sim.elev?.[i] || sim.rl?.[i];
+  const dev = i => sim.farm[i] || sim.road[i] || sim.zone[i] || sim.cellB[i] || sim.elev?.[i] || sim.rl?.[i];
   // 這一格上面有哪些高架（路、捷運、鐵路），各往哪幾邊
   const under = i => { const o = []; if (sim.elev?.[i]) o.push(W.elev.arms(i)); if (sim.rl?.[i]) for (const B of sim.rails) if (B[i]) o.push([0, 1, 2, 3].map(d => sim.stAt[i] || B[i] >> d & 1)); return o };
   // 海水浴場：周圍和往水邊的地面都變成沙
   const sand = () => { let o = null; for (const b of sim.buildings.values()) { if (!b._c?.swim) continue; o ||= new Uint8Array(N * N); const [fx, fz] = [[0, 1], [1, 0], [0, -1], [-1, 0]][b.rot & 3], q = b.rot & 1; for (let z = b.z - 6; z < b.z + b.d + 6; z++) for (let x = b.x - 6; x < b.x + b.w + 6; x++) { if (!inMap(x, z)) continue; const dx = Math.max(b.x - x, x - b.x - b.w + 1, 0), dz = Math.max(b.z - z, z - b.z - b.d + 1, 0), side = q ? dz : dx, out = q ? dx : dz, back = q ? (x < b.x ? -1 : 1) * fx < 0 : (z < b.z ? -1 : 1) * fz < 0, v = !out ? side < 2 ? side ? 175 : 255 : 0 : back ? side ? side < 2 && out < 5 ? 200 : 0 : out < 6 ? 255 : 0 : 0, i = ix(x, z); if (v > o[i]) o[i] = v } } return o };
   function control() { W.lots.sync(); const lot = W.lots.type, sn = sand(); for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) { const i = ix(x, z), k = i * 4; let near = 0; for (let b = -1; b < 2 && !near; b++) for (let a = -1; a < 2; a++) if (inMap(x + a, z + b) && dev(ix(x + a, z + b))) { near = 1; break }
-      const id = sim.cellB[i], b = id && sim.buildings.get(id), empty = sim.zone[i] && !id && !sim.road[i]; A[k] = sim.zone[i]; A[k + 1] = sim.owned[(z >> 5) * 4 + (x >> 5)] ? 255 : 0; A[k + 2] = b ? (PARK.has(b.type) || b._c?.open ? 160 : 80) : lot[i] * 6; A[k + 3] = sim.road[i] ? 255 : 0;
+      const id = sim.cellB[i], b = id && sim.buildings.get(id), empty = sim.zone[i] && !id && !sim.road[i]; A[k] = sim.zone[i]; A[k + 1] = sim.owned[(z >> 5) * 4 + (x >> 5)] ? 255 : 0; A[k + 2] = b ? (PARK.has(b.type) || b._c?.open ? 160 : 80) : lot[i] * 6; A[k + 3] = sim.road[i] ? 255 : sim.farm[i] * 10;
       B[k] = farm0[i] && !near && !sim.trees[i] ? 255 : 0; B[k + 1] = empty ? lot[i] ? 60 : 150 : 0; B[k + 2] = sim.terrain[i] == T.HILL ? 255 : sim.trees[i] * 70; B[k + 3] = sn && sn[i] > shore[i] && sim.terrain[i] == T.LAND ? sn[i] : shore[i] } tA.needsUpdate = tB.needsUpdate = true }
   // —— 夜光＋接觸陰影：只重算變動的區塊 ——
   const dirty = new Set, acc = new Float32Array(LC * LC * 3), aoA = new Float32Array(LC * LC), stage = new THREE.DataTexture(new Uint8Array(LC * LC * 4), LC, LC, THREE.RGBAFormat), dp = new THREE.Vector2; own.push(stage); let lmReady = false;
@@ -82,6 +83,7 @@ export function createGround(W) {
         vec2 pq=mod(q,vec2(128.,64.)), p2=min(pq,vec2(128.,64.)-pq); float pd=min(p2.x-1.7,p2.y-1.1); float pt=1.-smoothstep(-aa*.5,aa*.5,pd); c=mix(c,${glc('#b9a98a')},pt*.85); fl*=1.-pt; return c; }
       // 草地上的小野花：近看是點，遠看化成淡淡一片
       vec3 bloomC(vec3 c,vec2 q,float n,float aa){ float pt=smoothstep(.56-.12*(uSea.x+uSea.z),.70,n)*(uSea.x+uSea.y*.6+uSea.z*.85+uSea.w*.12); if(pt<.01) return c; vec2 g=floor(q*2.2); float h=h21(g+3.), k=h21(floor(q/9.)+5.); vec3 f=k<.4?${glc('#f7f4e6')}:k<.7?${glc('#f2cf4a')}:k<.88?${glc('#e79ac0')}:${glc('#b59ae0')}; f=mix(f,k<.35?${glc('#c9702a')}:k<.6?${glc('#9c4722')}:k<.85?${glc('#dda63a')}:${glc('#7d5836')},uSea.z); vec2 r=fract(q*2.2)-.5-(vec2(h21(g+11.),h21(g+17.))-.5)*.5; float d=step(.80,h)*(1.-smoothstep(.13,.13+max(aa*2.2,.06),length(r))); return mix(c,f,pt*mix(d*.95,.055,smoothstep(.25,1.1,aa))); }
+      ${CROPS}
       // 市區空地：1 雜草 2 泥地 3 碎石停車場 4 菜園 5 舊水泥地
       vec3 lotC(float t,vec2 q,vec4 n2,vec4 n3,vec4 n4,float aa,out float fl){ fl=0.; vec4 n5=texture2D(uNoise,q/2.3), n6=texture2D(uNoise,q/19.+.61); vec3 weed=mix(${glc('#74963c')},${glc('#a3a656')},smoothstep(.42,.74,n3.r)); weed=mix(weed,${glc('#547f30')},smoothstep(.46,.66,n6.g)*.75); weed*=.80+.40*n4.b; weed=turf(weed,1.,smoothstep(.3,.7,n6.g*.55+n3.b*.45)); weed=bloomC(weed,q,n6.r,aa); float dt=1.-smoothstep(.12,1.2,aa);
         if(t<1.5) return weed;
@@ -109,6 +111,8 @@ export function createGround(W) {
       vec3 rk=mix(${glc('#9b9283')},${glc('#756e64')},n4.g)*(.8+.4*n3.a); f=mix(f,rk,smoothstep(.80,.66,up+(n3.b-.5)*.2)); g=mix(g,f,smoothstep(.15,2.2,hy));
       // 岸
       float sd=smoothstep(.45,.95,B.a+(n3.a-.5)*.5)*flat_; sd=max(max(sd*mix(1.,.8,dry),smoothstep(-.05,-.6,vWp.y)),swimS=smoothstep(.985,1.,B.a)*flat_); vec3 s=mix(${glc('#dcc798')},${glc('#c9b083')},n3.g)*(.92+.12*n4.a); s=mix(s,${glc('#b39d74')},smoothstep(-1.5,-2.15,vWp.y)); s=mix(s,${glc('#3f6a68')},smoothstep(-2.5,-5.,vWp.y)); g=mix(g,s*(1.+.04*swimS),sd);
+      // 農漁村的田：和旁邊不同作物的那一側才有田埂
+      if(inn&&A.a>.02&&A.a<.5&&A.b<.2){ float ft=floor(A.a*25.5+.5); vec2 ec=fract(cu*128.)*16., e2=min(ec,16.-ec); float ax=floor(texture2D(uCtlA,cu+vec2(ec.x<8.?-1.:1.,0.)/128.).a*25.5+.5), az=floor(texture2D(uCtlA,cu+vec2(0.,ec.y<8.?-1.:1.)/128.).a*25.5+.5), ed=min(abs(ax-ft)>.5?e2.x:9.,abs(az-ft)>.5?e2.y:9.), f4; g=cropC(ft,q,ed,n3,n4,f4); fl=f4; }
       // 未購土地：略灰；有工具時更明顯並畫出邊界
       if(inn){ float ow=A.g; float l=dot(g,vec3(.3,.6,.1)); g=mix(mix(vec3(l)*vec3(1.03,1.,.95),g,mix(.93,.42,uBound)),g,ow); g*=mix(mix(.985,.8,uBound),1.,ow);
         vec2 cq=fract(cu*128.)*16., ce=min(cq,16.-cq); float aa=fwidth(q.x)+fwidth(q.y);

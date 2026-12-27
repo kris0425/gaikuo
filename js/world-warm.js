@@ -16,7 +16,7 @@ export function createWarm(W) {
     d.side = side; d.map = m.map || null; d.alphaMap = m.alphaMap || null; d.alphaTest = m.alphaTest; W.scene.fog = null; try { one({ isMesh: true, isInstancedMesh: !!o.isInstancedMesh, isBatchedMesh: !!o.isBatchedMesh, instanceColor: o.instanceColor ?? null, morphTexture: null, _colorsTexture: o._colorsTexture ?? null, geometry: o.geometry, material: d }, W.scene) } finally { W.scene.fog = fog } };
   const kind = o => o.material.uuid + (o.isInstancedMesh ? 'i' : '') + (o.instanceColor ? 'c' : '') + (o.isBatchedMesh ? 'b' : ''), uniq = L => [...new Map(L.map(o => [kind(o), o])).values()];
   const now = () => { const L = []; W.scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isLine) && o.material) L.push(o) }); return uniq(L) };
-  const soon = () => { const L = [], T = materials; for (const k of ['people', 'lines', 'scatter', 'build', 'roads', 'sky', 'fest', 'beacon', 'mega', 'regatta']) L.push(...W[k]?.warm?.() || []);
+  const soon = () => { const L = [], T = materials; for (const k of ['people', 'lines', 'scatter', 'build', 'roads', 'sky', 'fest', 'beacon', 'mega', 'regatta', 'farm']) L.push(...W[k]?.warm?.() || []);
     L.push(husk(T.prop, { inst: 1, color: 1, depth: T.propDepth }), husk(T.prop, { inst: 1, depth: T.propDepth }), husk(T.ghost, { inst: 1 }), husk(T.tree, { inst: 1, color: 1, depth: T.treeDepth, now: W.cam.c.d < W.q.tree[1] * 1.2 }), husk(T.treeFar, { inst: 1, color: 1, depth: T.treeFarDepth, now: 1 })); return uniq(L) };
   return {
     hdr, one, get left() { return jobs.length }, get part() { return total ? 1 - wait.length / total : 1 },

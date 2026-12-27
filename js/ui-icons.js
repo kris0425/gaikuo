@@ -13,6 +13,7 @@ const P = {
   crane: '<path d="M7 21.500V3.500M4 21.500h6.500M2.500 8h19M7 3.500 18 8M7 3.500 2.500 8M4.200 8v3h2.800M17.500 8v5"/><path d="M14.700 13h5.600v4h-5.600z"/>',
   park: '<path d="M12 22v-9M12 17l3-2.500"/><path d="M12 2.500a5 5 0 0 1 4.800 6.400A4 4 0 0 1 16 16.500H8a4 4 0 0 1-.8-7.600A5 5 0 0 1 12 2.500z"/>',
   transit: '<rect x="4" y="3" width="16" height="15" rx="2.500"/><path d="M4 11h16M8 18v3M16 18v3M8 14.500h.01M16 14.500h.01"/>',
+  farm: '<path d="M12 21.500V9M12 13.500c-3.300 0-5-1.700-5-4.800 3.300 0 5 1.700 5 4.800zM12 13.500c3.300 0 5-1.700 5-4.800-3.300 0-5 1.700-5 4.800zM12 8.500c-1.900-1.800-1.900-4.200 0-6 1.900 1.800 1.900 4.200 0 6zM12 18.700c-3 0-4.500-1.400-4.700-4M12 18.700c3 0 4.500-1.400 4.700-4M4 21.500h16"/>',
   land: '<path d="M12 2v4M9 6h6l-1 5h-4zM8.600 11h6.800l1.100 10.500h-9zM4.500 21.500h15M12 15v3"/>',
   wire: '<path d="M7.500 21 12 3l4.500 18M9 15h6M10.300 9.700h3.400M4.500 7h15M4.500 7v2.500M19.500 7v2.500M8.700 17.500l5.200-7M15.300 17.500l-5.200-7"/>',
   pipe: '<path d="M3 8h8a5 5 0 0 1 5 5v8M3 14h6a1 1 0 0 1 1 1v6M3 6.500v9M8.500 21h9M20 4.500c1 1.300 1.600 2 1.600 2.900a1.600 1.600 0 0 1-3.200 0c0-.9.600-1.600 1.600-2.900z"/>',
@@ -67,5 +68,5 @@ const P = {
 };
 P.coin = P.money; P.happy = P.face3;
 export const ico = (n, s = 24) => `<svg class="i" style="--s:${s / 16}rem" viewBox="0 0 24 24" aria-hidden="true">${P[n] || P.info}</svg>`; // 大小用 rem，跟著介面一起縮放
-export const CATICO = { power: 'power', water: 'water', garbage: 'garbage', health: 'health', fire: 'fire', police: 'police', edu: 'edu', park: 'park', transit: 'transit', land: 'land' };
+export const CATICO = { power: 'power', water: 'water', garbage: 'garbage', health: 'health', fire: 'fire', police: 'police', edu: 'edu', park: 'park', transit: 'transit', farm: 'farm', land: 'land' };
 export const ZICO = { rl: 'home', rh: 'city', cl: 'shop', ch: 'tower', in: 'factory', of: 'office' };

@@ -1,5 +1,5 @@
 // 面板內容。每個面板：{title, ico, low?, build(body, foot, pane, arg) → 重畫函式（每秒約 4 次，只改有變的地方）}
-import { CATALOG, CATS, ZONES, ZKEY, ROADS, RAILS, LINES, MILESTONES, LAYER, LOANS, N, T, ix } from './data.js';
+import { CATALOG, CATS, ZONES, ZKEY, ROADS, RAILS, LINES, MILESTONES, LAYER, LOANS, FARM, N, T, ix } from './data.js';
 import { MAPS } from './map.js';
 import { newCity } from './ui-new.js';
 import { megaNew } from './ui-mega.js';
@@ -13,9 +13,9 @@ export const layerSwatch = k => !k ? 'repeating-linear-gradient(135deg,#8a98a6 0
 // 一項設施的數字，第一個是最重要的
 export function effects(c) {
   const a = [], p = (k, v) => a.push([k, v]);
-  if (c.power) p('發電', num(c.power)); if (c.water) p('供水', num(c.water)); if (c.sewage) p('處理污水', num(c.sewage)); if (c.garbage) p('處理垃圾', num(c.garbage));
+  if (c.tend) p('照顧', c.tend + ' 格田'); if (c.sell) p('收成多賣', pct(FARM.up)); if (c.haul) p('每月漁獲', '約 ' + cash(c.haul)); if (c.fresh) p('在地食材', '店家生意更好'); if (c.power) p('發電', num(c.power)); if (c.water) p('供水', num(c.water)); if (c.sewage) p('處理污水', num(c.sewage)); if (c.garbage) p('處理垃圾', num(c.garbage));
   if (c.cap) p(c.cat == 'edu' ? '學生' : '照顧', num(c.cap) + ' 人'); if (c.transit) p('少開車', pct(c.transit)); if (c.park) p('休閒', '+' + c.park); if (c.shop) p('帶動生意', '+' + num(c.shop)); if (c.jobs >= 100) p('工作', num(c.jobs)); if (c.bike) p('短程少開車', pct(c.bike)); if (c.edu) p('教育', '+' + pct(c.edu));
-  if (c.range) p('範圍', c.range + ' 格'); if (c.pollute) p('污染', c.pollute >= 6 ? '高' : c.pollute >= 3 ? '中' : '低'); if (c.noise) p('噪音', c.noise >= 3 ? '高' : '低'); return a }
+  if (c.range || c.tend || c.sell) p('範圍', (c.range || (c.tend ? FARM.range : FARM.sell)) + ' 格'); if (c.pollute) p('污染', c.pollute >= 6 ? '高' : c.pollute >= 3 ? '中' : '低'); if (c.noise) p('噪音', c.noise >= 3 ? '高' : '低'); return a }
 export const place = c => [c.shore && '要緊鄰水邊', c.free && '不必接路', c.unique && '全市一座', (c.bike || c.transit && !c.hub) && '至少兩站', c.off && c.cat != 'power' && '不用水電'].filter(Boolean);
 
 // 小折線圖：單一線條，滑過或點按顯示當月數字
