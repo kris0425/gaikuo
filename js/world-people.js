@@ -45,13 +45,13 @@ export function createPeople(W) {
   const Q = [], busy = new Map, pick = a => a[Math.random() * a.length | 0], SHOP = /^(cl|ch|market|temple|park|pocket|sport|elem|high|univ|metro|bus|museum|dome|library|clinic|hospital)$/;
   const hot = (x, z) => { let s = 0; for (const [a, b] of D) if (inMap(x + a, z + b)) { const id = sim.cellB[ix(x + a, z + b)], q = id && sim.buildings.get(id); if (q) s += SHOP.test(q.type) ? 3 : q.type == 'in' ? .25 : .8 } return s };
   const spot = p => { const e = p.side == 0 ? [p.al, p.o] : p.side == 1 ? [p.o, -p.al] : p.side == 2 ? [-p.al, -p.o] : [-p.o, p.al]; return [(p.x + .5) * CELL - HALF + e[0], (p.z + .5) * CELL - HALF + e[1]] };
-  const cross = p => { const a = W.roads.arms(p.x, p.z), t = W.roads.junction(p.x, p.z) ? a[p.side] : 0; return t && t < 3 ? HW[t] : 0 }; // 這格路口要過的馬路半寬
+  const cross = p => { const a = W.roads.arms(p.x, p.z), t = W.roads.junction(p.x, p.z) ? a[p.side] : 0; return t && t != 3 ? HW[t] : 0 }; // 這格路口要過的馬路半寬（匝道口也要停看聽）
   const green = p => { const ax = p.side & 1; if (W.signalAt(p.x, p.z)) { const t = (u.uTime.value + ax * 8 + W.sigPhase(p.x, p.z) * 16) % 16; return t > 8.2 && t < 11.5 } const cx = (p.x + .5) * CELL - HALF + D[p.side][0] * 10, cz = (p.z + .5) * CELL - HALF + D[p.side][1] * 10; for (const v of W.traffic?.V || []) if (v.v > .8 && Math.abs(v.x - cx) + Math.abs(v.z - cz) < 17) return false; return true };
   function turn(p) { // 走到格子盡頭：直走、過馬路或轉彎
     const S = p.side, dm = [WD[S][0] * p.dir, WD[S][1] * p.dir], nx = p.x + dm[0], nz = p.z + dm[1], t = W.roadAt(nx, nz);
     if (!t || !inMap(nx, nz)) { const s = side(dm[0], dm[1]); p.side = s; p.dir = -dot(D[S], WD[s]) || 1; p.al = -p.dir * 6.4; return true } // 外側轉角
     if (t == 3 || W.bridgeAt(nx, nz)) { p.dir *= -1; p.al = clamp(p.al, -8, 8); return true } const a = W.roads.arms(nx, nz); if (!a[S]) { p.x = nx; p.z = nz; p.al -= 16 * p.dir; return true }
-    if (W.roads.junction(nx, nz) && a[S] < 3 && Math.random() < .62) { p.x = nx; p.z = nz; p.al -= 16 * p.dir; p.wait = 0; return true }
+    if (W.roads.junction(nx, nz) && a[S] != 3 && Math.random() < .62) { p.x = nx; p.z = nz; p.al -= 16 * p.dir; p.wait = 0; return true }
     const cx = nx + D[S][0], cz = nz + D[S][1], c = W.roadAt(cx, cz), s = side(-dm[0], -dm[1]); if (!c || c == 3 || !inMap(cx, cz) || W.bridgeAt(cx, cz)) { p.dir *= -1; p.al = clamp(p.al, -8, 8); return true } p.x = cx; p.z = cz; p.side = s; p.dir = dot(D[S], WD[s]) || 1; p.al = -p.dir * 7.6; return true }
   // 在一格路邊生出一個人
   function born(x, z, t, s, h) {

@@ -12,6 +12,6 @@ async function open(J) {
   await p.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', r => J.nothree ? r.abort() : r.fulfill({ path: NM + r.request().url().split('three@0.170.0/')[1], contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' } }));
   await p.route(/fonts\.(googleapis|gstatic)/, r => { const u = r.request().url(), d = J.nofont ? null : font(u); d ? r.fulfill({ body: d, contentType: /googleapis/.test(u) ? 'text/css' : 'font/woff2', headers: { 'access-control-allow-origin': '*' } }) : r.abort() });
   if (J.seen) await p.addInitScript(() => { try { if (!localStorage.getItem('jiekuo.ui.v1')) localStorage.setItem('jiekuo.ui.v1', '{"coach":1}') } catch { } }); if (J.init) await p.addInitScript(J.init);
-  await p.goto(`http://localhost:${srv.address().port}/?${J.q ?? 'mock=1'}`); if (J.wait !== false) await p.waitForFunction(J.wait || 'window.city&&window.city.ready', null, { timeout: 55000 });
+  await p.goto(`http://localhost:${srv.address().port}/?${J.q ?? 'mock=1'}`); /* 開機就出錯：馬上停，不用等到逾時 */ const dead = new Promise((_, no) => p.on('console', m => { const t = m.text(); if (m.type() == 'error' && /^(Syntax|Reference|Type|Range)Error/.test(t)) setTimeout(() => no(new Error('開不起來：' + t.slice(0, 500))), 200) })); dead.catch(() => { }); if (J.wait !== false) { const w = p.waitForFunction(J.wait || 'window.city&&window.city.ready', null, { timeout: 55000 }); w.catch(() => { }); await Promise.race([w, dead]) }
   return { p, b, srv, errs, async done() { await b.close(); srv.close() } } }
 module.exports = { open, S };

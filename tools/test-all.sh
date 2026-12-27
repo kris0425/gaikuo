@@ -8,5 +8,6 @@ R b7 node test/ui-lines.js desk; R b8 node test/nan-wide.js 8 low+phone; R b9 no
 R c1 node test/civic.mjs all; R c2 node test/over.mjs; R c3 node test/lines.mjs all; R c4 node test/models-check.mjs; wait
 R c5 node test/map.mjs; R c6 node test/transit.mjs; R c7 node test/fires.mjs; R c8 node test/sky.mjs; wait
 R e1 node test/fire-ui.js 390 844 touch light $S/cities/bay.json; R e2 node test/fire-ui.js 1280 800 desk dark $S/cities/bay.json; R e3 env PART=fest node test/fire-ui.js 900 600 desk light $S/cities/bay.json; wait
+R f1 node test/elev-ui.js 390 844 touch light $S/cities/bay.json; R f2 node test/elev-ui.js 1280 800 desk dark $S/cities/bay.json; R f3 node test/elev.mjs; wait
 R d1 node test/lux-test.js ui; R d2 node test/office.js; R d3 node test/cars-live.js fire 9 $S/tl/fire.wav 0 130; wait
-for f in b1 b2 b3 b4 b5 b6 b7 b8 b9 c1 c2 c3 c4 c5 c6 c7 c8 d1 d2 d3 e1 e2 e3; do echo "$f $(tail -1 $S/tl/$f.txt) ｜ $(tail -2 $S/tl/$f.txt | head -1 | cut -c1-140)"; done
+for f in b1 b2 b3 b4 b5 b6 b7 b8 b9 c1 c2 c3 c4 c5 c6 c7 c8 d1 d2 d3 e1 e2 e3 f1 f2 f3; do echo "$f $(tail -1 $S/tl/$f.txt) ｜ $(tail -2 $S/tl/$f.txt | head -1 | cut -c1-140)"; done

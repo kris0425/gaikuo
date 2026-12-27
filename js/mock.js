@@ -7,7 +7,7 @@ import { mixMega } from './sim-mega.js';
 import { mixTrees } from './sim-trees.js';
 export class Sim {
   constructor(o = {}) {
-    const m = this.map = makeMap(o.map || 'river', o.seed || .37), r = rng(.5); this.N = N; this.pyl = new Uint8Array(N * N); this.wire = new Uint8Array(N * N); this.pipe = new Uint8Array(N * N); this.spans = []; this.own = false; this.lineV = 0; this.spillV = 0; this.wpol = new Float32Array(N * N); this.terrain = m.terrain; this.trees = m.trees; this.road = new Uint8Array(N * N); this.zone = new Uint8Array(N * N); this.cellB = new Int32Array(N * N); this.flow = new Float32Array(N * N);
+    const m = this.map = makeMap(o.map || 'river', o.seed || .37), r = rng(.5); this.N = N; this.elev = new Uint8Array(N * N); this.elv = new Uint8Array(N * N); this.foot = new Int8Array(N * N).fill(-1); this.nElev = 0; this.eV = 0; this.footOf = () => -1; this.pyl = new Uint8Array(N * N); this.wire = new Uint8Array(N * N); this.pipe = new Uint8Array(N * N); this.spans = []; this.own = false; this.lineV = 0; this.spillV = 0; this.wpol = new Float32Array(N * N); this.terrain = m.terrain; this.trees = m.trees; this.road = new Uint8Array(N * N); this.zone = new Uint8Array(N * N); this.cellB = new Int32Array(N * N); this.flow = new Float32Array(N * N);
     this.buildings = new Map; this.owned = new Uint8Array(16); [5, 6, 9, 10].forEach(i => this.owned[i] = 1); this.day = 420; this.next = 1; this.L = {}; this.taxes = { rl: 9, rh: 9, cl: 9, ch: 9, in: 9, of: 9 }; this.budgets = {}; this.loans = []; this.milestone = 7; this.sandbox = true;
     for (const c of m.roads) this.road[ix(c.x, c.z)] = c.type;
     if (!o.empty) {

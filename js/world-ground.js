@@ -110,7 +110,7 @@ export function createGround(W) {
         if(uLayer>.005){ vec4 L=texture2D(uLayerTex,cu); vec3 w=mix(${glc('#e4e1d8')},${glc('#d3d6cc')},smoothstep(.0,4.,hy)); w*=mix(.93,1.,ow); vec3 k=L.a>.003?mix(w,L.rgb/L.a,min(1.,L.a)*.92):w; float cl=1.-smoothstep(0.,aa*.75,min(ce.x,ce.y)-.04); k*=1.-.05*cl*(1.-smoothstep(.5,3.,aa)); g=mix(g,k,uLayer); fl*=1.-uLayer; } }
       else { float l=dot(g,vec3(.3,.6,.1)); g=mix(vec3(l)*vec3(1.03,1.,.95),g,mix(.93,.42,uBound))*mix(.985,.8,uBound); g=mix(g,vec3(.80,.80,.76)*(.8+.2*up),uLayer); }
       if(uWx.x>.005){ float w=uWx.x*(1.-uLayer), a=puddle(q+37.)+(n4.b-.5)*.06; wetP=smoothstep(.58,.72,a)*w*flat_*dry*(1.-sd)*(1.-.8*B.b); g*=1.-(.18+.20*wetP)*w; fl=max(fl,wetP*.5); }
-      if(uSnow>.004){ float k=snowK(q,up)*smoothstep(-.7,-.15,vWp.y); g=mix(g,snowC(q),k*.97); fl*=1.-k; wetP*=1.-k; }
+      if(uSnow>.004){ float k=snowK(q,up)*smoothstep(-.7,-.15,vWp.y)*smoothstep(.54,.82,lightMap(vWp.xz).a); /* 高架底下、牆腳、樹下積不到雪 */ g=mix(g,snowC(q),k*.97); fl*=1.-k; wetP*=1.-k; }
       flood=fl; vec4 lm=lightMap(cu); g*=mix(1.,lm.a,.8); diffuseColor.rgb=g; }`,
     emissive: `{ vec3 V=normalize(cameraPosition-vWp); float fr=pow(clamp(1.-V.y,0.,1.),3.); vec4 lm=lightMap(mapUv(vWp)); totalEmissiveRadiance+=lampOn(diffuseColor.rgb)*lm.rgb*uNight*1.5*(1.-uLayer)+diffuseColor.rgb*(.018*uNight*swimS*(1.-uLayer))+uSky*flood*(.10+.55*fr); }`,
     vpars: 'varying vec3 vN0;', vert: 'vN0=normal;', uniforms: {} }); const o0 = mat.onBeforeCompile; mat.onBeforeCompile = s => { o0(s); s.fragmentShader = s.fragmentShader.replace('varying vec3 vWp;', 'varying vec3 vWp;\nvarying vec3 vN0;') };
