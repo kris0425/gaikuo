@@ -24,7 +24,7 @@ export function createCam({ canvas, on, W }) {
   const pick = (px, py, flat = tool && !W.pickTall) => {
     const r = ray(px, py), e = ground(px, py); if (flat || !W.heightOfCell) return cellOf(e);
     if (r.y > -.005) return null; const top = 260, t0 = Math.max(0, (top - r.oy) / r.y), t1 = -r.oy / r.y, hl = Math.hypot(r.x, r.z) || 1e-6, st = 4 / hl;
-    for (let t = t0; t < t1; t += Math.min(st, (t1 - t0) / 8 + .01)) { const q = cellOf({ x: r.ox + r.x * t, z: r.oz + r.z * t }); if (q && W.heightOfCell(q.x, q.z) > r.oy + r.y * t) return q }
+    for (let t = t0; t < t1; t += Math.min(st, (t1 - t0) / 8 + .01)) { const q = cellOf({ x: r.ox + r.x * t, z: r.oz + r.z * t }); if (q && Math.max(W.heightOfCell(q.x, q.z), W.elev && W.sim.elev?.[q.z * N + q.x] ? W.elev.deckY(q.z * N + q.x, r.ox + r.x * t, r.oz + r.z * t) + .9 : 0) > r.oy + r.y * t) return q }
     return cellOf(e) };
   // —— 指標 ——
   const P = new Map, off = []; const listen = (t, e, f, o) => { t.addEventListener(e, f, o); off.push(() => t.removeEventListener(e, f, o)) };
@@ -79,7 +79,7 @@ export function createCam({ canvas, on, W }) {
   listen(window, 'keyup', e => { K.delete(e.code); if (e.code == 'Space') space = false }); listen(window, 'blur', () => { K.clear(); space = false });
   canvas.style.touchAction = 'none'; canvas.style.outline = 'none'; canvas.style.userSelect = canvas.style.webkitUserSelect = 'none';
   // 拍照時眼睛不可以卡在房子或山裡：近拍遇到牆就往前縮，遠拍只管眼睛那一點
-  const solid = (x, y, z) => { if (W.groundY && y < W.groundY(x, z) + 1.1) return true; const q = cellOf({ x, z }); return !!q && !!W.heightOfCell && W.heightOfCell(q.x, q.z) + .8 > y };
+  const solid = (x, y, z) => { if (W.groundY && y < W.groundY(x, z) + 1.1) return true; const q = cellOf({ x, z }); if (q && W.elev && W.sim.elev?.[q.z * N + q.x]) { const d = W.elev.deckY(q.z * N + q.x, x, z); if (y < d + 1.6 && (y > d - 2 || d < 4)) return true } return !!q && !!W.heightOfCell && W.heightOfCell(q.x, q.z) + .8 > y };
   const reach = b => { const X = b.ex - c.x, Y = b.ey - c.y, Z = b.ez - c.z, at = t => solid(c.x + X * t, c.y + Y * t, c.z + Z * t), st = Math.max(.012, 2.5 / c.d); let t = 0; if (c.d < 90) { while (t < 1 && at(t)) t += st; if (t >= 1) { while (t < 1 + 70 / c.d && at(t)) t += st; return t } for (; t < 1; t += st) if (at(t)) return Math.max(.1, t - st * 1.5); return 1 } for (t = 1; t > .25 && at(t);) t -= st; return t };
   const place = (dt = 0) => { const b = basis(c); tf = c.f == FOV ? TANF : Math.tan(c.f * DEG / 2); cam.fov = c.f; if (free) return shoot(b, dt); cam.position.set(b.ex, b.ey, b.ez); cam.up.set(0, 1, 0); cam.lookAt(c.x, c.y, c.z); cam.near = Math.max(1, c.d * .05); cam.far = c.d * 3 + 7500; cam.aspect = vw / vh; cam.updateProjectionMatrix(); cam.updateMatrixWorld() };
   const E = new THREE.Vector3, A = new THREE.Vector3, E0 = new THREE.Vector3, A0 = new THREE.Vector3; let mix = 1, mixT = 1; // E 眼睛、A 看的地方；換鏡位時從舊的滑到新的
