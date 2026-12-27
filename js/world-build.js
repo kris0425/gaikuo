@@ -1,0 +1,93 @@
+// 建築：全部放進一個 BatchedMesh（一次繪製呼叫），自己做視錐剔除與遠近模型切換。
+import { husk } from './world-warm.js';
+import * as THREE from 'three';
+import { N, CELL, HALF, T, FLAG, CAT, ZKEY, ix, inMap, fw, fd } from './data.js';
+import { getModel, variants, nameOf, getScaffold, materials } from './models.js';
+import { clamp, lerp, ss, Geo } from './world-util.js';
+import { yard } from './world-scatter.js';
+import { roofOf, roofPlants } from './world-roofs.js';
+const TXW = 128; // 狀態圖寬：每個建築佔兩點（狀態、著色）
+export const centerOf = b => [(b.x + b.w / 2) * CELL - HALF, (b.z + b.d / 2) * CELL - HALF];
+
+// —— 給 BatchedMesh 用的材質補丁：把 per-instance 屬性改從貼圖讀；另外讓牆腳吃到街燈的光 ——
+export function adapt(m, W, st) {
+  if (!m || m.userData.world) { if (m) m.userData.st.value = st; return m } const o = m.onBeforeCompile, k = m.customProgramCacheKey, ref = m.userData.st = { value: st }; m.userData.world = 1;
+  m.onBeforeCompile = function (s, r) {
+    o.call(this, s, r); s.uniforms.uIS = ref; s.uniforms.uLM = W.u.uLM; s.uniforms.uNightW = W.u.uNight; s.uniforms.uLayerW = W.u.uLayer; const at = c => `texelFetch(uIS,ivec2(int(getIndirectIndex(gl_DrawID))%${TXW / 2}*2+${c},int(getIndirectIndex(gl_DrawID))/${TXW / 2}),0)`;
+    s.vertexShader = s.vertexShader.replace('#include <batching_pars_vertex>', '').replace('#include <common>', '#include <common>\n#include <batching_pars_vertex>').replace('modelMatrix*batchingMatrix', 'modelMatrix*getBatchingMatrix(getIndirectIndex(gl_DrawID))').replace(/attribute vec4 iState;/, `#ifdef USE_BATCHING\nuniform highp sampler2D uIS;\n#define iState ${at(0)}\n#else\nattribute vec4 iState;\n#endif`).replace(/attribute vec3 iTint;/, `#ifdef USE_BATCHING\n#define iTint ${at(1)}.xyz\n#define iFlag ${at(1)}.w\n#else\nattribute vec3 iTint;\n#endif`);
+    if (!m.isMeshDepthMaterial && s.vertexShader.includes('#include <project_vertex>') && s.fragmentShader.includes('#include <emissivemap_fragment>')) {
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWq;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 w0=vec4(transformed,1.);\n#ifdef USE_BATCHING\nw0=batchingMatrix*w0;\n#endif\n#ifdef USE_INSTANCING\nw0=instanceMatrix*w0;\n#endif\nvWq=(modelMatrix*w0).xyz; }');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWq; uniform sampler2D uLM; uniform float uNightW,uLayerW;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef LUX\nif(uNightW>.01) totalEmissiveRadiance+=diffuseColor.rgb*luxWash(vWq,inverseTransformDirection(normal,viewMatrix));\n#else\n{ vec2 lu=vWq.xz/2048.+.5; totalEmissiveRadiance+=diffuseColor.rgb*texture2D(uLM,lu).rgb*uNightW*.85*(1.-uLayerW)*exp(-max(vWq.y,0.)*.16); }\n#endif\n') } };
+  m.customProgramCacheKey = function () { return (k ? k.call(this) : '') + '|world' }; m.needsUpdate = true; return m }
+
+export function createBuild(W) {
+  const { sim, u, scene } = W; let cap = 1024, VC = 240000, IC = 480000;
+  let sd = new Float32Array(TXW * Math.ceil(cap * 2 / TXW) * 4), st = null; const mkSt = () => { st?.dispose(); st = new THREE.DataTexture(sd, TXW, sd.length / TXW / 4, THREE.RGBAFormat, THREE.FloatType); st.needsUpdate = true }; mkSt();
+  const mat = adapt(materials.building, W, st), dep = materials.depth ? adapt(materials.depth, W, st) : undefined, B = new THREE.BatchedMesh(cap, VC, IC, mat); if (dep) B.customDepthMaterial = dep; B.castShadow = B.receiveShadow = true; B.frustumCulled = false; B.perObjectFrustumCulled = false; B.sortObjects = false; B.matrixAutoUpdate = false; scene.add(B);
+  // 每個實例：中心、半徑、近／遠模型的索引範圍
+  const geos = new Map, S = new Map, slots = []; let near = 0, far = 0, drawn = 0; const fr = new THREE.Frustum, pm = new THREE.Matrix4, m4 = new THREE.Matrix4, qt = new THREE.Quaternion, v3 = new THREE.Vector3, sc = new THREE.Vector3, UP = new THREE.Vector3(0, 1, 0);
+  const reg = geo => { let g = geos.get(geo); if (g) return g; const nv = geo.attributes.position.count, ni = geo.index.count; if (B._geometryInitialized && B.unusedVertexCount < nv || B.unusedIndexCount < ni) { VC = Math.max(VC * 1.6 | 0, B._nextVertexStart + nv + 1000); IC = Math.max(IC * 1.6 | 0, B._nextIndexStart + ni + 2000); B.setGeometrySize(VC, IC) } const id = B.addGeometry(geo), r = B.getGeometryRangeAt(id); if (!geo.boundingSphere) geo.computeBoundingSphere(); g = { id, geo, start: r.start, count: r.count, s: geo.boundingSphere }; geos.set(geo, g); return g };
+  function cull(cam, shadow) {
+    if (!B.geometry.index) { B._multiDrawCount = 0; return } // 還沒有任何建築
+    pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); fr.setFromProjectionMatrix(pm); const P = fr.planes, bpe = B.geometry.index.array.BYTES_PER_ELEMENT, st = B._multiDrawStarts, ct = B._multiDrawCounts, id = B._indirectTexture.image.data, c = W.cam.cam.position, L = W.q.lod * (shadow ? .45 : 1); let n = 0; near = 0; const cut = !shadow && W.cam.c.d < 420 && !W.cam.free /* 拍照時鏡頭自己會躲開房子，不用藏 */, k0 = W.cam.c, S2 = cut ? [0, .1, .2, .3].map(t => [lerp(c.x, k0.x, t), c.y * (1 - t), lerp(c.z, k0.z, t)]) : null;
+    for (const o of slots) { if (!o) continue; let v = 1; for (let k = 0; k < 6; k++) { const p = P[k]; if (p.normal.x * o.cx + p.normal.y * o.cy + p.normal.z * o.cz + p.constant < -o.r) { v = 0; break } } if (!v) continue; if (cut) { const h = o.m.h * clamp(o.b.progress, .1, 1); let hid = 0; if (!o.b._c?.open) for (let k = 0; k < 4; k++) { /* 露天的公園、遊樂園拉近了也不藏 */ const q = S2[k]; if (q[1] < h + 3 && Math.abs(q[0] - o.c[0]) < o.b.w * 8 + 5 && Math.abs(q[2] - o.c[1]) < o.b.d * 8 + 5) { hid = 1; break } } if (o.hid != hid) { o.hid = hid; if (o.m.trees) W.scatter.dirty = true } if (hid) continue } else if (!shadow && o.hid) { o.hid = 0; if (o.m.trees) W.scatter.dirty = true } const dx = o.cx - c.x, dy = o.cy - c.y, dz = o.cz - c.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) - o.r, g = d < L * (.6 + o.r * .02) ? o.near : o.far; if (g === o.near) near++; st[n] = g.start * bpe; ct[n] = g.count; id[n++] = o.slot }
+    B._indirectTexture.needsUpdate = true; B._multiDrawCount = n; if (!shadow) drawn = n }
+  B.onBeforeRender = (r, s, cam) => cull(cam, false); B.onBeforeShadow = (r, o, cam, sh) => cull(sh, true);
+  // 挑款式：從自己的亂數起跳，附近同型的房子已經用過的先跳過，挑最遠才出現的那一款
+  const pick = new Map, style = b => {
+    const n = variants(b.type, fw(b), fd(b), b.level), key = b.type + fw(b) + fd(b) + b.level, fam = b.type + b.level, p = pick.get(b.id); if (p && p.key == key) return p.v; let v = Math.min(n - 1, b.seed * n | 0); if (b.look >= 100 && (b.look / 100 | 0) == b.level && b.look % 100 < n) v = b.look % 100; /* 讀檔帶回來的款式 */ else if (n > 1) { const far = new Float32Array(n).fill(1e6); for (const q of pick.values()) if (q.fam == fam && q.id != b.id && q.v < n) { const d = Math.hypot(q.x - b.x, q.z - b.z); if (d < far[q.v]) far[q.v] = d } let best = -1; for (let i = 0; i < n; i++) { const j = (v + i * 3 + (n % 3 ? 0 : i / (n / 3) | 0)) % n, s = Math.min(far[j], 22) - i * .05; if (s > best) { best = s; far.w = j } } v = far.w }
+    b.look = b.level * 100 + v; pick.set(b.id, { id: b.id, key, fam, v, x: b.x, z: b.z }); return v };
+  // 這棟屋子叫什麼（垂直森林、溫泉旅館……）。模擬的 _title 會來問，沒有特別名字就回空字串
+  sim.namer = b => { const p = b.kind == 'grow' && pick.get(b.id); return p ? nameOf(b.type, fw(b), fd(b), b.level, p.v) : '' };
+  // 公共設施有好幾款的：挑附近沒出現過的那一款。只看位置，所以擺放時的殘影和蓋好的樣子一定相同
+  const look = (key, x, z, id) => { const n = variants(key, 1, 1, 1); if (n < 2) return 0; const far = new Float32Array(n).fill(1e6); for (const q of pick.values()) if (q.fam == key && q.id != id && q.v < n) { const d = Math.hypot(q.x - x, q.z - z); if (d < far[q.v]) far[q.v] = d } let v = 0; for (let i = 1; i < n; i++) if (far[i] > far[v] + .5) v = i; return v };
+  const skin = b => { if (variants(b.type, 1, 1, 1) < 2) return 0; b.look ??= look(b.type, b.x, b.z, b.id); pick.set(b.id, { id: b.id, fam: b.type, v: b.look, x: b.x, z: b.z }); return b.look };
+  const model = b => b.kind == 'grow' ? getModel(b.type, { fw: fw(b), fd: fd(b), level: b.level, v: style(b) }) : getModel(b.type, { fw: fw(b), fd: fd(b), level: b.level, v: skin(b) });
+  const setM = (o, sy = 1, sx = 1) => { const [x, z] = o.c; m4.compose(v3.set(x, 0, z), qt.setFromAxisAngle(UP, o.rot * Math.PI / 2), sc.set(sx * (o.b.kind == 'grow' ? 1.002 : 1), sy * (o.q ?? 1), sx * (o.b.kind == 'grow' ? 1.002 : 1))); B.setMatrixAt(o.slot, m4) };
+  const state = o => { const b = o.b, i = o.slot * 8, F = b.flags; const v0 = F & FLAG.POWER || F & FLAG.ABANDON || b.on === false ? 0 : 1, v1 = clamp(b.progress, 0, 1), v2 = F & FLAG.ABANDON ? 1 : F & FLAG.FIRE ? .75 : F & (FLAG.GARBAGE | FLAG.CRIME) ? .3 : 0; if (sd[i] !== v0 || sd[i + 1] !== v1 || sd[i + 2] !== v2) { sd[i] = v0; sd[i + 1] = v1; sd[i + 2] = v2; sd[i + 3] = b.seed; st.needsUpdate = true } };
+  // 牆面顏色：同一款房子每棟偏一點冷暖，街景才不會一片灰
+  const HUE = [[1, 1, 1], [1.05, 1, .93], [.95, 1, 1.05], [1.07, .97, .91], [.97, 1.03, .96], [1.04, 1.02, .98], [.92, .95, .99], [1.06, .95, .94]], own = o => { const i = o.slot * 8 + 4, h = o.b.kind == 'grow' ? HUE[(o.b.id * 2654435761 >>> 8) % 8] : HUE[0]; sd[i] = h[0]; sd[i + 1] = h[1]; sd[i + 2] = h[2]; if (W.moveId == o.b.id) { sd[i] = .55; sd[i + 1] = .74; sd[i + 2] = .96 } /* 正要搬走的那一棟：變淡藍 */ };
+  // 會被拆掉的建築：壓低、染紅，讓新建築的殘影露出來。marks 是目前標著的編號
+  let marks = new Set; const sink = new Set, RED = [1.5, .4, .26];
+  const paint = o => { if (marks.has(o.b.id)) { const i = o.slot * 8 + 4; sd[i] = RED[0]; sd[i + 1] = RED[1]; sd[i + 2] = RED[2] } else { W.layer ? tintOf(o) : own(o); if (W.layer && W.moveId == o.b.id) { const i = o.slot * 8 + 4; sd[i] = .55; sd[i + 1] = .74; sd[i + 2] = .96 } } };
+  // 大建設：這棟有沒有綠屋頂、夜景燈光。跟主要屋頂的高度一起包成一個數字
+  const greenOf = o => { const b = o.b; if (b._c?.open) return 0; const x = b.x + b.w / 2 - .5, z = b.z + b.d / 2 - .5, f = (W.mega.at('roof', x, z) ? 1 : 0) + (W.mega.at('glow', x, z) ? 2 : 0); return f ? Math.round(roofOf(o.m).top * 4) * 4 + f : 0 }, flag = o => { const v = greenOf(o), i = o.slot * 8 + 7; if (sd[i] === v) return false; const was = sd[i]; sd[i] = v; return ((was ^ v) & 1) == 1 }; let turn = [];
+  const W1 = [.93, .93, .91], tmp = [0, 0, 0], tintOf = o => { const b = o.b, i = o.slot * 8 + 4; let r = 0, g = 0, c = 0, n = 0; for (let z = b.z; z < b.z + b.d; z++) for (let x = b.x; x < b.x + b.w; x++) if (W.ground.tint(ix(x, z), tmp)) { r += tmp[0]; g += tmp[1]; c += tmp[2]; n++ } const w = W.layer == 'zone' && b.kind == 'svc' ? [.75, .76, .78] : W1; sd[i] = n ? r / n : w[0]; sd[i + 1] = n ? g / n : w[1]; sd[i + 2] = n ? c / n : w[2] };
+  function add(b, pop) {
+    if (S.has(b.id)) drop(b.id); const m = model(b); let nr = reg(m.geo), fa = reg(m.lod || m.geo);
+    if (B._instanceInfo.length >= cap && !B._availableInstanceIds.length) { cap *= 2; B.setInstanceCount(cap); const d = new Float32Array(TXW * Math.ceil(cap * 2 / TXW) * 4); d.set(sd); sd = d; mkSt(); mat.userData.st && (mat.userData.st.value = st); if (dep) dep.userData.st.value = st }
+    const slot = B.addInstance(nr.id), c = centerOf(b), s = nr.s, a = b.rot * Math.PI / 2, o = { b, slot, m, c, x: b.x, z: b.z, rot: b.rot, lvl: b.level, near: nr, far: fa, cx: c[0] + s.center.x * Math.cos(a) + s.center.z * Math.sin(a), cy: s.center.y, cz: c[1] - s.center.x * Math.sin(a) + s.center.z * Math.cos(a), r: s.radius, prog: b.progress };
+    slots[slot] = o; S.set(b.id, o); sd[slot * 8] = -1; state(o); if (marks.has(b.id)) o.q = .24; setM(o); paint(o); sd[slot * 8 + 7] = 0; flag(o); if (pop) { o.t = 0; anim.add(o) } plant(o); emit = true; return o }
+  // 庭院、陽台與屋頂上的樹：蓋好了才種
+  function plant(o) { const m = o.m, ok = o.b.progress >= 1 && !marks.has(o.b.id), g = ok && sd[o.slot * 8 + 7] & 1; let p = m.trees && ok ? yard(o.b, m.trees, o.c[0], o.c[1]) : null; if (g) p = roofPlants(o, p || {}); W.scatter.set('b' + o.b.id, p, o.c[0], o.c[1], Math.max(o.b.w, o.b.d) * 8 + 6, o) }
+  function drop(id) { const o = S.get(id); if (!o) return; B.deleteInstance(o.slot); slots[o.slot] = null; S.delete(id); anim.delete(o); W.scatter.set('b' + id, null); emit = true }
+  const anim = new Set; let emit = true, poll = 0, dirty = new Set, all = true, lastN = -1;
+  function reconcile() { let puff = 0; for (const id of [...S.keys()]) { const b = sim.buildings.get(id); if (!b) { const o = S.get(id); W.ground.dirtyLight(o.b.x, o.b.z); if (puff++ < 12) W.fx.burst(o.b, 0); drop(id); pick.delete(id) } } for (const b of sim.buildings.values()) { const o = S.get(b.id); if (!o) { add(b, W.frames > 5 && b.progress >= 1); W.ground.dirtyLight(b.x, b.z); W.ground.dirtyCells() } else if (o.b !== b || o.lvl != b.level || o.rot != b.rot || o.x != b.x || o.z != b.z) { const up = o.lvl < b.level, mv = o.x != b.x || o.z != b.z; if (mv) { W.ground.dirtyLight(o.x, o.z); W.ground.dirtyCells(); const q = pick.get(b.id); if (q) { q.x = b.x; q.z = b.z } } add(b, true); if (up) W.fx.burst(b, 1); else if (mv) W.fx.burst(b, 0); W.ground.dirtyLight(b.x, b.z) } } }
+  // —— 鷹架與吊車 ——
+  const scaf = new Map, sGroup = new THREE.Group; scene.add(sGroup); let crane = null; {const g = new Geo; g.color('#e8b32e'); g.box(0, 0, 0, 1.1, 1, 1.1); const mast = g.build(), h = new Geo; h.color('#e8b32e').box(6, 0, 0, 22, .8, .8).box(-1, .8, 0, .7, 3, .7).color('#8d8f92').box(-4.2, -1.4, 0, 2.4, 1.8, 1.3).color('#dfe3e4').box(.9, -1.8, .9, 1.3, 1.7, 1.3).color('#333').box(12, -9, 0, .12, 9, .12).color('#c9502f').box(12, -10, 0, 1.3, 1, .9); const jib = h.build(), mt = new THREE.MeshLambertMaterial({ vertexColors: true }); crane = [new THREE.InstancedMesh(mast, mt, 24), new THREE.InstancedMesh(jib, mt, 24)]; for (const q of crane) { q.castShadow = true; q.frustumCulled = false; q.count = 0; scene.add(q) }}
+  function scaffolds() { const c = W.cam.c, L = []; for (const o of S.values()) if (o.b.progress < 1) { const d = Math.hypot(o.c[0] - c.x, o.c[1] - c.z); if (d < 1500) L.push([d, o]) } L.sort((a, b) => a[0] - b[0]); L.length = Math.min(L.length, W.q.scaf); const keep = new Set; let nc = 0; 
+    for (const [, o] of L) { keep.add(o.b.id); let s = scaf.get(o.b.id); if (!s || s.o !== o) { if (s) sGroup.remove(s.mesh); const k = getScaffold(fw(o.b), fd(o.b), o.m.h), mesh = new THREE.Mesh(k.geo, k.mat); mesh.castShadow = mesh.receiveShadow = true; mesh.position.set(o.c[0], 0, o.c[1]); mesh.rotation.y = o.rot * Math.PI / 2; sGroup.add(mesh); s = { o, mesh }; scaf.set(o.b.id, s) } const p = clamp(o.b.progress, 0, 1), y = Math.min(1, p + Math.min(.3, 4 / o.m.h)); s.mesh.scale.set(1, y, 1); s.mesh.visible = !W.layer;
+      if (o.m.h > 26 && nc < 24 && !W.layer) { const H = o.m.h * y + 9, x = o.c[0] + fw(o.b) * 8 - 3, z = o.c[1] - fd(o.b) * 8 + 3; crane[0].setMatrixAt(nc, m4.compose(v3.set(x, 0, z), qt.identity(), sc.set(1, H, 1))); crane[1].setMatrixAt(nc++, m4.compose(v3.set(x, H, z), qt.setFromAxisAngle(UP, Math.sin(u.uTime.value * .12 + o.b.seed * 9) * 1.6 + o.b.seed * 6), sc.set(1, 1, 1))) } }
+    for (const q of crane) { q.count = nc; q.instanceMatrix.needsUpdate = true } for (const [id, s] of scaf) if (!keep.has(id)) { sGroup.remove(s.mesh); scaf.delete(id) } }
+  const api = { mesh: B, map: S, get count() { return S.size }, get near() { return near }, get drawn() { return drawn }, get emit() { return emit }, set emit(v) { emit = v }, get geoms() { return geos.size }, get verts() { return B._nextVertexStart }, info: b => S.get(b.id)?.m || model(b), of: id => S.get(id), look,
+    // 這棟有幾款外觀、現在是哪一款；restyle 照 b.look 重畫
+    styles: b => ({ n: variants(b.type, fw(b), fd(b), b.level), v: pick.get(b.id)?.v ?? 0 }), restyle(b) { if (!S.has(b.id)) return; pick.delete(b.id); add(b, true); W.fx.burst(b, 0); W.ground.dirtyLight(b.x, b.z) },
+    dirty(b) { dirty.add(b.id) }, tint() { for (const o of S.values()) paint(o); st.needsUpdate = true },
+    // 大建設往外推了一圈：該綠的綠、該亮的亮。樹一次種幾棟
+    green() { let n = 0; for (const o of S.values()) if (flag(o)) { turn.push(o); n++ } st.needsUpdate = true; return n }, get turning() { return turn.length },
+    // 標出會被拆掉的建築；傳 null 就全部恢復
+    mark(l) { const n = new Set(l || []); if (n.size === marks.size && [...n].every(i => marks.has(i))) return; const all = new Set([...marks, ...n]), old = marks; marks = n; for (const id of all) { const o = S.get(id); if (!o || old.has(id) === n.has(id)) continue; sink.add(o); paint(o); plant(o) } st.needsUpdate = true },
+    // 開場時一次蓋完所有房子：每放一棟交出進度，外面決定要不要停下來喘口氣
+    *init() { const L = [...sim.buildings.values()]; let i = 0; for (const b of L) { add(b, false); yield ++i / L.length } },
+    warm() { const n = getScaffold(1, 1, 6).mat; return [husk(n, { cast: 1, now: [...sim.buildings.values()].some(b => b.progress < 1) })] },
+    update(dt) {
+      for (let k = 0; k < 5 && turn.length; k++) { const o = turn.pop(); if (S.get(o.b.id) === o) plant(o) }
+      if (dirty.size) { let re = false; for (const id of dirty) { const b = sim.buildings.get(id), o = S.get(id); if (!b || !o || o.lvl != b.level || o.b !== b || o.rot != b.rot || o.x != b.x || o.z != b.z) re = true; else state(o) } dirty.clear(); if (re) reconcile() }
+      if ((poll += dt) > .4) { poll = 0; if (sim.buildings.size != S.size) reconcile(); for (const o of S.values()) { if (o.lvl != o.b.level) { all = false } state(o); const f = o.b.flags & (FLAG.FIRE | FLAG.ABANDON); if (f != o.ff) { o.ff = f; emit = true } } if (!all) { all = true; reconcile() } }
+      for (const o of S.values()) if (o.prog < 1) { if (o.b.progress != o.prog) { state(o); if (o.b.progress >= 1) { o.t = 0; anim.add(o); plant(o); W.fx.burst(o.b, 0); W.ground.dirtyLight(o.b.x, o.b.z); W.ground.dirtyCells(); emit = true } o.prog = o.b.progress } }
+      for (const o of sink) { const t = marks.has(o.b.id) ? .24 : 1, d = t - (o.q ?? 1); if (S.get(o.b.id) !== o) { sink.delete(o); continue } o.q = Math.abs(d) < .01 ? t : (o.q ?? 1) + d * Math.min(1, dt * 14); setM(o); if (o.q === t) { sink.delete(o); emit = true } }
+      for (const o of anim) { o.t += dt * 1.9; if (o.t >= 1) { setM(o); anim.delete(o); continue } const t = o.t, k = 1 + Math.exp(-t * 5.5) * Math.sin(t * 15) * .16; setM(o, k * lerp(.86, 1, ss(0, .25, t)), 1 + (1 - k) * .35) }
+      if (W.frames % 3 == 0) scaffolds() },
+    dispose() { scene.remove(B, sGroup); B.dispose(); st.dispose(); crane?.forEach(c => { scene.remove(c); c.dispose(); c.geometry.dispose() }) } };
+  W.heightOfCell = (x, z) => { const o = S.get(sim.cellB[ix(x, z)]); return o && !o.hid ? Math.max(3, (o.b._c?.open && o.b.w * o.b.d > 7 ? Math.min(8, o.m.h) : o.m.h) * clamp(o.b.progress, .1, 1)) : 0 }; // 大片露天的地方不能用最高的那根柱子算，不然點不到後面的房子
+  return api }
