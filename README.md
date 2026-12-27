@@ -1,6 +1,6 @@
 # 街廓：原始檔與工具
 
-`main` 分支是打包好、直接能玩的版本（<https://kris0425.github.io/gaikuo/>），從這個分支打包出來。
+`main` 分支是打包好、直接能玩的版本（<https://kris0425.github.io/gaikuo/>），從這個分支打包出來。網頁版在 <https://claude.ai/artifact/C4iuWQoD6Ry6wweGUTRbyP>（擁有者自己看得到；要給別人玩，由擁有者按分享）。
 
 ## 開始
 
