@@ -126,7 +126,7 @@ export const CATALOG = [
   { key: 'depot', cat: 'transit', name: '客運轉運站', w: 3, d: 2, cost: 12000, upkeep: 260, unlock: 4, transit: .34, range: 16, as: 'bus', hub: 1, jobs: 24, desc: '五個月台，一座就能通車，跟公車站串在一起。' },
   { key: 'metro', cat: 'transit', name: '捷運站', w: 2, d: 2, cost: 32000, upkeep: 650, unlock: 5, transit: .5, range: 14, desc: '至少兩站，地下自動連線。' },
   { key: 'train', cat: 'transit', name: '火車站', w: 5, d: 3, cost: 70000, upkeep: 1300, unlock: 6, transit: .6, range: 22, shop: 200, as: 'metro', hub: 1, jobs: 120, unique: true, desc: '紅磚鐘塔的大車站，一座就能通車，也把遊客載進城裡。' },
-  { key: 'fhouse', cat: 'farm', sub: '種田', name: '三合院農家', w: 2, d: 2, cost: 4000, upkeep: 60, unlock: 0, tend: 48, off: 1, jobs: 6, desc: '住著一家種田人。9 格內的田他們都會去照顧，一間顧 48 格。沒有農家的田不會有收成。' },
+  { key: 'fhouse', cat: 'farm', sub: '種田', name: '三合院農家', w: 2, d: 2, cost: 4000, upkeep: 60, unlock: 0, tend: 48, off: 1, jobs: 6, desc: '住著一家種田人，照顧 9 格內的田，一間顧 48 格。沒有農家就沒有收成。' },
   { key: 'fmarket', cat: 'farm', sub: '賣菜、捕魚、玩', name: '農夫市集', w: 2, d: 2, cost: 7000, upkeep: 110, unlock: 1, park: 2.2, shop: 50, range: 14, fresh: 1, off: 1, open: 1, jobs: 8, desc: '早上現採的菜直接賣給鄰居。城裡吃得到在地的菜，大家更開心、店家生意也好。' },
   { key: 'fcoop', cat: 'farm', sub: '賣菜、捕魚、玩', name: '農會', w: 3, d: 3, cost: 16000, upkeep: 260, unlock: 2, sell: 1, jobs: 30, desc: '碾米、冷藏、辦展售。32 格內的田，收成多賣兩成五。' },
   { key: 'fport', cat: 'farm', sub: '賣菜、捕魚、玩', name: '漁港', w: 4, d: 3, cost: 30000, upkeep: 340, unlock: 3, haul: 1100, shop: 60, noise: 1, shore: true, jobs: 40, desc: '漁船清晨出海、傍晚回港，魚市場現撈現賣。水要乾淨才抓得到魚，離排污站遠一點。' },
