@@ -46,7 +46,8 @@ function guard(k, f) { try { f(); failed[k] = 0 } catch (e) { if (!failed[k]) co
 function frame(now) {
   if (moving) { last = now; return } if (playing) fresh = null;
   const dt = Math.min(.1, Math.max(0, (now - last) / 1000)), v = playing ? speed : 0; last = now; acc += dt * (SPEEDS[api.pace] || SPEEDS.mid)[v];
-  guard('sim', () => { let n = 0; while (acc >= 1 && n++ < 3) { acc--; sim.step() } }); if (acc > 2) acc = 0;
+  guard('sim', () => { if (!sim.slice) { let n = 0; while (acc >= 1 && n++ < 3) { acc--; sim.step() } return }
+    const t0 = performance.now(); do { if (!sim.busy) { if (acc < 1) break; acc-- } sim.slice() } while (performance.now() - t0 < (acc >= 1 ? 7 : 1.5)) }); if (acc > 2) acc = 0; /* 一天分好幾格算；進度落後時每格多算一點 */
   guard('world', () => world.update(dt, playing ? speed : 1)); guard('ui', () => ui.update(dt)) }
 async function boot(state) {
   // 城市檔一邊下載，牆面貼圖一邊畫

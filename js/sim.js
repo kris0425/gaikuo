@@ -38,6 +38,7 @@ const unb64 = s => { const t = atob(s), a = new Uint8Array(t.length); for (let i
 function pack(a) { const o = []; for (let i = 0; i < a.length;) { let n = 1; while (i + n < a.length && a[i + n] === a[i] && n < 255) n++; if (n > 2 || a[i] === 255) { o.push(255, n, a[i]); i += n } else { o.push(a[i++]) } } return b64(Uint8Array.from(o)) }
 function unpack(s, out) { const a = unb64(s); let j = 0; for (let i = 0; i < a.length;) { if (a[i] === 255) { out.fill(a[i + 2], j, j + a[i + 1]); j += a[i + 1]; i += 3 } else out[j++] = a[i++] } return out }
 
+const DAY = [s => { s.day++; s._net(); s._nets(); s._lists(); s._weather() }, s => s._utility(), s => s._live(), s => { s._migrate(); s._grow() }, s => s._cover(s._cp.length ? 3 : 1), s => s._fields(), s => s._traffic(), s => { s._events(); s._finance(); s._rescue(); s._mile() }, s => s._daily(), s => s._month()];
 export class Sim {
   constructor(o = {}) {
     this.mapKind = o.map || 'river'; this.mapNo = o.mapNo | 0; this.mapSeed = o.mapSeed || seedOf(this.mapNo); this.level = LEVELS[o.level] ? o.level : 'normal'; this.lv = LEVELS[this.level]; this.seed = o.seed || .37; this.sandbox = !!o.sandbox; this.name = o.name || '新街廓';
@@ -207,8 +208,12 @@ export class Sim {
     return done ? { ok: true, refund: back, text: done < n || lost ? `已復原${e.label}（部分已有建築，保留）` : `已復原${e.label}` } : { ok: false, reason: `${e.label}已經不能復原` } }
 
   // ── 每一天 ──
-  step() {
-    this.day++; this._net(); this._nets(); this._lists(); this._weather(); this._utility(); this._live(); this._migrate(); this._grow(); this._cover(this._cp.length ? 3 : 1); this._fields(); this._traffic(); this._events(); this._finance(); this._rescue(); this._mile(); this._daily();
+  // 一天的事按順序分成幾段。step 一口氣做完；slice 一次做一段，讓畫面分好幾格算完，大城市才不會每過一天頓一下。順序一樣，結果就一樣
+  step() { this._end(); this._job = 0; this._end() }
+  get busy() { return this._job >= 0 }
+  slice() { if (!(this._job >= 0)) this._job = 0; this._in = true; try { DAY[this._job](this) } finally { this._in = false; if (++this._job >= DAY.length) this._job = -1 } return this._job < 0 } // 這一天做完了回傳 true
+  _end() { while (this._job >= 0 && !this._in) this.slice() } // 還沒算完的這一天先補完：玩家要動工、要存檔之前都會叫
+  _month() {
     if (this.day % DAYS_MONTH === 0) { const s = this.stats; s.history.push({ day: this.day, pop: s.pop, money: Math.round(s.money), net: Math.round(s.net), happy: Math.round(s.happy * 1000) / 1000 }); if (s.history.length > 240) s.history.shift(); this.emit('month', {}) } }
   _lists() { if (!this._ld) return; this._ld = false; const L = this._L = [...this.buildings.values()], st = this._st = { bike: [] }; for (const c of COVS) st[c] = []; for (const b of L) { const k = this._kind(b); if (k) st[k].push(b) } if (this._bn.length < L.length) { const n = L.length * 2; this._bn = new Int32Array(n); this._JN = new Int32Array(n); this._JW = new Float32Array(n); this._JC = new Float32Array(n); this._SN = new Int32Array(n); this._SW = new Float32Array(n); this._SC = new Float32Array(n) } }
   _bud(k) { const m = this.budgets[k]; return m < 1 ? 1 - (1 - m) * .9 : 1 + (m - 1) * .5 }
@@ -459,3 +464,5 @@ export class Sim {
     s._farmLoad(j, unpack); s._refresh(); s._mile(); return s }
 }
 mixLines(Sim); mixSky(Sim); mixLife(Sim); mixMega(Sim); mixTrees(Sim); mixElev(Sim); mixRail(Sim); mixFarm(Sim);
+// 會改到城市或要存檔的動作：先把算到一半的那一天補完
+for (const k of 'buildRoad paintZone place setLook setOn bulldoze buyLand setTax setBudget takeLoan repayLoan undo ignite serialize buildLine cutLine autoPipe autoWire autoLine setOwn move setPolicy answer startMega holdMega plant buildElev buildRail buildStop plantFarm'.split(' ')) { const f = Sim.prototype[k]; if (f) Object.defineProperty(Sim.prototype, k, { configurable: true, enumerable: false, writable: true, value(...a) { if (this._job >= 0) this._end(); return f.apply(this, a) } }) }
