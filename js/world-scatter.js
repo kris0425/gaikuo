@@ -47,7 +47,7 @@ export function createScatter(W) {
 
 // —— 樹種怎麼挑 ——
 const pickW = (t, f) => { let s = 0; for (let i = 1; i < t.length; i += 2) s += t[i]; f *= s; for (let i = 0; i < t.length; i += 2) if ((f -= t[i + 1]) < 0) return t[i]; return t[0] };
-const MIX = { hill: ['tree2', 35, 'tree0', 25, 'tree8', 8, 'tree9', 8, 'tree3', 6, 'tree4', 3, 'tree16', 8, 'tree18', 5, 'tree11', 2], flat: ['tree2', 34, 'tree0', 16, 'tree4', 13, 'tree8', 11, 'tree17', 5, 'tree5', 4, 'tree7', 4, 'tree6', 3, 'tree13', 3, 'tree14', 3, 'tree11', 2, 'tree15', 2], shore: ['palm', 48, 'tree3', 30, 'tree10', 22], yard: ['tree2', 24, 'tree4', 16, 'tree8', 11, 'tree7', 9, 'tree6', 7, 'tree5', 6, 'tree13', 7, 'tree14', 7, 'tree11', 6, 'tree0', 4, 'tree12', 3] };
+const MIX = { hill: ['tree2', 22, 'tree0', 14, 'tree18', 20, 'tree16', 12, 'tree8', 9, 'tree9', 8, 'tree11', 7, 'tree3', 4, 'tree4', 4], flat: ['tree2', 22, 'tree0', 10, 'tree18', 12, 'tree4', 11, 'tree8', 12, 'tree7', 8, 'tree17', 7, 'tree6', 5, 'tree5', 4, 'tree13', 3, 'tree14', 3, 'tree11', 2, 'tree15', 1], shore: ['palm', 48, 'tree3', 30, 'tree10', 22], yard: ['tree2', 24, 'tree4', 16, 'tree8', 11, 'tree7', 9, 'tree6', 7, 'tree5', 6, 'tree13', 7, 'tree14', 7, 'tree11', 6, 'tree0', 4, 'tree12', 3] };
 // 成片的林子：同一小區以一種樹為主
 const grove = (x, z, hill) => { const g = hash(x >> 2, z >> 2, 8), h = hash(x >> 3, z >> 3, 9); return hill ? h < .10 ? 'tree9' : h < .15 ? 'tree3' : h < .24 ? 'tree16' : h < .285 ? 'tree18' : g < .035 ? 'tree11' : null : g < .05 ? 'tree10' : g < .09 ? 'tree7' : g < .125 ? 'tree6' : g < .155 ? 'tree5' : g < .185 ? 'tree15' : g < .22 ? 'tree11' : g < .25 ? 'tree17' : g < .275 ? 'tree13' : g < .34 ? 'tree4' : null };
 // 一條路一種行道樹

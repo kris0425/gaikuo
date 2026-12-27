@@ -31,7 +31,7 @@ export function createShore(W) {
     const keep = new Set, re = new Set; for (const b of sim.buildings.values()) { if (!isS(b) || b.progress < 1) continue; keep.add(b.id); const o = site(b.type, b.x, b.z, b.w, b.d, b.rot), sig = [b.type, b.x, b.z, b.rot, o.L, o.off, o.dry].join(), old = S.get(b.id); if (old?.sig === sig) continue; if (old) { free(old); for (const c of around(old.o)) re.add(c) } const e = { sig, o, b, mesh: inst(geoOf(o), o) }; if (shoreLive[b.type]) { const g = geoOf(o, shoreLive); if (g) e.live = inst(g, o) } S.set(b.id, e); for (const c of around(o)) re.add(c) }
     for (const [id, e] of S) if (!keep.has(id)) { free(e); S.delete(id); for (const c of around(e.o)) re.add(c) } if (re.size) W.trees?.redo(re) }
   // 晚上、風雨大、水太髒：水上的人和船都收起來
-  function live() { const h = W.light?.hour ?? 12, x = W.wx, calm = h > 6.4 && h < 18.6 && !((x?.rain || 0) > .45) && !(x?.gust > .7); for (const e of S.values()) if (e.live) e.live.visible = calm && (!e.b._c?.swim || sim._taint(e.b) < .3) }
+  function live() { const h = W.light?.hour ?? 12, x = W.wx, calm = h > 6.4 && h < 18.6 && !((x?.rain || 0) > .45) && !(x?.gust > .7); for (const e of S.values()) if (e.live) e.live.visible = calm && (!e.b._c?.swim || sim._taint(e.b) < .3 && (W.sea?.[3] ?? 0) + (W.sea?.[0] ?? 0) * .6 < .5) }
 
   // —— 放置前的預覽：停住一下才畫，拖動時不卡 ——
   let want = null, wait = 0, gm = null, gk = ''; const noGhost = () => { if (gm) { scene.remove(gm); gm.geometry.dispose(); gm.dispose(); gm = null } gk = '' };

@@ -3,7 +3,7 @@ import { MILESTONES } from './data.js';
 import { POLICY, BADGES, CARDS } from './sim-life.js';
 import { SKY, SEASON } from './sim-sky.js';
 import { inBloom } from './sim-trees.js';
-import { el, add, txt, cls, attr, num, cash, ymd, thumb } from './ui-kit.js';
+import { el, add, txt, cls, attr, num, cash, ymd, thumb, settings, keep } from './ui-kit.js';
 import { ico } from './ui-icons.js';
 import { face } from './ui-face.js';
 
@@ -11,6 +11,7 @@ const icon = (n, s = 24) => el('span', { html: ico(n, s), style: 'display:conten
 const BRIEF = { clear: '晴', cloud: '多雲', rain: '雨', storm: '雷雨', typhoon: '颱風', snow: '下雪' };
 export const skyIcon = (k, night) => k == 'clear' && night ? 'moon' : SKI[k] || 'sun';
 const date = d => { const [, m, q] = ymd(d); return `${m} 月 ${q} 日` }, span = (a, b) => { const [, m, p] = ymd(a), [, n, q] = ymd(b - 1); return m == n ? `${m} 月 ${p}～${q} 日` : `${m} 月 ${p} 日～${n} 月 ${q} 日` };
+const TURN = { 2: ['tree', '春天到了：花開了，田裡放水插秧'], 4: ['sun', '夏天到了：天黑得晚，大家換上短袖短褲'], 9: ['tree', '秋天到了：稻子黃了，大家穿起外套'], 11: ['snow', '冬天到了：天黑得早，圍巾和毛帽都戴上了'] };
 const pm = v => (v > 0 ? '+' : '−') + Math.round(Math.abs(v) * 100) + '%';
 
 export function createOffice(U, { S, api, audio, hud, world, go, toast, openPane, closePane, dialog, press, setSpeed }) {
@@ -79,6 +80,8 @@ export function createOffice(U, { S, api, audio, hud, world, go, toast, openPane
     s.on('card', q(d => { shut = ''; draw(); if (S.away || !d.auto || d.done === undefined) return; const c = CARDS[d.id], o = c?.o[d.done]; if (o) toast({ level: 'info', ico: c.ico, text: `${typeof c.title == 'string' ? c.title.replace(/[？?]$/, '') : '颱風警報'}：${o.t}` }) }));
     s.on('badge', q(({ key }) => { if (S.away) return; got.push(key); if (!gt) gt = setTimeout(badges, 900) }));
     s.on('sky', q(d => { if (S.away) return; if (d.k == 'warn' && api.speed > 1) { setSpeed(1); toast({ level: 'warn', ico: 'typhoon', text: '颱風警報，先放慢速度', again: true }) } }));
+    // 換季：每一季第一次遇到時說一聲，之後不再打擾
+    s.on('month', q(() => { const m = s.sky.month, t = TURN[m]; if (!t || S.away || (settings.sea | 0) & 1 << m) return; settings.sea |= 1 << m; keep(); toast({ level: 'info', ico: t[0], text: t[1], ms: 7000 }) }));
     s.on('fest', q(f => { if (S.away) return; const p = world.fest?.(f); if (f.k != 'amuse' && f.k != 'stadium') audio.fest?.(f.k == 'boat' ? 'temple' : f.k); else if (f.k == 'stadium') for (const t of [600, 6200]) setTimeout(() => audio.once?.('cheer'), t); if (p) toast({ level: 'good', ico: 'star', text: { year: '跨年煙火開始了！', lamp: '元宵節快樂，天燈升空了', boat: '龍舟賽要開始了！', temple: '廟前放起了煙火', amuse: '遊樂園的夜間遊行開始了', stadium: '冠軍戰結束，球場放起了煙火' }[f.k] || '放煙火了', act: ['去看', () => { if (f.k != 'boat' || !world.watchBoats?.()) world.focus?.(p.x, p.z, p.d || 520); audio.play('whoosh') }], ms: 14000, again: true }) })) }
 
   /* ---- 上方日期旁的天氣 ---- */
