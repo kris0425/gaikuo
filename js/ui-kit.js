@@ -53,6 +53,6 @@ export function blockArt(key) {
   const s = Math.min(10, 52 / (w + d)), ax = 50, ay = 86, p = (x, z, y = 0) => `${(ax + (x - z) * s * .87).toFixed(1)} ${(ay - (x + z) * s * .5 - y).toFixed(1)}`, m = .12;
   const face = (pts, f, o = 1) => `<path d="M${pts.join('L')}z" fill="${f}" opacity="${o}"/>`, a = m, b = w - m, e = m, f = d - m;
   return `<svg viewBox="0 0 100 100">${face([p(0, 0), p(w, 0), p(w, d), p(0, d)], '#c9d2da')}${face([p(a, e), p(b, e), p(b, e, h), p(a, e, h)], shade(col, .82))}${face([p(a, e), p(a, f), p(a, f, h), p(a, e, h)], shade(col, 1.04))}${face([p(a, e, h), p(b, e, h), p(b, f, h), p(a, f, h)], shade(col, 1.2))}</svg>` }
-export const CATCOL = { power: '#e2a92b', water: '#3b8fd4', garbage: '#8d9a4a', health: '#e0e6ea', fire: '#cf4a35', police: '#3e62b8', edu: '#c98b3c', park: '#57a35c', transit: '#2f9d8c', land: '#9a86b8' };
+export const CATCOL = { power: '#e2a92b', water: '#3b8fd4', garbage: '#8d9a4a', health: '#e0e6ea', fire: '#cf4a35', police: '#3e62b8', edu: '#c98b3c', park: '#57a35c', transit: '#2f9d8c', farm: '#8fae3c', land: '#9a86b8' };
 function shade(c, k) { const n = parseInt(c.slice(1), 16), f = v => clamp(Math.round(k > 1 ? v + (255 - v) * (k - 1) : v * k), 0, 255); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})` }
 export const catIcon = c => CATICO[c] || 'info', zoneIcon = k => ZICO[k] || 'zone';

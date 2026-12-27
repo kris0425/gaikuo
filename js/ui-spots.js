@@ -13,18 +13,21 @@ const BREAK = (g, r) => [['kids', g * .42, r, 7.6, 16.6, 1], ['kids', g, r, 9.8,
 const BED = {
   amuse: [['fair', 1, 70, 9, 22, 1]], wheel: [['fair', .5, 46, 10, 23, 1]], zoo: [['zoo', 1, 66, 5.2, 18.6, .6], ['fair', .2, 50, 9, 17.5, 1]],
   stadium: [['crowd', 1, 92, 17.7, 21.6, 1], ['crowd', .3, 60, 13, 16.8, 1]], dome: [['crowd', .42, 62, 18.6, 21.8, 0]], sport: [['kids', .4, 46, 7, 19.5, 1]],
-  pier: [['gull', .85, 62, 5.2, 18.8, .8]], light: [['gull', .75, 62, 5.2, 18.8, .8]], beach: [['gull', .5, 62, 5.2, 18.8, .8], ['kids', .5, 46, 9, 18.4, 1]],
+  pier: [['gull', .85, 62, 5.2, 18.8, .8]], light: [['gull', .75, 62, 5.2, 18.8, .8]], ferry: [['gull', .5, 50, 5.2, 18.8, .8]], beach: [['gull', .5, 62, 5.2, 18.8, .8], ['kids', .5, 46, 9, 18.4, 1]],
   kinder: BREAK(.85, 34), elem: BREAK(1, 46), junior: BREAK(.75, 46), high: BREAK(.5, 46), play: [['kids', .75, 30, 8, 19, 1]], pool: [['kids', .7, 36, 9, 20, 1]], park: [['kids', .34, 34, 8, 18.6, 1]], skate: [['kids', .3, 28, 9, 20, 1]],
-  market: [['market', 1, 52, 16.8, 24.7, .6]], fount: [['fount', 1, 38, 7.6, 23, 0]],
+  fmarket: [['market', .6, 46, 5.4, 12.8, .6]], fport: [['gull', .8, 66, 5.2, 18.8, .8], ['market', .4, 44, 5, 11, .5]], fstay: [['kids', .5, 46, 9, 18, 1]], fcoop: [['works', .25, 44, 7.5, 17.5]],
+  market: [['market', 1, 52, 16.8, 24.7, .6]], fmarket: [['market', .7, 40, 6.4, 17.6, .7]], fount: [['fount', 1, 38, 7.6, 23, 0]],
   coal: [['works', .9, 68]], gas: [['works', .7, 56]], geo: [['works', .5, 50]], incin: [['works', .8, 60]], recyc: [['works', .8, 44, 7, 18.5]], desal: [['works', .5, 50]], treat: [['works', .35, 44]], port: [['works', .6, 80], ['gull', .4, 70, 5.2, 18.8, .8]], sci: [['fount', .5, 34, 7.6, 22, 0]], airport: [['works', .16, 60, 5.6, 24.2]], landfill: [['works', .45, 50, 7, 17.5]] };
 // 種類 → [聲音, 多大聲, 傳多遠, 幾點, 到幾點, 至少隔幾秒, 平均再等幾秒, 多怕雨]
 const ONE = {
   zoo: [['roar', .5, 105, 5, 20.6, 24, 26, .5], ['howler', .3, 92, 5.2, 18, 30, 34, .5]], stadium: [['cheer', .5, 130, 17.9, 21.6, 12, 13, 1]],
   train: [['train', .46, 92, 5.4, 24.3, 30, 20, 0]], hsr: [['train', .34, 100, 5.8, 24.2, 36, 24, 0]], pier: [['horn', .4, 170, 5.4, 22, 44, 46, 0]], light: [['horn', .4, 170, 5.4, 22, 44, 46, 0]],
+  fport: [['horn', .3, 150, 4.8, 18.6, 40, 40, 0]], fhouse: [['cock', .26, 80, 4.6, 7, 6, 6, .8], ['dog', .24, 56, 17.5, 28, 16, 24, .9]],
   tudi: [['bell-2', .26, 48, 6, 20.6, 26, 38, .3]], temple: [['bell-2', .28, 54, 7, 20.4, 20, 32, .3]], dog: [['dog', .3, 46, 6.5, 20, 9, 11, 1]], garden: [['cock', .26, 66, 4.6, 7, 6, 5, .8]] };
+const POND = [['fount', .4, 34]]; // 魚塭的水車，日夜都在打水
 const HOME = [['dog', .22, 80, 19.4, 28.6, 17, 26, .9], ['cock', .24, 100, 4.6, 6.9, 7, 7, .8]]; // 住家：夜裡的狗、清晨的公雞（房子少、樹多的地方才有）
 // 剛好發生的事：[聲音, 多大聲, 傳多遠]；雲霄飛車往下衝、飛機起降、貨輪離港、高鐵通過、火箭升空
-const NOW = { ride: ['ride', .5, 86], land: ['jet-2', .42, 230], fly: ['jet-1', .46, 300], ship: ['horn', .5, 260], rail: ['hsr', .4, 130], metro: ['train', .2, 74], train: ['train', .36, 96], rocket: ['rocket', .75, 620] }, SOON = { amuse: ['ride'], airport: ['jet-1', 'jet-2'], port: ['horn'], hsr: ['hsr'], space: ['rocket'] }; // SOON：靠近了就先抓下來
+const NOW = { ride: ['ride', .5, 86], land: ['jet-2', .42, 230], fly: ['jet-1', .46, 300], ship: ['horn', .5, 260], rail: ['hsr', .4, 130], metro: ['train', .2, 74], train: ['train', .36, 96], rocket: ['rocket', .75, 620], boat: ['horn', .26, 120], dock: ['bell-1', .15, 46] }, SOON = { amuse: ['ride'], airport: ['jet-1', 'jet-2'], port: ['horn'], hsr: ['hsr'], space: ['rocket'], ferry: ['horn', 'bell-1'] }; // SOON：靠近了就先抓下來
 // 種類 → [聲音, 多大聲, 傳多遠, 幾點敲]
 const AT = { temple: ['bell-1', .5, 130, [6, 18]], church: ['tower', .46, 140, [8, 12, 18]], univ: ['tower', .36, 130, [8, 12, 17]], elem: ['chime', .4, 92, [8, 12, 16]], junior: ['chime', .4, 92, [8, 12, 16]], high: ['chime', .4, 92, [8, 12, 17]], tech: ['chime', .34, 92, [8, 12, 17]] };
 // 各段循環的音量，和 ui-amb.js 裡的浪、鳥、雨配過
@@ -37,7 +40,9 @@ export function createSpots() {
   function scan(sim) {
     size = sim.buildings.size; wait = 4; list = []; for (const b of sim.buildings.values()) { const z = b._Z?.id || 0, on = b.progress >= 1; let bed, one, at;
       if (!on) bed = [['site', .85, 46, 6.8, 18.6, .8]]; else if (b.flags & SHUT || !z && !b.on || b.flags & FLAG.POWER && (z == 5 || PLUG.test(b.type))) continue; else if (z == 5) bed = [['works', .42 + .08 * b._a, 48, 6.8, 19], ['works', .2, 42]]; else if (z == 3 || z == 4) bed = [['market', .07 + .05 * b.level + (z == 4 ? .06 : 0), 30, 10.5, 22.6, .5]]; else if (z == 1) one = HOME; else if (z) continue; else { bed = BED[b.type]; one = ONE[b.type]; at = AT[b.type] }
-      if (bed || one || at || SOON[b.type] && b.progress >= 1) list.push({ id: b.id, t: b.type, x: (b.x + b.w / 2) * CELL - HALF, z: (b.z + b.d / 2) * CELL - HALF, w: b.w * CELL / 2, d: b.d * CELL / 2, bed, one, at }) } }
+      if (bed || one || at || SOON[b.type] && b.progress >= 1) list.push({ id: b.id, t: b.type, x: (b.x + b.w / 2) * CELL - HALF, z: (b.z + b.d / 2) * CELL - HALF, w: b.w * CELL / 2, d: b.d * CELL / 2, bed, one, at }) }
+    // 魚塭是一格一格的：八格見方算一處
+    if (sim.nFarm) { const G = new Map; for (const i of sim._fl) if (sim.farm[i] === 5) { const x = i % N, z = i / N | 0, k = (z >> 3) * 16 + (x >> 3), g = G.get(k) || { n: 0, x: 0, z: 0 }; g.n++; g.x += x + .5; g.z += z + .5; G.set(k, g) } for (const [k, g] of G) if (g.n > 3) { const r = Math.sqrt(g.n) * CELL / 2; list.push({ id: -1 - k, t: 'pond', x: g.x / g.n * CELL - HALF, z: g.z / g.n * CELL - HALF, w: r, d: r, bed: POND }) } } }
   // 從耳朵到房子最近的地方：距離、左右
   const o = { d: 0, p: 0 }; function to(e, q) { let X = q.x - e.x, Z = q.z - e.z; X = Math.sign(X) * Math.max(0, Math.abs(X) - q.w); Z = Math.sign(Z) * Math.max(0, Math.abs(Z) - q.d); o.d = Math.hypot(X, Math.max(0, e.y - 4), Z); o.p = Math.max(-.75, Math.min(.75, (X * e.rx + Z * e.rz) / (o.d * .8 + 25))); return o }
   const amp = (d, r) => Math.max(0, 1 / (1 + (d / r) ** 2) - .035) / .965, tone = a => Math.round(900 + 11000 * Math.min(1, a) ** .8);
@@ -48,7 +53,7 @@ export function createSpots() {
     const h = e.h >= 0 ? e.h : 12, w = e.wx || {}, wet = Math.min(1, (w.rain || 0) * 1.5), gale = (w.gust || 0) > .7, dry = k => k ? (gale ? 0 : 1 - k * wet) : 1, S = {}, C = {}, T = {}, R = { beds: {}, shots: [], soon: [] };
     const put = (k, a, p) => { const s = S[k] ||= { q: 0, p: 0, m: 0 }; s.q += a * a; s.p += a * a * p; s.m = Math.max(s.m, a) };
     for (const q of list) { const { d, p } = to(e.ear, q);
-      if (q.bed) for (const [k, g, r, a, b, rain] of q.bed) { if (d > r * 5.2) continue; const v = g * amp(d, r) * (a === undefined ? 1 : gate(h, a, b)) * dry(rain); if (v > .004) put(k, v, p) }
+      if (q.bed) for (const [k, g, r, a, b, rain] of q.bed) { if (d > r * 5.2) continue; const v = g * amp(d, r) * (e.ear.walk && d < 2 ? 1.35 : 1) * (a === undefined ? 1 : gate(h, a, b)) * dry(rain); if (v > .004) put(k, v, p) }
       if (q.one) for (const y of q.one) { const [k, g, r, a, b, , , rain] = y; if (d > r * 5.2) continue; const v = amp(d, r) * gate(h, a, b) * dry(rain) * (k == 'cock' && q.one == HOME ? e.rural || 0 : 1); if (v < .06) continue; const c = C[k] ||= { v: 0, n: 0, y }; if (q.one != HOME) { if (v > c.v) Object.assign(c, { v, p, y, n: 1e9 }) } else if (c.n < 1e9 && Math.random() * ++c.n < 1) Object.assign(c, { v, p, y }) } // 住家：附近的隨便挑一戶
       if (q.at) { const [k, g, r] = q.at; if (d < r * 5.2) { const v = amp(d, r); if (v > .05 && v > (T[k]?.v || 0)) T[k] = { v, p, y: q.at } } }
       if (SOON[q.t] && d < (q.t == 'amuse' ? 360 : 1100)) R.soon.push(...SOON[q.t]) }

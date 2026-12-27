@@ -3,8 +3,8 @@
 import { el, txt, cls, css, attr, thumb, clamp, dateText, ymd, calm } from './ui-kit.js';
 import { ico } from './ui-icons.js';
 
-const PIC = { bus: 'v:bus', garbage: 'v:garbage', taxi: 'v:taxi', scooter: 'v:scooter', car: 'v:car', truck: 'v:truck', ped: 'p:folk', mrt: 'p:mrtn', tra: 'p:tran', amuse: 'p:coasthead', zoo: 'p:tourloco', wheel: 'wheel', airport: 'p:jet0' };
-const NONE = { bus: '蓋兩座公車站才會有公車', garbage: '蓋了掩埋場才會有垃圾車', ped: '等有人搬進來', mrt: '在「運輸」拉一條高架捷運就能坐', tra: '在「運輸」拉一條高架鐵路就能坐', amuse: '蓋了遊樂園就能坐', zoo: '蓋了動物園就能坐', wheel: '蓋了大摩天輪就能坐' };
+const PIC = { bus: 'v:bus', garbage: 'v:garbage', taxi: 'v:taxi', scooter: 'v:scooter', car: 'v:car', truck: 'v:truck', ped: 'p:folk', mrt: 'p:mrtn', tra: 'p:tran', amuse: 'p:coasthead', zoo: 'p:tourloco', wheel: 'wheel', airport: 'p:jet0', ferry: 'p:fyboat' };
+const NONE = { bus: '蓋兩座公車站才會有公車', garbage: '蓋了掩埋場才會有垃圾車', ped: '等有人搬進來', mrt: '在「運輸」拉一條高架捷運就能坐', tra: '在「運輸」拉一條高架鐵路就能坐', amuse: '蓋了遊樂園就能坐', zoo: '蓋了動物園就能坐', wheel: '蓋了大摩天輪就能坐', ferry: '蓋兩座渡輪碼頭就能坐' };
 const VIEWS = [['street', 'road', '街道'], ['skyline', 'city', '天際線'], ['tilt', 'cube', '模型'], ['top', 'map', '正上方'], ['tour', 'film', '自動運鏡']];
 const SKIES = [['auto', '照城市的'], ['clear', '晴'], ['cloud', '多雲'], ['rain', '雨'], ['storm', '雷雨'], ['typhoon', '颱風'], ['snow', '下雪']];
 const MONTHS = [['auto', '現在的季節'], [.8, '1 月 過年'], [1.3, '2 月 櫻花'], [2.5, '3 月 風鈴木'], [3.1, '4 月 木棉'], [4.3, '5 月 油桐花'], [5.6, '6 月 鳳凰花'], [6.8, '7 月 紫薇'], [9.4, '10 月 欒樹'], [10.5, '11 月 楓紅'], [11.6, '12 月 聖誕']];
@@ -22,7 +22,7 @@ function tint(src, dst, L) {
 export function createPhoto(U, C) {
   const { S, api, audio, world, root } = C, icon = (n, s = 24) => el('span', { html: ico(n, s), style: 'display:contents' }), canvas = document.getElementById('view'), html = document.documentElement;
   const pic = { z: 100, a: 0, la: [...RAW[2]], ls: [0, 0, 0], lh: [0, 0, 0], fine: false }, shots = [], P = { tab: 'follow', blur: 0, look: RAW, ratio: 0, grid: false, stamp: false, paper: false, time: -1, sky: 'auto', month: 'auto' };
-  let box = null, V = {}, old = null, own = null, busy = false, t1 = 0, t2 = 0, wide = false, hinted = 0, book = null, count = 0, dl = null, sayT = 0, kindKey = '', looked = null; const shot = () => world.shot;
+  let box = null, host = null, after = null, V = {}, old = null, own = null, busy = false, t1 = 0, t2 = 0, wide = false, hinted = 0, book = null, count = 0, dl = null, sayT = 0, kindKey = '', looked = null; const shot = () => world.shot;
   (async () => { try { dl = await window.claude?.use?.('downloads') || null } catch { } })();
 
   /* ---------- 畫面 ---------- */
@@ -56,9 +56,9 @@ export function createPhoto(U, C) {
   function skyMark() { for (const b of V.sky.children) attr(b, 'aria-checked', String(b.dataset.k == P.sky)) }
   function monMark() { if (V.mon) for (const b of V.mon.children) attr(b, 'aria-checked', String(b.dataset.k == P.month)) }
   function lookMark() { for (const b of V.looks.children) attr(b, 'aria-checked', String(b.dataset.k == P.look[0])) }
-  function albumMark() { const s = shots.at(-1); css(V.album, 'background-image', s ? `url(${s.url})` : 'none'); cls(V.album, 'has', !!s); V.num.hidden = !s; if (s) txt(V.num, shots.length) }
+  function albumMark() { if (!V.album) return; const s = shots.at(-1); css(V.album, 'background-image', s ? `url(${s.url})` : 'none'); cls(V.album, 'has', !!s); V.num.hidden = !s; if (s) txt(V.num, shots.length) }
   function say(t, ms = 3200) { V.say = t; sayT = ms / 1000; label() }
-  function label() { const i = shot().info(); let t = V.say || ''; if (!t && shot().touring) t = '自動運鏡・點一下畫面停止'; if (!t && i) t = i.name + (i.shut ? '・打烊了' : i.up != null ? `・離地 ${i.up} 公尺` : i.k == 'ped' ? '' : i.kmh > 2 ? `・時速 ${i.kmh} 公里` : /^(amuse|zoo|mrt|tra)$/.test(i.k) ? '・停在站上' : '・停著'); txt(V.label, t); cls(V.label, 'on', !!t) }
+  function label() { const i = shot().info(); let t = V.say || ''; if (!t && shot().touring) t = '自動運鏡・點一下畫面停止'; if (!t && i) t = i.name + (i.shut ? '・打烊了' : i.up != null ? `・離地 ${i.up} 公尺` : i.k == 'ped' ? '' : i.kmh > 2 ? `・時速 ${i.kmh} 公里` : i.k == 'ferry' ? '・靠岸中' : /^(amuse|zoo|mrt|tra)$/.test(i.k) ? '・停在站上' : '・停著'); txt(V.label, t); cls(V.label, 'on', !!t) }
 
   /* ---------- 版面：橫的放右邊，直的放下面；畫布跟著縮 ---------- */
   function fit() {
@@ -70,7 +70,7 @@ export function createPhoto(U, C) {
   function rect() { const W = V.view.clientWidth || innerWidth, H = V.view.clientHeight || innerHeight, r = P.ratio; if (!r && !P.paper) return [W, H]; const q = r || W / H; let w = Math.min(W, H * q), h = w / q; if (P.paper) { const u = Math.min(w, h) / 100, [a, b] = paper(u), k = Math.min(1, W / (w + a * 2) * .97, H / (h + a + b) * .97); w *= k; h *= k } return [Math.round(w), Math.round(h)] }
 
   /* ---------- 跟拍 ---------- */
-  const STY = k => [k != 'wheel' && ['chase', '後面'], ['air', '空中'], ['ride', k == 'ped' ? '視線' : /amuse|zoo|wheel|airport/.test(k) ? '座位' : /^(mrt|tra)$/.test(k) ? '車頭' : '車上'], ['side', k == 'wheel' ? '地面' : /amuse|zoo/.test(k) ? '旁邊' : /^(mrt|tra)$/.test(k) ? '橋邊' : '路邊']].filter(Boolean);
+  const STY = k => [k != 'wheel' && ['chase', '後面'], ['air', '空中'], ['ride', k == 'ped' ? '視線' : /amuse|zoo|wheel|airport/.test(k) ? '座位' : /^(mrt|tra)$/.test(k) ? '車頭' : k == 'ferry' ? '船上' : '車上'], ['side', k == 'wheel' ? '地面' : /amuse|zoo/.test(k) ? '旁邊' : /^(mrt|tra)$/.test(k) ? '橋邊' : k == 'ferry' ? '水邊' : '路邊']].filter(Boolean);
   function kinds() {
     const L = shot().kinds(), now = shot().kind, key = L.map(k => +k.on).join('') + now + shot().style; if (key == kindKey) return; const first = !V.kinds.children.length; kindKey = key;
     if (first) for (const q of L) V.kinds.append(el('button', { id: 'cam-k-' + q.k, 'data-k': q.k, onclick: () => follow(q.k) }, thumb(PIC[q.k], 128), el('span', 0, q.n)));
@@ -106,19 +106,19 @@ export function createPhoto(U, C) {
 
   /* ---------- 相簿 ---------- */
   function openBook(i = shots.length - 1) {
-    if (book || !box) return; if (!shots.length) { audio.play('no'); return say('還沒有照片，先按中間的快門') } audio.play('open'); const sp = api.speed; api.speed = 0; let at = i, sure = false, from = 0; const im = el('img', { draggable: false }), cap = el('p'), n = el('small'), hint = el('p.nt', 0, S.touch ? '長按照片可以存到手機' : '在照片上按右鍵可以另存圖片'), B = (id, ic, t, fn, c = '') => el('button.bb' + c + '#' + id, { onclick: fn }, icon(ic, 22), el('span', 0, t));
+    if (book || !(box || host)) return; if (!shots.length) { audio.play('no'); return say('還沒有照片，先按中間的快門') } audio.play('open'); const sp = api.speed; api.speed = 0; let at = i, sure = false, from = 0; const im = el('img', { draggable: false }), cap = el('p'), n = el('small'), hint = el('p.nt', 0, S.touch ? '長按照片可以存到手機' : '在照片上按右鍵可以另存圖片'), B = (id, ic, t, fn, c = '') => el('button.bb' + c + '#' + id, { onclick: fn }, icon(ic, 22), el('span', 0, t));
     const go = d => { const k = at + d; if (k < 0 || k >= shots.length) return; at = k; audio.play('page'); show(d) }, prev = el('button.ar.l', { 'aria-label': '前一張', onclick: () => go(-1) }, icon('prev', 30)), next = el('button.ar.r', { 'aria-label': '下一張', onclick: () => go(1) }, icon('next', 30));
     const save = B('cam-save', 'save', '儲存', async () => { const s = shots[at]; save.disabled = true; try { await dl.save({ filename: s.file, data: s.blob }); s.kept = true; audio.play('coin') } catch (e) { if (e?.code != 'declined') { audio.play('no'); txt(hint, e?.code == 'rate_limited' ? '存得太快了，等一下再按' : (S.touch ? '沒有存成，改用長按照片的方式' : '沒有存成，改用右鍵另存圖片')) } } save.disabled = false; show(0) }, '.main'), del = B('cam-del', 'garbage', '刪除', () => { if (!sure) { sure = true; audio.play('ask'); txt(del.lastChild, '確定刪除'); return cls(del, 'sure', true) } audio.play('doze'); const [s] = shots.splice(at, 1); URL.revokeObjectURL(s.url); if (!shots.length) return done(); at = Math.min(at, shots.length - 1); show(0) });
     function show(d) { const s = shots[at]; sure = false; cls(del, 'sure', false); txt(del.lastChild, '刪除'); im.src = s.url; im.alt = s.cap; txt(cap, s.cap + (s.sub ? '　' + s.sub : '')); txt(n, `${at + 1} / ${shots.length}`); prev.disabled = !at; next.disabled = at == shots.length - 1; if (dl) txt(save.lastChild, s.kept ? '再存一次' : '儲存'); if (d && !calm()) im.animate([{ transform: `translateX(${d * 3}rem)`, opacity: .2 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' }) }
     const x = el('button.cx#cam-bx', { 'aria-label': '關閉相簿', onclick: () => done() }, icon('x')), page = el('div.al', { role: 'dialog', 'aria-modal': 'true', 'aria-label': '相簿', tabindex: -1 }, el('div.at', 0, x, n), el('div.ap', { onpointerdown: e => { from = e.clientX }, onpointerup: e => { const d = e.clientX - from; if (e.pointerType != 'mouse' && Math.abs(d) > 48) go(d > 0 ? -1 : 1) } }, im), prev, next, el('div.af', 0, cap, hint, el('div.bs', 0, dl && save, del)));
-    function done() { if (!book) return; book = null; page.remove(); api.speed = sp; albumMark(); audio.play('tock') } book = { go, done, el: page }; box.append(page); show(0); page.focus({ preventScroll: true }) }
+    function done() { if (!book) return; book = null; page.remove(); api.speed = sp; albumMark(); audio.play('tock'); after?.(); host = after = null } book = { go, done, el: page }; (box || host).append(page); show(0); page.focus({ preventScroll: true }) }
 
   /* ---------- 開與關 ---------- */
   function open() {
     if (S.cam || S.away || !world.shot || U.dialogs.length) return false; C.quiet(); old = { speed: api.speed, layer: S.layer, bare: S.bare }; if (S.layer) C.setUserLayer(null); if (S.bare) U.pc.bare(false); S.cam = S.bare = true; root.classList.add('bare'); html.classList.add('camera'); if (api.speed > 1) api.speed = 1; audio.play('whoosh');
     world.shot.begin(); world.shot.cut = v => { shot().dim = v; css(V.dark, 'transition', 'opacity .38s'); cls(V.dark, 'on', v) }; Object.assign(P, { tab: 'follow', time: -1, sky: 'auto' }); pic.a = 0; own = null; build(); fit(); kinds(); requestAnimationFrame(() => box && cls(box, 'in', true)); say(S.touch ? '點車子或路人就能跟拍' : '點車子或路人就能跟拍。空白鍵是快門，Esc 離開。', 4200); return true }
   function close() {
-    if (!S.cam) return; if (P.month != 'auto') { P.month = 'auto'; world.setMonth?.(null) } book?.done(); audio.play('tock'); const sh = world.shot; sh.cut = null; sh.end(); world.setPic(null); S.cam = S.bare = false; root.classList.remove('bare'); html.classList.remove('camera'); box.remove(); box = null; busy = false; myTime(); C.applySettings('sky'); api.speed = old.speed; if (old.layer) C.setUserLayer(old.layer); C.back() }
+    if (!box) return; if (P.month != 'auto') { P.month = 'auto'; world.setMonth?.(null) } book?.done(); audio.play('tock'); const sh = world.shot; sh.cut = null; sh.end(); world.setPic(null); S.cam = S.bare = false; root.classList.remove('bare'); html.classList.remove('camera'); box.remove(); box = null; busy = false; myTime(); C.applySettings('sky'); api.speed = old.speed; if (old.layer) C.setUserLayer(old.layer); C.back() }
 
   // 鍵盤：空白鍵或 Enter 是快門，Esc 一層一層退
   function key(e) {
@@ -126,7 +126,8 @@ export function createPhoto(U, C) {
     if (book) { if (e.key == 'ArrowLeft' || e.key == 'ArrowRight') { e.preventDefault(); book.go(e.key == 'ArrowLeft' ? -1 : 1) } else if (e.key == 'Tab') { const L = [...book.el.querySelectorAll('button')].filter(b => !b.disabled), i = L.indexOf(document.activeElement); e.preventDefault(); L[(i + (e.shiftKey ? -1 : 1) + L.length) % L.length]?.focus() } return }
     if ((e.code == 'Space' || e.code == 'Enter') && !on) { e.preventDefault(); return e.repeat || shoot() } if (e.repeat) return; if (e.code == 'KeyP') { e.preventDefault(); V.pause.click() } else if (e.code == 'KeyG') { P.grid = !P.grid; document.getElementById('cam-grid')?.mark(); fit() } }
 
-  return { open, close, key, tap, get on() { return !!box }, get shots() { return shots }, get P() { return P }, shoot, openBook,
+  const add = async (c, sub = '') => { const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .93)); if (!b) return null; const [y, m, d] = ymd(C.sim.day), name = api.cityName || '街廓', s = { url: URL.createObjectURL(b), blob: b, w: c.width, h: c.height, cap: `${name}　${dateText(C.sim.day)}`, file: `${name.replace(/[\\/:*?"<>|\s]+/g, '')}-${y}年${m}月${d}日-${++count}.jpg`, sub }; shots.push(s); if (shots.length > MAX) URL.revokeObjectURL(shots.shift().url); return s };
+  return { add, show(h, f) { if (!shots.length || book) return; host = h; after = f; openBook() }, hide() { book?.done() }, get booked() { return !!book }, open, close, key, tap, get on() { return !!box }, get shots() { return shots }, get P() { return P }, shoot, openBook,
     update(dt) {
       if (!box) return; const s = shot(), k = 1 - Math.exp(-dt * 7), z = s.eye ? 60 : clamp(s.z, 2, 4000), L = P.look; pic.z *= (z / pic.z) ** k; pic.a += ((s.eye ? P.blur * .7 : P.blur) - pic.a) * k; if (pic.a < 1e-4) pic.a = 0; for (let i = 0; i < 4; i++) pic.la[i] += (L[2][i] - pic.la[i]) * k; for (let i = 0; i < 3; i++) { pic.ls[i] += (L[3][i] - pic.ls[i]) * k; pic.lh[i] += (L[4][i] - pic.lh[i]) * k } world.setPic(pic);
       if (s.lost) say('開走了，再選一台吧'); if (sayT > 0 && (sayT -= dt) <= 0) { V.say = ''; label() } if ((t1 += dt) > .25) { t1 = 0; label(); kinds(); pauseMark(); V.lens?.mark(); if (P.time < 0) clock(); if (P.stamp) txt(V.stamp.children[1], dateText(C.sim.day)) } if ((t2 += dt) > 1.4 && (wide || P.tab == 'look')) { t2 = 0; grab() }

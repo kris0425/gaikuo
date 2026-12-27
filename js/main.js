@@ -12,7 +12,8 @@ let beat = performance.now(); const chan = new MessageChannel, turn = []; chan.p
 let from = .36; async function step(text, p, wait) { if (p != null) window.cityBoot?.(from + p * (.98 - from), text); if (document.hidden || !wait && performance.now() - beat < 24) return; await new Promise(r => { wait ? setTimeout(r, wait) : (turn.push(r), chan.port2.postMessage(0)) }); beat = performance.now() }
 let speed = 1, acc = 0, last = 0, cityName = '新城市', slot = null, sim, world, ui, playing = false, lastAuto = 0, moving = false, fresh = null, view = null; // fresh：背景裡那座還沒動過的城市是哪一份；view：上次看到哪裡
 // 存檔內容：{v, name, slot, sim, cam 上次看到的地方, hour}
-const pack = () => ({ v: 1, name: cityName, slot, demo: api.isDemo, sim: sim.serialize(), ...where() }), where = () => { try { const c = world.camInfo(); return { cam: [c.x, c.z, c.dist, c.yaw, c.pitch].map(v => Math.round(v * 1e3) / 1e3), hour: Math.round(world.hour * 100) / 100 } } catch { return {} } }, eye = d => Array.isArray(d?.cam) && d.cam.length == 5 && d.cam.every(Number.isFinite) ? { cam: d.cam, hour: Number.isFinite(d.hour) ? d.hour : null } : null,
+let film = null; // 時光回放：畫面換成另一份假的城市，真的這一份停著不動
+const pack = () => ({ v: 1, name: cityName, slot, demo: api.isDemo, sim: sim.serialize(), ...where() }), where = () => { if (film) return film.view; try { const c = world.camInfo(); return { cam: [c.x, c.z, c.dist, c.yaw, c.pitch].map(v => Math.round(v * 1e3) / 1e3), hour: Math.round(world.hour * 100) / 100 } } catch { return {} } }, eye = d => Array.isArray(d?.cam) && d.cam.length == 5 && d.cam.every(Number.isFinite) ? { cam: d.cam, hour: Number.isFinite(d.hour) ? d.hour : null } : null,
   meta = (id, auto) => ({ id, name: cityName, day: sim.day, pop: sim.stats.pop, when: Date.now(), map: sim.map.kind, auto });
 const newId = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const title = v => String(v || '新城市').slice(0, 24);
@@ -35,6 +36,12 @@ export const api = {
   async importSave(text) { let d, s; try { d = JSON.parse(text); s = Sim.load(d.sim); if (!(s.day >= 0) || !s.map?.kind) throw 0 } catch { return { ok: false, reason: '這個檔案不是街廓的存檔。' } } if (await saves.full()) return { ok: false, reason: '最多 8 份存檔，請先刪掉一份。' };
     const id = newId(), name = title(d.name), r = await saves.save({ id, name, day: s.day, pop: s.stats.pop, when: Date.now(), map: s.map.kind }, JSON.stringify({ ...d, name, slot: id, demo: false })); return { ...r, id, name, reason: r.ok ? '' : '這個瀏覽器不讓網頁存檔。' } },
   async last() { return (await saves.list())[0] || null } };
+api.film = {
+  // g：假的城市；list：會用到的房子模型，先做好，演的時候才不會頓
+  async begin(g, list) { if (moving) return false; const v = where(); moving = true; film = { view: v }; from = 0; window.cityVeil?.(true); try { await blink(); await world.load(g, step); await world.ready(list, step); return true } catch (e) { console.error(e); moving = false; await api.film.end(); return false } finally { moving = false; last = performance.now(); window.cityVeil?.(false) } },
+  after(f) { if (film) film.after = f }, // 每格畫完之後要做的事（錄影）
+  async end() { if (!film) return; const v = film.view; moving = true; from = 0; window.cityVeil?.(true); try { await blink(); world.setMonth(null); await world.load(sim, step); world.look(eye(v)) } finally { film = null; moving = false; last = performance.now(); window.cityVeil?.(false) } } };
+async function blink() { await new Promise(r => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 120) }); beat = performance.now() } // 讓開場那塊布先蓋上
 function auto(sync) { if (!sim || !playing || api.isDemo || sim.stats.pop < 1 && sim.day < 5) return; lastAuto = performance.now(); const m = meta('auto', true), t = JSON.stringify(pack()); sync ? saves.saveLocal(m, t) : saves.save(m, t) }
 function hook(s) { s.on('month', () => { if (performance.now() - lastAuto > 60000) auto() }) }
 function swap(s) { sim = s; acc = 0; fresh = null; hook(s); world.setSim(s); ui.setSim(s); window.city.sim = s }
@@ -44,9 +51,10 @@ function guess() {
 const failed = {}; // 三段各自隔開：一段出錯只記一次，其他照跑
 function guard(k, f) { try { f(); failed[k] = 0 } catch (e) { if (!failed[k]) console.error('[' + k + ']', e); failed[k] = (failed[k] || 0) + 1; if (failed[k] == 1) window.cityFrameError?.(k, e) } }
 function frame(now) {
-  if (moving) { last = now; return } if (playing) fresh = null;
+  if (moving) { last = now; return } if (playing) fresh = null; if (film) { const dt = Math.min(.1, Math.max(0, (now - last) / 1000)); last = now; guard('ui', () => ui.update(dt)); if (!moving) guard('world', () => { world.update(dt, 1); film?.after?.() }); return }
   const dt = Math.min(.1, Math.max(0, (now - last) / 1000)), v = playing ? speed : 0; last = now; acc += dt * (SPEEDS[api.pace] || SPEEDS.mid)[v];
-  guard('sim', () => { let n = 0; while (acc >= 1 && n++ < 3) { acc--; sim.step() } }); if (acc > 2) acc = 0;
+  guard('sim', () => { if (!sim.slice) { let n = 0; while (acc >= 1 && n++ < 3) { acc--; sim.step() } return }
+    const t0 = performance.now(); do { if (!sim.busy) { if (acc < 1) break; acc-- } sim.slice() } while (performance.now() - t0 < (acc >= 1 ? 7 : 1.5)) }); if (acc > 2) acc = 0; /* 一天分好幾格算；進度落後時每格多算一點 */
   guard('world', () => world.update(dt, playing ? speed : 1)); guard('ui', () => ui.update(dt)) }
 async function boot(state) {
   // 城市檔一邊下載，牆面貼圖一邊畫
