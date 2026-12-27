@@ -1,6 +1,6 @@
 // 世界：把地面、道路、建築、車流、特效、光線與鏡頭組起來。接口見 DESIGN.md 第五節。
 import * as THREE from 'three';
-import { N, CELL, HALF, T, ZONES, FARMS, ix } from './data.js';
+import { N, CELL, HALF, T, ZONES, FARMS, ix, fw, fd } from './data.js';
 import * as models from './models.js';
 import { noiseTex, waveTex, clamp, lin, canvas2d } from './world-util.js';
 import { createCam } from './world-cam.js';
@@ -87,6 +87,9 @@ export async function createWorld({ canvas, sim, quality = 'mid', lux = null, li
       W.roads.flush(3); W.ground.update(dt, sp); W.roads.update(); W.build.update(dt); W.fx.update(dt); W.stops.update(dt, sp ? Math.min(.1, dt) * (sp > 2 ? 1.7 : sp == 2 ? 1.3 : 1) : 0); W.traffic.update(dt, sp); W.rail.update(dt, sp); W.people.update(dt, sp); W.rides.update(dt, sp); W.grand.update(dt, sp); W.ferry.update(dt, sp); W.shot.update(dt); W.lines.update(dt); W.shore.update(dt); W.beacon.update(dt); W.mega.update(dt); W.farm.update(dt); W.preview.update(dt); W.scatter.update(); W.fest.update(dt); W.regatta.update(dt, sp); W.deco.update(dt); cpu += (performance.now() - t0 - cpu) * .1; W.post.tilt = tilt && !W.layer && !W.walk.on; if (!world.noRender) W.post.render(scene, W.cam.cam) },
     setSim(s) { open(s); sync = 9 },
     async load(s, step) { busy = true; try { models.ask(wishes(s), mq); for (const p of make(s, true)) { await step(p?.[0], p ? p[1] : null); if (p?.[2]) await p[2] } } finally { busy = false } sync = 9 }, // 分段做的版本
+    // 先把會用到的房子模型做好（背景幫手一起做）
+    async ready(list, step) { busy = true; try { models.ask(list, mq); let rest = list.map(q => [models.modelKey(...q), q]); const n = rest.length || 1; while (rest.length) { rest = rest.filter(q => models.modelState(q[0]) != 'ok'); await step('整理照片', .96 + .04 * (1 - rest.length / n)); const q = rest.find(q => models.modelState(q[0]) != 'busy'); if (q) models.getModel(...q[1]); else if (rest.length) await models.nextModel() } } finally { busy = false } },
+    kinds: (b, l) => models.variants(b.type, fw(b), fd(b), l),
     look(v) { if (v) { W.cam.jump(...v.cam); if (v.hour != null) W.light.start(v.hour); W.light.apply(); renderer.shadowMap.needsUpdate = true } }, // 回到上次看的地方
     pick: (x, y, flat) => W.cam.pick(x, y, flat), pan: (x, y) => W.cam.pan(x, y), showPreview: (r, info) => W.preview.show(r, info), setSpots(l) { W.preview.spots(l) }, setMoving(id) { if (W.moveId === id) return; W.moveId = id; W.build.tint() }, setTool(b) { tool = !!b; W.cam.setTool(tool); W.preview.tool(tool); if (!tool) { W.pickTall = false; W.preview.show(null) } },
     styles: b => W.build.styles(b), styleN: k => models.variants(k, 1, 1, 1), styleAt: (k, x, z) => W.build.look(k, x, z), // 外觀：這棟有幾款；某種設施有幾款、擺在這裡會是哪一款

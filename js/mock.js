@@ -5,6 +5,8 @@ import { mixSky } from './sim-sky.js';
 import { mixLife } from './sim-life.js';
 import { mixMega } from './sim-mega.js';
 import { mixTrees } from './sim-trees.js';
+import { mixFarm } from './sim-farm.js';
+import { mixFerry } from './sim-ferry.js';
 export class Sim {
   constructor(o = {}) {
     const m = this.map = makeMap(o.map || 'river', o.seed || .37), r = rng(.5); this.N = N; this.elev = new Uint8Array(N * N); this.elv = new Uint8Array(N * N); this.foot = new Int8Array(N * N).fill(-1); this.nElev = 0; this.eV = 0; this.footOf = () => -1; this.pyl = new Uint8Array(N * N); this.wire = new Uint8Array(N * N); this.pipe = new Uint8Array(N * N); this.spans = []; this.own = false; this.lineV = 0; this.spillV = 0; this.wpol = new Float32Array(N * N); this.terrain = m.terrain; this.trees = m.trees; this.road = new Uint8Array(N * N); this.zone = new Uint8Array(N * N); this.cellB = new Int32Array(N * N); this.flow = new Float32Array(N * N);
@@ -21,6 +23,7 @@ export class Sim {
           this.buildings.set(b.id, b); for (let n = 0; n < dd; n++) for (let a = 0; a < w; a++) { this.cellB[ix(x + a, z + n)] = b.id; if (Z) this.zone[ix(x + a, z + n)] = Z.id; this.trees[ix(x + a, z + n)] = 0 } if (!Z) q++; done = 1 } if (done) break } } }
     for (let i = 0; i < N * N; i++) { if (this.road[i]) { this.flow[i] = r() * 1.3; this.trees[i] = 0 } }
     let pop = 0, jobs = 0; for (const b of this.buildings.values()) { pop += b.pop; jobs += b.jobs }
+    this.pol = new Float32Array(N * N); this._L = [...this.buildings.values()]; this._initFarm(); this._farmDone(); this._initFerry();
     this.stats = { pop, popMax: pop, jobs, jobsMax: jobs, workers: pop * .55 | 0, unemployed: 120, money: 80000, income: 14200, expense: 9800, net: 4400, breakdown: { 住宅稅: 8200, 商業稅: 3600, 工業稅: 2400, 道路維護: -900, 電力: -2100, 教育: -3000, 其他服務: -3800 }, demand: { r: .6, c: .3, i: -.2, o: .45 }, power: { cap: 2400, use: 1310 }, water: { cap: 1200, use: 980 }, sewage: { cap: 1200, use: 900 }, garbage: { cap: 400, use: 380 }, happy: .71, edu: .4, traffic: .82, landValue: .5, nextMilestone: { pop: 18000, name: '直轄市', progress: .6 }, history: Array.from({ length: 24 }, (_, i) => ({ day: i * 30, pop: pop * (i + 1) / 24 | 0, money: 20000 + i * 2600, net: i * 180, happy: .5 + i * .01 })) }; this.h = {}; this.seed = o.seed || .37; this.mapKind = o.map || 'river'; this.disasters = false; this._initTrees(); this._initSky(); this._initLife(); this._tally() }
   static load() { return new Sim } serialize() { return { v: 1, mock: true } } on(e, f) { (this.h[e] = this.h[e] || []).push(f) } emit(e, d) { (this.h[e] || []).forEach(f => f(d)) } unlocked() { return true } step() { this.day++; if (this.day % 30 == 0) this.emit('month', {}) }
   rect(x0, z0, x1, z1) { const o = []; for (let z = Math.min(z0, z1); z <= Math.max(z0, z1); z++) for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) if (inMap(x, z)) o.push({ x, z, ok: this.terrain[ix(x, z)] == 0 }); return o }
@@ -36,4 +39,4 @@ export class Sim {
   inspect(x, z) { const b = this.buildings.get(this.cellB[ix(x, z)]); return { title: b ? (CAT[b.type] || ZONES.find(q => q && q.key == b.type)).name : '空地', sub: b ? '等級 ' + b.level : '', b, rows: [{ label: '居民', value: '32 / 40' }, { label: '地價', value: '中等' }], factors: [{ label: '公園', v: .5 }, { label: '噪音', v: -.3 }], problems: b && b.flags ? ['有狀況'] : [] } }
   advice() { return [{ id: 'water', level: 'warn', text: '供水快要不夠了', x: 60, z: 60 }, { id: 'traffic', level: 'bad', text: '中央大道塞車', x: 67, z: 64 }] }
   trips(n) { const o = [], r = Math.random; while (o.length < n) { const h = r() < .5, l = h ? [40, 46, 52, 58, 64, 71, 78, 85][r() * 8 | 0] : [53, 60, 67, 74, 81, 88][r() * 6 | 0], a = 51 + (r() * 30 | 0), e = Math.min(h ? 92 : 87, a + 8 + (r() * 26 | 0)), p = []; for (let k = a; k <= e; k++) { const i = h ? ix(k, l) : ix(l, k); if (!this.road[i]) break; p.push(i) } if (p.length > 4) o.push({ path: Int32Array.from(r() < .5 ? p : p.reverse()), kind: ['car', 'car', 'car', 'scooter', 'scooter', 'taxi', 'truck', 'bus', 'garbage'][r() * 9 | 0] }) } return o } }
-mixSky(Sim); mixLife(Sim); mixMega(Sim); mixTrees(Sim); Sim.prototype._hub ||= function () { return { x: 64, z: 64 } };
+mixSky(Sim); mixLife(Sim); mixMega(Sim); mixTrees(Sim); mixFarm(Sim); mixFerry(Sim); Sim.prototype._hub ||= function () { return { x: 64, z: 64 } };
