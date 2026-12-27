@@ -1,7 +1,8 @@
 // 地面：地形網格、草地與水田、沙岸、山、水面與漁船、分區底色、圖層底圖、夜光與接觸陰影圖。
 import * as THREE from 'three';
 import { N, CELL, HALF, T, ZONE, ZONES, LAYER, CAT, ix, inMap } from './data.js';
-import { heightAt, WATER_Y, noise2 } from './map.js';
+import { WATER_Y, noise2 } from './map.js';
+import { relief } from './relief.js';
 import { getProp, materials } from './models.js';
 import { clamp, lerp, ss, hash, lin, glc, patch, Geo } from './world-util.js';
 import { WET } from './world-sky.js';
@@ -11,20 +12,9 @@ export const CH = 16, NC = N / CH;
 const PARK = new Set(['pocket', 'park', 'sport', 'temple', 'elem', 'high', 'univ', 'solar', 'wind']);
 
 export function createGround(W) {
-  const { sim, u, scene } = W, map = sim.map, rough = noise2(map.seed * .37 + .2), own = [];
+  const { sim, u, scene } = W, map = sim.map, own = [];
   // —— 高度 ——
-  const e0 = map.entry, extDir = e0.x == 0 ? -1 : 1, ext = []; for (let k = 1; k < 34; k++) { const x = e0.x + extDir * k; if (map.hill(x + .5, e0.z + .5) > 7 || map.water(x + .5, e0.z + .5) > -1) break; ext.push({ x, z: e0.z }) } W.ext = ext; const extEnd = ext.length ? ext[ext.length - 1].x : e0.x;
-  // 離平地的距離：山坡最陡限在三十度左右，路塹與山腳才不會變懸崖
-  const EX = 40, EN = (N + EX * 2) * 2 + 1, ed = new Float32Array(EN * EN).fill(1e3); for (let z = -EX; z < N + EX; z++) for (let x = -EX; x < N + EX; x++) { const flat = inMap(x, z) ? sim.terrain[ix(x, z)] != T.HILL : map.hill(x + .5, z + .5) <= 1.5; if (flat) for (let b = 0; b < 3; b++) for (let a = 0; a < 3; a++) ed[((z + EX) * 2 + b) * EN + (x + EX) * 2 + a] = 0 }
-  for (let j = 0; j < EN; j++) for (let i = 0; i < EN; i++) { const k = j * EN + i; let v = ed[k]; if (i) v = Math.min(v, ed[k - 1] + 8); if (j) { v = Math.min(v, ed[k - EN] + 8); if (i) v = Math.min(v, ed[k - EN - 1] + 11.3); if (i < EN - 1) v = Math.min(v, ed[k - EN + 1] + 11.3) } ed[k] = v } for (let j = EN - 1; j >= 0; j--) for (let i = EN - 1; i >= 0; i--) { const k = j * EN + i; let v = ed[k]; if (i < EN - 1) v = Math.min(v, ed[k + 1] + 8); if (j < EN - 1) { v = Math.min(v, ed[k + EN] + 8); if (i < EN - 1) v = Math.min(v, ed[k + EN + 1] + 11.3); if (i) v = Math.min(v, ed[k + EN - 1] + 11.3) } ed[k] = v }
-  const cap = (wx, wz) => { const a = clamp((wx + HALF) / 8 + EX * 2, 0, EN - 1.001), b = clamp((wz + HALF) / 8 + EX * 2, 0, EN - 1.001), i = a | 0, j = b | 0, s = a - i, t = b - j, k = j * EN + i; return lerp(lerp(ed[k], ed[k + 1], s), lerp(ed[k + EN], ed[k + EN + 1], s), t) };
-  const high = (wx, wz) => { let h = heightAt(map, wx, wz); if (h > 0) { const x = (wx + HALF) / CELL, z = (wz + HALF) / CELL; h *= ss(-2.6, -10, map.water(x, z)); const cl = cap(wx, wz) * .52; h = cl * (1 - Math.exp(-h / Math.max(cl, .5))); h += (rough(x / 5.3, z / 5.3, 3) - .45) * Math.min(h, 34) * .62; if (h > 45) h = 45 + (h - 45) * .5; h = Math.min(Math.max(h, 0), 240 + 60 * rough(x / 30, z / 30, 2)); const o = extDir > 0 ? x - N : -x; if (o > -2) { const k = Math.abs(z - e0.z - .5), past = extDir > 0 ? x - extEnd - .6 : extEnd + .4 - x; if (past < 0) h *= ss(1.1, 9, k); else h = Math.max(h, lerp(0, 17, ss(4.5, 1, k)) * ss(0, .5, past)) } } return h };
-  const G = W.G = new Float32Array(M * M), land = (x, z) => { x = clamp(x, 0, N - 1); z = clamp(z, 0, N - 1); return sim.terrain[ix(x, z)] == T.LAND };
-  for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const x1 = i >> 1, z1 = j >> 1, x0 = i & 1 ? x1 : x1 - 1, z0 = j & 1 ? z1 : z1 - 1; G[j * M + i] = land(x0, z0) || land(x1, z0) || land(x0, z1) || land(x1, z1) ? 0 : high(i * 8 - HALF, j * 8 - HALF) }
-  for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) if ((j == 0 || j == M - 1) && i & 1) G[j * M + i] = (G[j * M + i - 1] + G[j * M + i + 1]) / 2; else if ((i == 0 || i == M - 1) && j & 1) G[j * M + i] = (G[(j - 1) * M + i] + G[(j + 1) * M + i]) / 2;
-  // 岸邊的水底抹平幾次，水線才不會跟著格子一階一階（陸地的頂點不動）
-  { const wet = []; for (let j = 3; j < M - 3; j++) for (let i = 3; i < M - 3; i++) { const k = j * M + i; if (G[k] < 0 && G[k] > -8.5) wet.push(k) } const H = new Float32Array(wet.length); for (const k of wet) G[k] *= 1.22; for (let n = 0; n < 4; n++) { for (let q = 0; q < wet.length; q++) { const k = wet[q]; H[q] = G[k] * .4 + ((G[k - 1] + G[k + 1] + G[k - M] + G[k + M]) * 2 + G[k - M - 1] + G[k - M + 1] + G[k + M - 1] + G[k + M + 1]) * .05 } for (let q = 0; q < wet.length; q++) G[wet[q]] = Math.min(H[q], -.02) } }
-  const Y = W.groundY = (wx, wz) => { const a = (wx + HALF) / 8, b = (wz + HALF) / 8; if (a < 0 || b < 0 || a >= M - 1 || b >= M - 1) return high(wx, wz); const i = a | 0, j = b | 0, s = a - i, t = b - j, k = j * M + i; return lerp(lerp(G[k], G[k + 1], s), lerp(G[k + M], G[k + M + 1], s), t) };
+  const { G, high, ext, flat: Y } = relief(map, sim.terrain); W.G = G; W.ext = ext; W.groundY = Y;
   // —— 網格：平地一格一片、岸邊與山地半格一片、圖外漸疏 ——
   const pos = [], nor = [], dep = [], idx = [], wp = [], wd = [], wi = [], vid = new Int32Array(M * M).fill(-1), wid = new Int32Array(M * M).fill(-1);
   const gv = (i, j) => { const k = j * M + i; if (vid[k] >= 0) return vid[k]; const a = i > 0 ? G[k - 1] : G[k], b = i < M - 1 ? G[k + 1] : G[k], c = j > 0 ? G[k - M] : G[k], d = j < M - 1 ? G[k + M] : G[k], L = Math.hypot((a - b) / 16, 1, (c - d) / 16); pos.push(i * 8 - HALF, G[k], j * 8 - HALF); nor.push((a - b) / 16 / L, 1 / L, (c - d) / 16 / L); return vid[k] = pos.length / 3 - 1 };
