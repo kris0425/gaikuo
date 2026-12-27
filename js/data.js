@@ -14,6 +14,12 @@ export const ROADS = [null,
   { id: 3, key: 'highway', name: '快速道路', cost: 160, upkeep: 2, cap: 5, speed: 2.4, zone: false, unlock: 0, desc: '最快，但兩側不能蓋房子，也比較吵。' },
   { id: 4, key: 'elev', name: '高架道路', cost: 380, upkeep: 4, cap: 4.4, speed: 2.4, zone: false, unlock: 2, desc: '跨過馬路和河，不用等紅綠燈，也能蓋在大道正上方。兩頭各三格是匝道，會接到旁邊的路。' }];
 export const BRIDGE_MUL = 4;
+// 高架軌道。id 接在道路後面，工具共用同一套拖曳；k 種類；stop／stopUp 每座車站的造價與維護；gap 大約隔幾格一站；half 月台往兩頭各伸幾格；range 走路幾格內會來搭；snap 幾格內自己接上
+export const RAILS = [
+  { id: 5, k: 0, key: 'mrt', name: '高架捷運', cost: 600, upkeep: 4, stop: 8000, stopUp: 120, unlock: 4, gap: 10, half: 1, range: 11, snap: 4, desc: '拉一條線就會通車：車站自己放好，靠近舊的路線會自動接上，也能和地下捷運站轉乘。' },
+  { id: 6, k: 1, key: 'tra', name: '高架鐵路', cost: 760, upkeep: 5, stop: 14000, stopUp: 220, unlock: 5, gap: 18, half: 2, range: 17, snap: 5, desc: '車站離得比較遠，一站服務的範圍更大。靠近舊的軌道會自動接上，可以跨過馬路、河和捷運。' },
+  { id: 7, k: -1, key: 'stop', name: '車站', cost: 8000, unlock: 4, desc: '點在軌道上就多一站，點車站就拆掉。' }];
+export const RAILC = [[['紅線', '#d7282f'], ['藍線', '#0a6ebd'], ['綠線', '#0b8a4f'], ['橘線', '#f28c1e'], ['棕線', '#a4632c'], ['黃線', '#edc01c'], ['紫線', '#7d4ba0'], ['粉線', '#e5739f'], ['青線', '#14a0a3'], ['灰線', '#737b80']], [['幹線', '#e8762c'], ['山線', '#2f8f5b'], ['海線', '#1f78b4'], ['東線', '#c9433c'], ['南線', '#8a5aa8'], ['北線', '#d0a01f'], ['支線', '#5d8f99']]]; // 路線的名字與顏色
 // 自己拉的管線。hop：中間空幾格以內會自己接上；reach：水管兩旁幾格內有水
 // 可以自己種的樹。id 寫在存檔裡，不能改，也不能重複用；m 是模型。bl 開花、rd 轉紅：十二個數字依序是一月到十二月，0～9。land 只能種在空地；c 是畫方框時的顏色
 export const PLANT = { land: 15, road: 25, clear: 2 }; // 每格多少錢：空地、路邊、移走

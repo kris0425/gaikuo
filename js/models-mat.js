@@ -85,7 +85,7 @@ const FMAP = /* glsl */`
  #ifdef M_DEEP
  if(vMt.y==0.&&vMt.z>0.){ vec3 nn=normalize(vWn), tt=normalize(vec3(nn.z,0.,-nn.x)+1e-5); vec2 gx=dFdx(tuv), gy=dFdy(tuv); float s=dot(vWp,tt), a=dFdx(s), b=dFdy(s); float um=abs(a)>abs(b)?gx.x/a:gy.x/(abs(b)<1e-6?1e-6:b), vm=1./(vMt.z*.1*max(vLy.z>0.?1./vLy.z:1.,.01)); um=clamp(um,-1.,1.); float ds=max(abs(gx.x)+abs(gy.x),abs(gx.y)+abs(gy.y)), nr=(1.-smoothstep(.010,.030,ds)); if(tx.a>.35&&nr>.01&&abs(nn.y)<.3){ float dp=.26*nr; vec3 v=normalize(cameraPosition-vWp-vec3(0.,vOy,0.)); float vnn=max(.22,dot(v,nn)); vec2 o=-vec2(dot(v,tt)*um,v.y*vm)/vnn*dp; vec4 t2=textureGrad(uAtlas,vec3(tuv+o,vMt.x),gx,gy); float in2=smoothstep(.04,.96,t2.a), pw=smoothstep(.35,.97,tx.a); vec3 side=vec3(.50,.49,.47); tx.rgb=mix(tx.rgb,mix(side,t2.rgb,in2),pw); tx.a=mix(tx.a,t2.a*in2,pw); float sn=dot(uSunDir,nn); if(sn>.04){ vec2 q=vec2(dot(uSunDir,tt)*um,uSunDir.y*vm)/max(sn,.16)*dp; rec=pw*in2*(1.-smoothstep(.15,.5,textureGrad(uAtlas,vec3(tuv+o+q,vMt.x),gx,gy).a))*(1.-uNight); } } }
  #endif
- vec3 ti=vCl.rgb*vCl.rgb; float pane=tx.a; if(mFx==3.||mFx==6.||(mFx>15.5&&mFx<20.5)||mFx>21.5) tx=vec4(1.,1.,1.,0.); if(mFx==16.){ float q=vn(vec2(dot(vWp.xz,vec2(2.3,1.9)),vWp.y*1.3-uTime*5.)); ti=mix(vec3(.80,.90,.95),vec3(1.),smoothstep(.3,.6,q))*mix(vec3(1.),ti,uNight*.85); }
+ vec3 ti=vCl.rgb*vCl.rgb; float pane=tx.a; if(mFx==3.||mFx==6.||(mFx>15.5&&mFx<20.5)||(mFx>21.5&&mFx<23.5)) tx=vec4(1.,1.,1.,0.); if(mFx==16.){ float q=vn(vec2(dot(vWp.xz,vec2(2.3,1.9)),vWp.y*1.3-uTime*5.)); ti=mix(vec3(.80,.90,.95),vec3(1.),smoothstep(.3,.6,q))*mix(vec3(1.),ti,uNight*.85); }
  vec3 mN=normalize(vWn); bool isW=mFx==0.||mFx==7.; float built=vSt.y;
  vec3 al=tx.rgb*(mFx==0.?mix(ti,vec3(1.),pane):ti);
  float rn=vSt.w; al*=1.+(fract(rn*7.31)-.5)*.10; al*=mix(vec3(1.),vec3(1.035,1.,.955),fract(rn*3.7)*step(mFx,.5)*(1.-pane));
@@ -131,7 +131,7 @@ const FEMI = /* glsl */`#include <emissivemap_fragment>
  totalEmissiveRadiance+=vec3(1.,.74,.40)*glamp*uNight*1.6*pw;
  #endif
  if(mFx==0.&&pane>.02&&uNight>.01){ vec2 cc=floor(tuv*2.); float sd=floor(rn*251.)+dot(floor(mN.xz*2.+.5),vec2(13.,29.)); float h=h21(cc+vec2(sd,sd*1.7)), h2=h21(cc*1.3+sd+31.); float wd=tFw*2.; float on=mix(step(h,uLit),uLit,smoothstep(.5,1.2,wd)); vec3 wc=mix(vec3(1.,.72,.36),h2>.72?vec3(.80,.92,1.):vec3(1.,.84,.55),step(.45,h2)); totalEmissiveRadiance+=wc*pane*mix(.12,1.,smoothstep(.4,.7,pane))*on*(.35+.65*h2)*(.45+.75*dot(tx.rgb,vec3(.33)))*uNight*1.5*pw; }
- else if(mFx==1.) totalEmissiveRadiance+=al*pane*(uNight*1.15*mix(1.,uShop,.85)+.10*day)*pw;
+ else if(mFx==1.||mFx==24.) totalEmissiveRadiance+=al*pane*(uNight*1.15*mix(1.,uShop,.85)+.10*day)*pw;
  else if(mFx==16.) totalEmissiveRadiance+=al*(.42*day+1.05*uNight)*(1.-uLayer);
  else if(mFx==15.) totalEmissiveRadiance+=vec3(1.,.85,.6)*pane*(.24+.9*dot(tx.rgb,vec3(.33)))*uNight*pw;
  else if(mFx==8.) totalEmissiveRadiance+=al*(vMt.x==M_WATER?.62:pane)*uNight*1.5*pw;
@@ -157,7 +157,7 @@ function patch(m, state, depth) {
  vTi.w=iFlag;
 #endif
  { vec4 w=mObj*vec4(transformed,1.); vWp=w.xyz; vOy=mObj[3].y; float sy=length(mObj[1].xyz); vWp.y-=mObj[3].y; vLy=vec3(0.,mOy*sy,abs(objectNormal.y)<.5?1./sy:0.); vWn=mat3(mObj)*objectNormal; }`);
-    s.fragmentShader = def + `#define M_LEAF ${META.leaf.i}.\n#define M_GRASS ${META.grass.i}.\n#define M_PADDY ${META.paddy.i}.\n#define M_H0 ${META.hA.i}.\n#define M_H1 ${META.tC.i}.\n#define M_G0 ${META.gB.i}.\n#define M_G1 ${META.gW.i}.\n#define M_CONC ${META.conc.i}.\n#define M_ROOFC ${META.roofc.i}.\n#define M_PU ${META.pu.i}.\n#define M_WATER ${META.water.i}.\n#define M_TILEW ${META.tileW.i}.\n` + s.fragmentShader.replace('#include <common>', '#include <common>\n' + FPARS + (m.userData.ghost ? 'uniform vec3 uGhost;' : '')).replace('#include <map_fragment>', FMAP).replace('#include <color_fragment>', '#ifdef USE_COLOR\n if(mFx!=7.&&mFx!=9.&&mFx!=15.) diffuseColor.rgb*=vColor;\n#endif').replace('#include <emissivemap_fragment>', FEMI).replace('#include <opaque_fragment>', (m.userData.ghost ? 'outgoingLight=mix(outgoingLight,uGhost*(.35+.65*dot(outgoingLight,vec3(.33))*1.6),.55);' : '') + '\n#include <opaque_fragment>');
+    s.fragmentShader = def + `#define M_LEAF ${META.leaf.i}.\n#define M_GRASS ${META.grass.i}.\n#define M_PADDY ${META.paddy.i}.\n#define M_H0 ${META.hA.i}.\n#define M_H1 ${META.tC.i}.\n#define M_G0 ${META.gB.i}.\n#define M_G1 ${META.gW.i}.\n#define M_CONC ${META.conc.i}.\n#define M_ROOFC ${META.roofc.i}.\n#define M_PU ${META.pu.i}.\n#define M_WATER ${META.water.i}.\n#define M_TILEW ${META.tileW.i}.\n` + s.fragmentShader.replace('#include <common>', '#include <common>\n' + FPARS + (m.userData.ghost ? 'uniform vec3 uGhost;' : '')).replace('#include <map_fragment>', FMAP).replace('#include <color_fragment>', '#ifdef USE_COLOR\n if(mFx!=7.&&mFx!=9.&&mFx!=15.&&mFx!=24.) diffuseColor.rgb*=vColor;\n#endif').replace('#include <emissivemap_fragment>', FEMI).replace('#include <opaque_fragment>', (m.userData.ghost ? 'outgoingLight=mix(outgoingLight,uGhost*(.35+.65*dot(outgoingLight,vec3(.33))*1.6),.55);' : '') + '\n#include <opaque_fragment>');
   }; m.customProgramCacheKey = () => 'city' + (state ? 1 : 0) + (depth ? 'd' : '') + (m.userData.ghost ? 'g' : ''); return m
 }
 export function makeMaterials(T, atlas) {
