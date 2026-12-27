@@ -13,7 +13,7 @@ const BREAK = (g, r) => [['kids', g * .42, r, 7.6, 16.6, 1], ['kids', g, r, 9.8,
 const BED = {
   amuse: [['fair', 1, 70, 9, 22, 1]], wheel: [['fair', .5, 46, 10, 23, 1]], zoo: [['zoo', 1, 66, 5.2, 18.6, .6], ['fair', .2, 50, 9, 17.5, 1]],
   stadium: [['crowd', 1, 92, 17.7, 21.6, 1], ['crowd', .3, 60, 13, 16.8, 1]], dome: [['crowd', .42, 62, 18.6, 21.8, 0]], sport: [['kids', .4, 46, 7, 19.5, 1]],
-  pier: [['gull', .85, 62, 5.2, 18.8, .8]], light: [['gull', .75, 62, 5.2, 18.8, .8]], beach: [['gull', .5, 62, 5.2, 18.8, .8], ['kids', .5, 46, 9, 18.4, 1]],
+  pier: [['gull', .85, 62, 5.2, 18.8, .8]], light: [['gull', .75, 62, 5.2, 18.8, .8]], ferry: [['gull', .5, 50, 5.2, 18.8, .8]], beach: [['gull', .5, 62, 5.2, 18.8, .8], ['kids', .5, 46, 9, 18.4, 1]],
   kinder: BREAK(.85, 34), elem: BREAK(1, 46), junior: BREAK(.75, 46), high: BREAK(.5, 46), play: [['kids', .75, 30, 8, 19, 1]], pool: [['kids', .7, 36, 9, 20, 1]], park: [['kids', .34, 34, 8, 18.6, 1]], skate: [['kids', .3, 28, 9, 20, 1]],
   market: [['market', 1, 52, 16.8, 24.7, .6]], fount: [['fount', 1, 38, 7.6, 23, 0]],
   coal: [['works', .9, 68]], gas: [['works', .7, 56]], geo: [['works', .5, 50]], incin: [['works', .8, 60]], recyc: [['works', .8, 44, 7, 18.5]], desal: [['works', .5, 50]], treat: [['works', .35, 44]], port: [['works', .6, 80], ['gull', .4, 70, 5.2, 18.8, .8]], sci: [['fount', .5, 34, 7.6, 22, 0]], airport: [['works', .16, 60, 5.6, 24.2]], landfill: [['works', .45, 50, 7, 17.5]] };
@@ -24,7 +24,7 @@ const ONE = {
   tudi: [['bell-2', .26, 48, 6, 20.6, 26, 38, .3]], temple: [['bell-2', .28, 54, 7, 20.4, 20, 32, .3]], dog: [['dog', .3, 46, 6.5, 20, 9, 11, 1]], garden: [['cock', .26, 66, 4.6, 7, 6, 5, .8]] };
 const HOME = [['dog', .22, 80, 19.4, 28.6, 17, 26, .9], ['cock', .24, 100, 4.6, 6.9, 7, 7, .8]]; // 住家：夜裡的狗、清晨的公雞（房子少、樹多的地方才有）
 // 剛好發生的事：[聲音, 多大聲, 傳多遠]；雲霄飛車往下衝、飛機起降、貨輪離港、高鐵通過、火箭升空
-const NOW = { ride: ['ride', .5, 86], land: ['jet-2', .42, 230], fly: ['jet-1', .46, 300], ship: ['horn', .5, 260], rail: ['hsr', .4, 130], metro: ['train', .2, 74], train: ['train', .36, 96], rocket: ['rocket', .75, 620] }, SOON = { amuse: ['ride'], airport: ['jet-1', 'jet-2'], port: ['horn'], hsr: ['hsr'], space: ['rocket'] }; // SOON：靠近了就先抓下來
+const NOW = { ride: ['ride', .5, 86], land: ['jet-2', .42, 230], fly: ['jet-1', .46, 300], ship: ['horn', .5, 260], rail: ['hsr', .4, 130], metro: ['train', .2, 74], train: ['train', .36, 96], rocket: ['rocket', .75, 620], boat: ['horn', .26, 120], dock: ['bell-1', .15, 46] }, SOON = { amuse: ['ride'], airport: ['jet-1', 'jet-2'], port: ['horn'], hsr: ['hsr'], space: ['rocket'], ferry: ['horn', 'bell-1'] }; // SOON：靠近了就先抓下來
 // 種類 → [聲音, 多大聲, 傳多遠, 幾點敲]
 const AT = { temple: ['bell-1', .5, 130, [6, 18]], church: ['tower', .46, 140, [8, 12, 18]], univ: ['tower', .36, 130, [8, 12, 17]], elem: ['chime', .4, 92, [8, 12, 16]], junior: ['chime', .4, 92, [8, 12, 16]], high: ['chime', .4, 92, [8, 12, 17]], tech: ['chime', .34, 92, [8, 12, 17]] };
 // 各段循環的音量，和 ui-amb.js 裡的浪、鳥、雨配過
