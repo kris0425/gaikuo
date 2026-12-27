@@ -1,5 +1,6 @@
 // 世界模組共用：雜湊、可重複貼的雜訊圖、材質注入、簡單幾何產生器。
 import * as THREE from 'three';
+import { TURF } from './season.js';
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x) };
 export const hash = (x, z, k = 0) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263) ^ Math.imul(k + 1, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296 };
 export const lin = c => { const k = new THREE.Color(c); return [k.r, k.g, k.b] }, glc = c => `vec3(${lin(c).map(v => v.toFixed(4)).join(',')})`;
@@ -14,8 +15,8 @@ export function waveTex(noise) { // 由雜訊求斜率，當水面法線
   const T = new THREE.DataTexture(d, s, s, THREE.RGBAFormat); T.wrapS = T.wrapT = THREE.RepeatWrapping; T.minFilter = THREE.LinearMipmapLinearFilter; T.magFilter = THREE.LinearFilter; T.generateMipmaps = true; T.anisotropy = 4; T.needsUpdate = true; return T }
 // 地圖共用的 GLSL：夜光、接觸陰影、圖層色
 export const GLSL = `
-uniform float uSnow,uTime,uNight,uLayer,uPlots,uBound,uReach,uTiles; uniform vec4 uWx,uWind; uniform vec3 uSunDir,uSunCol,uSky; uniform sampler2D uNoise,uCtlA,uCtlB,uLM,uLayerTex,uReachTex,uTileTex;
-const float MAP=2048.; vec2 mapUv(vec3 p){ return p.xz/MAP+.5; }
+uniform float uSnow,uTime,uNight,uLayer,uPlots,uBound,uReach,uTiles; uniform vec4 uWx,uWind; uniform float uMon; uniform vec3 uSunDir,uSunCol,uSky; uniform sampler2D uNoise,uCtlA,uCtlB,uLM,uLayerTex,uReachTex,uTileTex;
+${TURF}const float MAP=2048.; vec2 mapUv(vec3 p){ return p.xz/MAP+.5; }
 float snowK(vec2 p,float up){ float n=texture2D(uNoise,p/43.).g*.55+texture2D(uNoise,p/7.3).a*.45, s=uSnow*(1.-uLayer); return smoothstep(1.05-s*1.3,1.30-s*1.3,n+.12)*smoothstep(.30,.72,up); } // 積雪：先一塊一塊，再連成一片
 vec3 snowC(vec2 p){ return vec3(.78,.83,.90)*(.93+.12*texture2D(uNoise,p/5.).a); }
 #ifdef LUX

@@ -1,5 +1,6 @@
 // 光：太陽（月亮）、天空、霧、日夜、跟著鏡頭走的陰影；後製：HDR → 移軸 → 光暈 → 調色。
 import * as THREE from 'three';
+import { moodOf } from './season.js';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x) };
 // 時刻表：時, 日光色, 日光強度, 天光色, 地面反光色, 天光強度, 地平線, 天頂, 夜(0..1), 曝光, 暗部染色, 亮部染色
 const DS = [-.014, -.002, .022], DH = [.020, .008, -.016], N0 = [0, 0, 0];
@@ -24,9 +25,10 @@ export function createLight(W) {
       if(uNight>.4&&y>.02){ vec3 q=floor(d*220.); float r=h1(q); if(r>.9975){ vec3 f=fract(d*220.)-.5; c+=vec3(.9,.95,1.)*smoothstep(.35,.0,length(f))*(uNight-.4)*1.2*smoothstep(.02,.2,y)*(1.-uWx.z); } }
       if(y>.012){ vec2 p=d.xz/(y+.17)*.15+uTm*vec2(.0017,.0006); float n=textureLod(uN,p,1.).g*.58+textureLod(uN,p*2.3+.37,1.).r*.30+textureLod(uN,p*5.1+.11,1.).b*.12, cv=mix(.55,.28,uWx.z), a=smoothstep(cv,cv+mix(.22,.34,uWx.z),n)*smoothstep(.012,.17,y); vec3 k=mix(mix(vec3(1.02),uHor*1.12,.5)*(1.-uNight*.84),uHor*mix(1.16,.80,n),uWx.z); c=mix(c,k,a*mix(.62,.9,uWx.z)); }
       gl_FragColor=vec4(c,1.); }` })); sky.frustumCulled = false; sky.renderOrder = -100; scene.add(sky);
-  let hour = 9.2, fixed = null, frame = 0, rad = 0, size = 0, eve = 0, eveOn = false, back = 0, eveH = 20.6; const EVE = 20.6; const dir = new THREE.Vector3, z = new THREE.Vector3, x = new THREE.Vector3, y = new THREE.Vector3, up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3;
+  let hour = 9.2, fixed = null, frame = 0, rad = 0, size = 0, eve = 0, eveOn = false, back = 0, eveH = 20.6, mo = null; const EVE = 20.6, sunH = h => { const g = fixed === null && mo ? mo.day : 1, e = (12 - 7 * g) / 5; return h < 5 ? h * e : h > 19 ? 24 - (24 - h) * e : 12 + (h - 12) * g }; /* 冬天早一點天黑，夏天晚一點 */ const dir = new THREE.Vector3, z = new THREE.Vector3, x = new THREE.Vector3, y = new THREE.Vector3, up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3;
   const L = { sun, hemi, sky, dir, table: H, dark: new THREE.Vector3, lite: new THREE.Vector3, night: 0, get hour() { return hour }, get fixed() { return fixed }, exposure: 1, sunUp: 1,
     start(h) { if (fixed === null) hour = h },
+    season(w) { mo = moodOf(w); if (W.wx) L.apply() }, // 四季的比例變了
     // 節慶：天色慢慢轉到晚上，放完再轉回原本的時刻
     show(b, h = EVE) { if (b && !eveOn && !eve) back = hour; if (b) eveH = h; eveOn = !!b }, // 龍舟賽在晚上辦的話，h 給下午
     get rad() { return sun.shadow.camera.right || 300 }, axes(a, b) { a.copy(x); b.copy(y) }, again() { rad = 0 },
@@ -34,10 +36,10 @@ export function createLight(W) {
     fine(on) { /* 拍照的那一下，影子圖用大一點的 */ const n = on && W.q.shadow == 2048 && !W.lite && W.quality != 'low' ? 4096 : W.q.shadow; if (n != size) L.quality({ shadow: n }) },
     quality(q) { if (size != q.shadow) { size = q.shadow; sun.shadow.mapSize.set(size, size); sun.shadow.map?.dispose(); sun.shadow.map = null; rad = 0 } },
     apply() {
-      let i = 0; while (i < H.length - 2 && H[i + 1][0] <= hour) i++; const a = H[i], b = H[i + 1], t = clamp((hour - a[0]) / (b[0] - a[0]), 0, 1), f = ss(0, 1, t);
+      const hr = sunH(hour); let i = 0; while (i < H.length - 2 && H[i + 1][0] <= hr) i++; const a = H[i], b = H[i + 1], t = clamp((hr - a[0]) / (b[0] - a[0]), 0, 1), f = ss(0, 1, t);
       sun.color.lerpColors(a[1], b[1], f); sun.intensity = lerp(a[2], b[2], f); hemi.color.lerpColors(a[3], b[3], f); hemi.groundColor.lerpColors(a[4], b[4], f); hemi.intensity = lerp(a[5], b[5], f);
-      const m = sky.material.uniforms; m.uHor.value.lerpColors(a[6], b[6], f); m.uTop.value.lerpColors(a[7], b[7], f); L.night = lerp(a[8], b[8], f); L.exposure = lerp(a[9], b[9], f); L.dark.lerpVectors(a[10], b[10], f); L.lite.lerpVectors(a[11], b[11], f); if (W.sky && W.wx) { L.night = Math.max(L.night, W.wx.dark * .45 * (1 - u.uLayer.value)); L.exposure *= 1 - W.wx.gloom * .05; W.sky.dome(m, L) } scene.fog.color.copy(m.uHor.value); u.uNight.value = L.night; u.uSky.value.copy(m.uTop.value).lerp(m.uHor.value, .45);
-      const day = hour > 5.2 && hour < 18.95; let el, az; if (day) { const k = clamp((hour - 5.2) / 13.75, 0, 1); el = 6 + Math.sin(k * Math.PI) * 50; az = -52 + (k - .5) * 78 } else { el = 52; az = -38 } L.sunUp = day ? 1 : 0;
+      const m = sky.material.uniforms; m.uHor.value.lerpColors(a[6], b[6], f); m.uTop.value.lerpColors(a[7], b[7], f); L.night = lerp(a[8], b[8], f); L.exposure = lerp(a[9], b[9], f); L.dark.lerpVectors(a[10], b[10], f); L.lite.lerpVectors(a[11], b[11], f); if (mo) { /* 四季的光：晚上和看圖層時不變 */ const k = (1 - L.night) * (1 - u.uLayer.value), s = sun.color, h = hemi.color, q = j => 1 + (mo.sun[j] - 1) * k, g = j => 1 + (mo.sky[j] - 1) * k; s.r *= q(0); s.g *= q(1); s.b *= q(2); h.r *= g(0); h.g *= g(1); h.b *= g(2); const c = (t, v, w) => { t.r += (v[0] - t.r) * w; t.g += (v[1] - t.g) * w; t.b += (v[2] - t.b) * w }, w = mo.k * k * ss(6.6, 9, hr) * (1 - ss(15.6, 17.4, hr)); c(m.uTop.value, mo.top, w); c(m.uHor.value, mo.hor, w); for (const [v, d] of [[L.dark, mo.dark], [L.lite, mo.lite]]) { v.x += d[0] * k; v.y += d[1] * k; v.z += d[2] * k } } if (W.sky && W.wx) { L.night = Math.max(L.night, W.wx.dark * .45 * (1 - u.uLayer.value)); L.exposure *= 1 - W.wx.gloom * .05; W.sky.dome(m, L) } scene.fog.color.copy(m.uHor.value); u.uNight.value = L.night; u.uSky.value.copy(m.uTop.value).lerp(m.uHor.value, .45);
+      const day = hr > 5.2 && hr < 18.95; let el, az; if (day) { const k = clamp((hr - 5.2) / 13.75, 0, 1); el = 6 + Math.sin(k * Math.PI) * 50 * (mo ? mo.el : 1); az = -52 + (k - .5) * 78 } else { el = 52; az = -38 } L.sunUp = day ? 1 : 0;
       if (u.uLayer.value > .5) el = Math.max(el, 38);
       const E = el * Math.PI / 180, A = az * Math.PI / 180; dir.set(Math.sin(A) * Math.cos(E), Math.sin(E), Math.cos(A) * Math.cos(E)); u.uSunDir.value.copy(dir); u.uSunCol.value.copy(sun.color).multiplyScalar(sun.intensity); m.uSun.value.copy(dir); m.uSunC.value.copy(sun.color).multiplyScalar((day ? sun.intensity * .3 : .12) * (1 - (W.wx?.gloom || 0)) ** 2); if (W.lux?.on) W.lux.light(L); W.sky?.dim(L); W.fest?.light(L); u.uSunCol.value.copy(sun.color).multiplyScalar(sun.intensity) },
     update(dt, speed) {

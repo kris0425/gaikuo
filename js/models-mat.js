@@ -1,5 +1,6 @@
 // 共用材質：Lambert＋自訂著色（圖集、窗燈、施工切面、破敗、資料圖層、玻璃反射、風機旋轉、旗與樹的擺動）
 import { META } from './models-kit.js';
+import { TURF } from './season.js';
 export const U = {}; // 共用 uniform，所有材質同一份
 export const materials = { uniforms: U };
 const VPARS = /* glsl */`
@@ -53,7 +54,7 @@ const FPARS = /* glsl */`
 precision highp sampler2DArray;
 uniform sampler2DArray uAtlas; uniform float uNight,uLayer,uLit,uGlow,uShop,uTime,uSnow; uniform vec4 uWx; uniform vec3 uSkyTop,uSkyHor,uSunDir,uSunCol;
 varying vec2 vTuv; varying vec4 vCl; flat varying vec4 vMt; varying vec4 vSt; varying vec4 vTi; varying vec3 vWp; varying vec3 vWn; varying vec3 vLy; varying float vOy;
-float mFxW(vec4 m){ return m.z>0.&&(m.y==0.||m.y==1.)?1.:0.; }
+${TURF}float mFxW(vec4 m){ return m.z>0.&&(m.y==0.||m.y==1.)?1.:0.; }
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+1.),f.x),f.y); }
 #ifdef M_STATE
@@ -90,9 +91,10 @@ const FMAP = /* glsl */`
  float rn=vSt.w; al*=1.+(fract(rn*7.31)-.5)*.10; al*=mix(vec3(1.),vec3(1.035,1.,.955),fract(rn*3.7)*step(mFx,.5)*(1.-pane));
  if(mN.y<.6&&mFx==0.&&(vMt.x>=M_H0&&vMt.x<=M_H1||vMt.x==M_CONC||vMt.x==M_TILEW)){ float pt=floor(fract(rn*5.13)*10.); vec3 pc=pt<1.?vec3(1.12,1.12,1.12):pt<2.?vec3(1.08,1.,.86):pt<3.?vec3(1.12,.93,.86):pt<4.?vec3(.90,1.05,.95):pt<5.?vec3(.88,.98,1.10):pt<6.?vec3(.82,.81,.80):pt<7.?vec3(1.12,1.04,.80):pt<8.?vec3(1.06,.95,1.02):vec3(1.); al*=mix(pc,vec3(1.),pane); }
  if(vMt.x>=M_G0&&vMt.x<=M_G1){ float gt=floor(fract(rn*3.31)*6.); vec3 gc=gt<1.?vec3(1.):gt<2.?vec3(.80,.97,1.18):gt<3.?vec3(1.18,1.02,.82):gt<4.?vec3(.86,1.12,.98):gt<5.?vec3(1.08,.94,1.04):vec3(.78,.84,.92); al*=mix(mix(vec3(1.),gc,.35),gc,pane); }
+ if(vMt.x==M_PADDY) al=turf(al,1.,.9)*mix(vec3(1.),vec3(1.16,1.03,.66),uSea.z); else if(vMt.x==M_LEAF||vMt.x==M_GRASS) al=turf(al,vMt.x==M_LEAF?.85:1.,vMt.x==M_LEAF?fract(rn*13.7+floor(vWp.x*.2)*.37+floor(vWp.z*.2)*.61):vn(vWp.xz*.13)*.65+vn(vWp.xz*.9)*.35);
  float gfl=0., gtop=0., glamp=0.;
  #ifdef M_STATE
- gfl=mod(floor(vTi.w+.5),4.); gtop=floor((vTi.w+.5)/4.)*.25; if(mod(gfl,2.)>.5&&mN.y>.95&&vWp.y>3.&&(vMt.x==M_ROOFC||vMt.x==M_PU)&&(mFx==0.||mFx==7.)){ al=mGreen(vWp.xz,rn,glamp); pane=0.; }
+ gfl=mod(floor(vTi.w+.5),4.); gtop=floor((vTi.w+.5)/4.)*.25; if(mod(gfl,2.)>.5&&mN.y>.95&&vWp.y>3.&&(vMt.x==M_ROOFC||vMt.x==M_PU)&&(mFx==0.||mFx==7.)){ al=turf(mGreen(vWp.xz,rn,glamp),.8,vn(vWp.xz*.2)); pane=0.; }
  #endif
  float wallAO=(1.-abs(mN.y))*step(.5,vMt.z); al*=1.-.30*wallAO*(1.-smoothstep(0.,7.,vWp.y));
  if(built<.999){ float cc=.62+.10*h21(floor(vWp.xz*1.3)+floor(vWp.y*1.3)); vec3 cn=vec3(cc,cc*.985,cc*.95); if(vMt.z>0.){ vec2 w=fract(tuv*2.); float ho=step(.16,w.x)*step(w.x,.84)*step(.22,w.y)*step(w.y,.86); cn*=1.-.62*ho; } float cap=step(.001,vLy.y-vWp.y)*step(.6,mN.y); cn=mix(cn,vec3(.66,.64,.60),cap); al=mix(cn,al,step(vWp.y,.4)); pane=0.; }
@@ -155,11 +157,11 @@ function patch(m, state, depth) {
  vTi.w=iFlag;
 #endif
  { vec4 w=mObj*vec4(transformed,1.); vWp=w.xyz; vOy=mObj[3].y; float sy=length(mObj[1].xyz); vWp.y-=mObj[3].y; vLy=vec3(0.,mOy*sy,abs(objectNormal.y)<.5?1./sy:0.); vWn=mat3(mObj)*objectNormal; }`);
-    s.fragmentShader = def + `#define M_LEAF ${META.leaf.i}.\n#define M_H0 ${META.hA.i}.\n#define M_H1 ${META.tC.i}.\n#define M_G0 ${META.gB.i}.\n#define M_G1 ${META.gW.i}.\n#define M_CONC ${META.conc.i}.\n#define M_ROOFC ${META.roofc.i}.\n#define M_PU ${META.pu.i}.\n#define M_WATER ${META.water.i}.\n#define M_TILEW ${META.tileW.i}.\n` + s.fragmentShader.replace('#include <common>', '#include <common>\n' + FPARS + (m.userData.ghost ? 'uniform vec3 uGhost;' : '')).replace('#include <map_fragment>', FMAP).replace('#include <color_fragment>', '#ifdef USE_COLOR\n if(mFx!=7.&&mFx!=9.&&mFx!=15.) diffuseColor.rgb*=vColor;\n#endif').replace('#include <emissivemap_fragment>', FEMI).replace('#include <opaque_fragment>', (m.userData.ghost ? 'outgoingLight=mix(outgoingLight,uGhost*(.35+.65*dot(outgoingLight,vec3(.33))*1.6),.55);' : '') + '\n#include <opaque_fragment>');
+    s.fragmentShader = def + `#define M_LEAF ${META.leaf.i}.\n#define M_GRASS ${META.grass.i}.\n#define M_PADDY ${META.paddy.i}.\n#define M_H0 ${META.hA.i}.\n#define M_H1 ${META.tC.i}.\n#define M_G0 ${META.gB.i}.\n#define M_G1 ${META.gW.i}.\n#define M_CONC ${META.conc.i}.\n#define M_ROOFC ${META.roofc.i}.\n#define M_PU ${META.pu.i}.\n#define M_WATER ${META.water.i}.\n#define M_TILEW ${META.tileW.i}.\n` + s.fragmentShader.replace('#include <common>', '#include <common>\n' + FPARS + (m.userData.ghost ? 'uniform vec3 uGhost;' : '')).replace('#include <map_fragment>', FMAP).replace('#include <color_fragment>', '#ifdef USE_COLOR\n if(mFx!=7.&&mFx!=9.&&mFx!=15.) diffuseColor.rgb*=vColor;\n#endif').replace('#include <emissivemap_fragment>', FEMI).replace('#include <opaque_fragment>', (m.userData.ghost ? 'outgoingLight=mix(outgoingLight,uGhost*(.35+.65*dot(outgoingLight,vec3(.33))*1.6),.55);' : '') + '\n#include <opaque_fragment>');
   }; m.customProgramCacheKey = () => 'city' + (state ? 1 : 0) + (depth ? 'd' : '') + (m.userData.ghost ? 'g' : ''); return m
 }
 export function makeMaterials(T, atlas) {
-  Object.assign(U, { uAtlas: { value: atlas }, uNight: { value: 0 }, uTime: { value: 0 }, uLayer: { value: 0 }, uLit: { value: .62 }, uGlow: { value: 1 }, uShop: { value: 1 }, uSkyTop: { value: new T.Color('#5b9bd6') }, uSkyHor: { value: new T.Color('#dcebf2') }, uLM: { value: null }, uShow: { value: new T.Vector4(0, 0, 0, 0) }, uSunDir: { value: new T.Vector3(-.42, .68, .6) }, uSunCol: { value: new T.Color(3.6, 3.4, 3) }, uWx: { value: new T.Vector4 }, uSnow: { value: 0 }, uWind: { value: new T.Vector4(.1, .03, .1, 0) } });
+  Object.assign(U, { uAtlas: { value: atlas }, uNight: { value: 0 }, uTime: { value: 0 }, uLayer: { value: 0 }, uLit: { value: .62 }, uGlow: { value: 1 }, uShop: { value: 1 }, uSkyTop: { value: new T.Color('#5b9bd6') }, uSkyHor: { value: new T.Color('#dcebf2') }, uLM: { value: null }, uShow: { value: new T.Vector4(0, 0, 0, 0) }, uSunDir: { value: new T.Vector3(-.42, .68, .6) }, uSunCol: { value: new T.Color(3.6, 3.4, 3) }, uWx: { value: new T.Vector4 }, uSnow: { value: 0 }, uSea: { value: new T.Vector4(0, 1, 0, 0) }, uWind: { value: new T.Vector4(.1, .03, .1, 0) } });
   materials.building = patch(new T.MeshLambertMaterial(), 1); materials.vehicle = patch(new T.MeshLambertMaterial(), 0); materials.prop = materials.vehicle;
   materials.depth = patch(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }), 1, 1); materials.propDepth = patch(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }), 0, 1);
   const g = new T.MeshLambertMaterial({ transparent: true, opacity: .78, depthWrite: true }); g.userData = { ghost: 1, own: { uGhost: { value: new T.Color('#7fe0a8') } } }; g.uniforms = g.userData.own; materials.ghost = patch(g, 0); return materials
