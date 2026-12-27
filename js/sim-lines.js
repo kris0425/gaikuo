@@ -51,7 +51,7 @@ export function mixLines(Sim) {
     _remask() { const w = this.wire; w.fill(0); let n = 0; for (const [a, b] of this.spans) for (const i of trace(a, b)) if (!w[i]) { w[i] = 1; n++ } for (let i = 0; i < NN; i++) if (this.pyl[i]) { if (!w[i]) n++; w[i] = 2 } this.nWire = n; let p = 0; for (let i = 0; i < NN; i++) p += this.pipe[i]; this.nPipe = p; this._ln = this._cd = true; this.lineV++ },
 
     /* ── 拉線 ── */
-    _stand(i) { return this.pyl[i] ? 2 : this.road[i] || this.elev[i] || this.cellB[i] || this.terrain[i] === T.WATER || !this.isOwned(i % N, i / N | 0) ? 0 : 1 }, // 這格能不能立電塔（2＝已經有了）
+    _stand(i) { return this.pyl[i] ? 2 : this.road[i] || this.elev[i] || this.rl[i] || this.cellB[i] || this.terrain[i] === T.WATER || !this.isOwned(i % N, i / N | 0) ? 0 : 1 }, // 這格能不能立電塔（2＝已經有了）
     _wall(i) { return this.cellB[i] > 0 || !this.isOwned(i % N, i / N | 0) }, // 電線不能從這格上面過
     _wcost(i) { return this._wall(i) ? 0 : this.wire[i] ? .8 : this.road[i] ? 1.25 : this.terrain[i] === T.WATER ? 1.5 : this.terrain[i] ? 1.3 : this.zone[i] ? 2.6 : 1 },
     _feet(i) { // 從這裡拉線，第一座電塔可以立在哪些格子：點到房子就立在旁邊，點到路或水就找最近的空地
@@ -159,7 +159,7 @@ export function mixLines(Sim) {
     _shoreWarn(c, x, z, w, d) { // 抽水站放在髒水裡、排污站放在抽水站上游，先提醒
       const at = { x, z, w, d }; if (c.water) return !c.clean && this._taint(at) > .2 ? '這裡的水被污染了，往上游放' : ''; if (c.swim) return this._taint(at) > .2 ? '這裡的水很髒，沒有人想下去' : ''; if (!c.sewage) return ''; let near = null; for (const b of this.buildings.values()) if (b._c && b._c.shore && (b._c.water && !b._c.clean || b._c.swim)) (near ||= []).push(b); if (!near) return ''; const t = this._xs = this._xs || new Float32Array(NN); this._spread(t, [at], () => c.spill ?? 1); const h = near.find(b => this._taint(b, t) > .2 && this._taint(b) <= .2); return !h ? '' : h._c.swim ? '會弄髒海水浴場，離遠一點放' : '會弄髒下游的抽水站，往下游放' },
     shoreSpots(key) { // 還能蓋的岸邊（回傳會用到的格子）
-      const c = CAT[key], o = new Uint8Array(NN), seen = new Set, out = []; if (!c || !c.shore) return out; for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) { const i = ix(x, z); if (this.terrain[i] || this.road[i] || this.elev[i] || this.cellB[i] || !this.isOwned(x, z) || !D4.some(([a, b]) => inMap(x + a, z + b) && this.terrain[ix(x + a, z + b)] === T.WATER)) continue;
+      const c = CAT[key], o = new Uint8Array(NN), seen = new Set, out = []; if (!c || !c.shore) return out; for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) { const i = ix(x, z); if (this.terrain[i] || this.road[i] || this.elev[i] || this.rl[i] || this.cellB[i] || !this.isOwned(x, z) || !D4.some(([a, b]) => inMap(x + a, z + b) && this.terrain[ix(x + a, z + b)] === T.WATER)) continue;
         for (let r = 0; r < (c.w === c.d ? 1 : 4); r++) { const w = r & 1 ? c.d : c.w, d = r & 1 ? c.w : c.d; for (let b = z - d + 1; b <= z; b++) for (let a = x - w + 1; a <= x; a++) { const k = (b * 200 + a) * 4 + r; if (seen.has(k)) continue; seen.add(k); if (this._site(c, a, b, w, d, r).reason) continue; for (let q = b; q < b + d; q++) for (let p = a; p < a + w; p++) o[ix(p, q)] = 1 } } }
       for (let i = 0; i < NN; i++) if (o[i]) out.push(i); return out },
 

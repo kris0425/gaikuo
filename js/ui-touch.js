@@ -14,26 +14,26 @@ export function createTouch(C) {
   const no = b('touch-no', '結束工具', 'x', () => { audio.play('tock'); if (S.pend && S.tool?.kind != 'move') { S.pend = null; clear(); C.lots(); draw() } else { C.setTool(null); C.openTray(null) } });
   const name = el('b'), sub = el('p'), more = el('span', { html: ico('down', 18), style: 'display:contents' }), mid = el('button.mid#touch-swap', { onclick: () => { if (S.tool?.cat) { audio.play('tick'); C.openTray(S.tray ? null : S.tool.cat) } } }, el('span.row', 0, name, more), sub);
   const look = b('touch-look', '換款式', 'palette', () => C.restyle()); look.append(el('b', 0, '換款式')); const rot = b('touch-rot', '旋轉', 'rotate', () => C.rotate()), ok = b('touch-ok', '確定', 'check', () => commit()), bar = el('div.tbar.plate', { hidden: true, role: 'toolbar', 'aria-label': '建造操作' }, no, mid, look, rot, ok);
-  const HINT = { road: ['點一下當起點', '再點終點，或拖把手'], line: ['點一下當起點', '再點要接的地方'], unline: ['點要拆的線', '拖把手可以圈一片'], move: ['點新的位置', ''], zone: ['點一個角落', '再點對角，或拖把手'], bulldoze: ['點要拆的東西', '拖把手可以圈一片'], place: ['點一下要蓋的位置', ''], land: ['', ''], plant: ['點一個角落', '再點對角，或拖把手'], fire: ['點城市任何地方就放', ''] };
+  const HINT = { road: ['點一下當起點', '再點終點，或拖把手'], stop: ['點軌道加一站，點車站就拆', ''], line: ['點一下當起點', '再點要接的地方'], unline: ['點要拆的線', '拖把手可以圈一片'], move: ['點新的位置', ''], zone: ['點一個角落', '再點對角，或拖把手'], bulldoze: ['點要拆的東西', '拖把手可以圈一片'], place: ['點一下要蓋的位置', ''], land: ['', ''], plant: ['點一個角落', '再點對角，或拖把手'], fire: ['點城市任何地方就放', ''] };
   function draw() {
     const t = S.tool, p = S.pend; bar.hidden = !t || !S.touch; cls(root, 'tooling', !!t); if (bar.hidden) return grips.forEach(g => g.el.hidden = true);
-    let good = !!p, s = HINT[t.kind][0], bad = false; txt(name, t.name); more.hidden = !t.cat; more.style.display = t.cat ? 'contents' : 'none'; mid.disabled = !t.cat;
+    const rail = t.kind == 'road' && t.type > 4, stop = rail && t.type > 6; let good = !!p, s = HINT[stop ? 'stop' : t.kind][0], bad = false; txt(name, t.name); more.hidden = !t.cat; more.style.display = t.cat ? 'contents' : 'none'; mid.disabled = !t.cat;
     if (t.kind == 'land') s = p ? `買下這塊地，${cash(p.cost)}` : C.landHint();
-    else if (p) { const r = p.r; good = !!r?.ok && !(p.kind == 'draft' && !p.moved); if (r?.same) s = '點新的位置'; else if (!r?.ok) { s = r?.reason || '這裡不行'; bad = true } else if (t.kind == 'road') s = p.moved ? `${r.n ?? r.cells.length} 格，${C.price(r)}` + (r.over ? '，' + C.raze(r.over) : '') + (r.warn ? '，' + r.warn : '') : HINT.road[1]; else if (t.kind == 'zone') { const n = r.cells.filter(q => q.ok).length; s = p.moved ? `${n} 格` : HINT.zone[1] } else if (t.kind == 'place' || t.kind == 'move') s = C.price(r) + (r.over ? '，' + C.raze(r.over) : '') + (r.warn ? '，' + r.warn : ''); else if (t.kind == 'line' || t.kind == 'plant') s = p.moved ? p.text : HINT[t.kind][1]; else s = p.text }
+    else if (p) { const r = p.r; good = !!r?.ok && !(p.kind == 'draft' && !p.moved); if (r?.same) s = '點新的位置'; else if (!r?.ok) { s = r?.reason || '這裡不行'; bad = true } else if (stop) s = `${r.note}，${C.price(r)}` + (r.warn ? '，' + r.warn : ''); else if (t.kind == 'road') s = p.moved ? `${r.n ?? r.cells.length} 格，${C.price(r)}` + (r.note ? '，' + r.note : '') + (r.over ? '，' + C.raze(r.over) : '') + (r.warn ? '，' + r.warn : '') : HINT.road[1]; else if (t.kind == 'zone') { const n = r.cells.filter(q => q.ok).length; s = p.moved ? `${n} 格` : HINT.zone[1] } else if (t.kind == 'place' || t.kind == 'move') s = C.price(r) + (r.over ? '，' + C.raze(r.over) : '') + (r.warn ? '，' + r.warn : ''); else if (t.kind == 'line' || t.kind == 'plant') s = p.moved ? p.text : HINT[t.kind][1]; else s = p.text }
     txt(sub, s); cls(sub, 'bad', bad); cls(sub, 'raze', !bad && good && !!p?.r?.over); ok.disabled = !good; cls(ok, 'go', good); rot.hidden = t.kind != 'place' && t.kind != 'move'; look.hidden = C.looks(t) < 2; no.setAttribute('aria-label', p ? '清除' : '結束工具') }
 
   /* ---- 草稿 ---- */
-  const isRoad = (x, z) => inMap(x, z) && sim().road[ix(x, z)] > 0, own = c => ({ x: clamp(c.x, 0, N - 1), z: clamp(c.z, 0, N - 1) });
+  const isRoad = (x, z) => inMap(x, z) && (S.tool?.type > 4 ? sim().rails?.[S.tool.type - 5]?.[ix(x, z)] > 0 : sim().road[ix(x, z)] > 0), own = c => ({ x: clamp(c.x, 0, N - 1), z: clamp(c.z, 0, N - 1) });
   // 道路：離現有的路只差一格就接上去；差一格沒對齊就拉直
   function snap(c, o) {
     const t = S.tool; if (t.kind == 'line' || t.kind == 'unline') { // 靠到最近的電塔、水管上；拉歪一格就拉直
       const s = sim(), a = t.line == 'wire' ? t.kind == 'line' ? s.pyl : s.wire : s.pipe; if (a[ix(c.x, c.z)] || t.kind == 'line' && s.cellB[ix(c.x, c.z)]) return c; let q = null, bd = t.kind == 'line' ? 2.1 : 5; for (let d = -2; d < 3; d++) for (let e = -2; e < 3; e++) if (inMap(c.x + e, c.z + d) && a[ix(c.x + e, c.z + d)] && !(o && o.x == c.x + e && o.z == c.z + d) && e * e + d * d < bd) { bd = e * e + d * d; q = { x: c.x + e, z: c.z + d } } if (q) return q;
       if (o && t.kind == 'line') { const dx = Math.abs(c.x - o.x), dz = Math.abs(c.z - o.z); if (dx == 1 && dz > 2) return { x: o.x, z: c.z }; if (dz == 1 && dx > 2) return { x: c.x, z: o.z } } return c }
-    if (t.kind != 'road') return c; if (isRoad(c.x, c.z)) return c; for (const [a, d] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) if (isRoad(c.x + a, c.z + d) && !(o && o.x == c.x + a && o.z == c.z + d)) return { x: c.x + a, z: c.z + d };
+    if (t.kind != 'road' || t.type > 6) return c; if (isRoad(c.x, c.z)) return c; for (const [a, d] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) if (isRoad(c.x + a, c.z + d) && !(o && o.x == c.x + a && o.z == c.z + d)) return { x: c.x + a, z: c.z + d };
     if (o) { const dx = Math.abs(c.x - o.x), dz = Math.abs(c.z - o.z); if (dx == 1 && dz > 2) return { x: o.x, z: c.z }; if (dz == 1 && dx > 2) return { x: c.x, z: o.z } } return c }
   function show() {
     const t = S.tool, p = S.pend; if (!t || p?.kind != 'draft') return; const g = [p.a.x, p.a.z, p.b.x, p.b.z]; let r;
-    if (t.kind == 'road') { r = sim().previewRoad(t.type, ...g, true); world.showPreview(r, { kind: 'road', key: t.type }) }
+    if (t.kind == 'road') { r = sim().previewRoad(t.type, ...g, true); if (t.type > 4 && t.type < 7 && !p.moved) r = { ...r, ok: r.cells.every(c => c.ok !== false), warn: '' }; /* 只點了起點：先不管長度 */ world.showPreview(r, { kind: 'road', key: t.type }) }
     else if (t.kind == 'zone') { r = sim().previewZone(t.zone, ...g); const n = r.cells.some(q => q.ok); world.showPreview(r, { kind: 'zone', key: t.zone }); r = { ...r, ok: r.ok && n, reason: r.reason || (t.zone ? '要在道路兩側 3 格內' : '這裡沒有分區') } }
     else if (t.kind == 'plant') { r = sim().previewPlant(t.sp, ...g); world.showPreview(r, { kind: 'plant', key: t.sp }); p.text = C.treeText(r) }
     else if (t.kind == 'line') { r = sim().previewLine(t.line, ...g); world.showPreview(r, { kind: 'line', key: t.line }); p.text = C.lineText(r) }
@@ -42,7 +42,7 @@ export function createTouch(C) {
     p.r = r; draw() }
   function tap(c) {
     const t = S.tool, p = S.pend; if (!c || !inMap(c.x, c.z)) return; if (t.kind == 'fire') return C.shoot(c); c = own(c); audio.play('tick');
-    if (t.kind == 'land') return C.askLand(Math.floor(c.x / TILE), Math.floor(c.z / TILE)); if (t.kind == 'place' || t.kind == 'move') return C.aim(c); const one = t.kind == 'bulldoze' || t.kind == 'unline';
+    if (t.kind == 'land') return C.askLand(Math.floor(c.x / TILE), Math.floor(c.z / TILE)); if (t.kind == 'place' || t.kind == 'move') return C.aim(c); const one = t.kind == 'bulldoze' || t.kind == 'unline' || t.type == 7;
     if (one || p?.kind != 'draft') { c = snap(c); S.pend = { kind: 'draft', a: c, b: c, moved: one } } else { const q = snap(c, p.a); p.b = c.x == p.a.x && c.z == p.a.z ? c : q; p.moved = true } show() }
   // 選好建築就先放一個在畫面中間，找得到合適的位置就直接對上去
   function auto() {
@@ -52,7 +52,7 @@ export function createTouch(C) {
     const t = S.tool, p = S.pend; if (!t || !p) return; if (navigator.vibrate) try { navigator.vibrate(12) } catch { }
     if (p.kind == 'place') return C.commitPlace(); if (p.kind == 'land') return C.commitLand(p); if (p.kind != 'draft') return;
     const g = [p.a.x, p.a.z, p.b.x, p.b.z], s = sim(), r = t.kind == 'road' ? s.buildRoad(t.type, ...g, true) : t.kind == 'zone' ? s.paintZone(t.zone, ...g) : t.kind == 'plant' ? s.plant(t.sp, ...g) : t.kind == 'line' ? s.buildLine(t.line, ...g) : t.kind == 'unline' ? s.cutLine(t.line, ...g) : s.bulldoze(...g); S.pend = null; clear();
-    if (r.ok) C.done(r, t.kind == 'plant' ? t.sp ? 'zone' : 'doze' : t.kind == 'bulldoze' || t.kind == 'unline' ? 'doze' : t.kind == 'line' ? t.line == 'wire' ? 'build' : 'road' : t.kind); else { audio.play('no'); C.toast({ level: 'warn', text: r.reason || '現在不能動工' }) } draw() }
+    if (r.ok) C.done(r, t.kind == 'plant' ? t.sp ? 'zone' : 'doze' : t.kind == 'bulldoze' || t.kind == 'unline' ? 'doze' : t.kind == 'line' ? t.line == 'wire' ? 'build' : 'road' : r.stop ? r.stop < 0 ? 'doze' : 'build' : t.kind); else { audio.play('no'); C.toast({ level: 'warn', text: r.reason || '現在不能動工' }) } draw() }
 
   /* ---- 把手 ---- */
   let held = null, walls = [], rt = 0; const DIR = [[0, 1], [0, -1], [-1, 0], [1, 0]];

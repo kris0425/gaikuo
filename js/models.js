@@ -20,12 +20,13 @@ import { MEGAP } from './models-mega.js';
 import { GRANDS, GRANDP } from './models-grand.js';
 import { BOATP } from './models-boats.js';
 import { DECOP } from './models-deco.js';
+import { RAILP, RAILT, RLOD } from './models-rail.js';
 import { VEH, PROP, ROADM } from './models-props.js';
 import { initTrees, getTree, mergeTrees, treeKey, primeTree } from './models-tree.js';
 export { materials };
 const GROW = { rl, rh, cl, ch, in: inn, of }, CAP = { low: 5, mid: 8, high: 12 }, FULL = { low: 9, mid: 14, high: 22 }, NV = { rl: () => 5, cl: l => 5, rh: (l, L) => l == '1x2' ? 5 : 8, ch: (l, L) => [0, 5, 6, 12][L], of: (l, L) => [0, 5, 7, 10][L], in: () => 3 }; let cap = CAP.mid, full = FULL.mid;
 // 每種分區、每種基地、每一級各有幾款
-Object.assign(PROP, RIDEP, MEGAP, GRANDP, BOATP, DECOP); const SV = { bus: BUSN, ...CIVICN, ...BIGN, ...FUNN, ...MARKN }, CV = { ...svc, ...CIVIC, ...BIG, ...FUN, ...MARK, ...MARK2, ...GRANDS }; // 公共設施：有好幾款外型的
+Object.assign(PROP, RIDEP, MEGAP, GRANDP, BOATP, DECOP, RAILP); Object.assign(ROADM, RAILT); const SV = { bus: BUSN, ...CIVICN, ...BIGN, ...FUNN, ...MARKN }, CV = { ...svc, ...CIVIC, ...BIG, ...FUN, ...MARK, ...MARK2, ...GRANDS }; // 公共設施：有好幾款外型的
 export const variants = (key, fw, fd, level) => { const a = lotOf(key, fw, fd, level); return a ? listOf(key, a).length : SV[key] || 1 }; const lotOf = (key, fw, fd, level) => { const z = GROW[key]; if (!z) return; let lot = fw + 'x' + fd; if (!z[lot]) lot = z[fd + 'x' + fw] ? fd + 'x' + fw : Object.keys(z)[0]; const L = Math.max(1, Math.min(ZKEY[key].cells.length, level | 0)), n = Math.min(cap, lot == '1x1' && key != 'in' ? 9 : NV[key](lot, L)); return [lot, L, n] };
 // 一塊基地能長出哪些房子：原本的款式和新的種類交錯排。款式上限小的手機，每一種也都看得到
 const MORE = [TOWN, TOWN2, TOWN3], LIST = {}, listOf = (key, [lot, L, n]) => LIST[key + lot + L] ||= (() => { const ex = [], K = MORE.flatMap(t => t[key]?.[lot] || []).filter(e => L >= e[2] && L <= e[3]), o = []; for (let q = 0; q < 6; q++) for (const e of K) if (q < e[4]) ex.push([e, q]); for (let i = 0; i < Math.max(n, ex.length); i++) { if (i < n) o.push(i); if (i < ex.length) o.push(ex[i]) } return o.slice(0, full) })();
@@ -48,7 +49,7 @@ export function getModel(key, { fw = 1, fd = 1, level = 1, seed = 0, v: va, base
   if (memo[key]) return memo[key]; const [k, l] = build(key, f), h = Math.ceil(k.H); const m = memo[key] = { id: key, geo: k.geo(T, h), lod: l.geo(T, h), h: k.H, tris: k.tris, lodTris: l.tris }; if (k.smoke) m.smoke = k.smoke; if (k.glow) m.glow = k.glow; if (k.ppl) m.ppl = k.ppl; if (k.trees) m.trees = k.trees; info.ids++; newest = key; return m
 }
 export function getVehicle(kind) { const id = 'v:' + kind, d = VEH[kind] || VEH.car; if (memo[id]) return memo[id]; const [k, l] = build(id, k => { k.roll = 1; d[1](k) }, d[2] || 400); return memo[id] = { geo: k.geo(T), lod: l.geo(T), len: d[0], h: k.H, tris: k.tris, lodTris: l.tris, wr: k.wr || .5 } }
-export function getProp(name) { const id = 'p:' + name; if (memo[id]) return memo[id]; if (!PROP[name]) return null; const [k, l] = build(id, PROP[name], /^pylon/.test(name) ? 420 : 110); return memo[id] = { geo: k.geo(T), lod: l.geo(T), h: k.H, tris: k.tris } }
+export function getProp(name) { const id = 'p:' + name; if (memo[id]) return memo[id]; if (!PROP[name]) return null; const [k, l] = build(id, PROP[name], /^pylon/.test(name) ? 420 : RLOD[name] || 110); return memo[id] = { geo: k.geo(T), lod: l.geo(T), h: k.H, tris: k.tris } }
 export const around = { before: null, after: null }; // 畫縮圖前後要做的事（電腦版光照用）
 export function setNight(n) { U.uNight.value = n; setSky(T, n) }
 export function setTime(s) { U.uTime.value = s % 3600 }

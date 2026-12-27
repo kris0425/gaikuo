@@ -2,7 +2,7 @@
 # 一串回歸測試，最多三個重的同時跑
 cd "$(dirname "$0")/.."; S=$PWD/.work
 R() { n=$1; shift; ( st=$(date +%s); timeout 420 "$@" > $S/tl/$n.txt 2>&1; echo "exit $? $(( $(date +%s) - st ))s" >> $S/tl/$n.txt ) & }
-R b1 node test/ui-audio.js; R b2 node test/live.js; R b3 node test/photo.js 390 844 touch $S/cities/deltaD.json 1; wait
+R b1 node test/ui-audio.js; R b2 node test/live.js; R b3 node test/photo.js 390 844 touch $S/cities/deltaR.json 1; wait
 R b4 node test/photo.js 1280 800 desk $S/cities/deltaD.json 2; R b5 node test/ui-pc-test.js cam; R b6 node test/ui-pc-test.js app; wait
 R b7 node test/ui-lines.js desk; R b8 node test/nan-wide.js 8 low+phone; R b9 node test/play.js river; wait
 R c1 node test/civic.mjs all; R c2 node test/over.mjs; R c3 node test/lines.mjs all; R c4 node test/models-check.mjs; wait
@@ -11,5 +11,7 @@ R e1 node test/fire-ui.js 390 844 touch light $S/cities/bay.json; R e2 node test
 R f1 node test/elev-ui.js 390 844 touch light $S/cities/bay.json; R f2 node test/elev-ui.js 1280 800 desk dark $S/cities/bay.json; R f3 node test/elev.mjs; R f4 node test/elev-flow.js; wait
 R f5 node test/elev-exit.js 390 844 touch light; R f6 node test/elev-exit.js 844 390 touch dark; R f7 node test/elev-exit.js 1280 800 desk light; wait
 R g1 node test/season-ui.js 390 844 touch light $S/cities/delta.json; R g2 node test/season-ui.js 1280 800 desk dark $S/cities/bay.json; wait
+R i1 node test/rail-ui.js 390 844 touch light $S/cities/delta.json; R i2 node test/rail-ui.js 1280 800 desk dark $S/cities/delta.json; R i3 node test/rail.mjs; wait
+R i4 node test/rail-ui.js 844 390 touch dark $S/cities/delta.json; R i5 node test/rail-run.js 20 high; R i6 node test/spots.mjs $S/cities/bay.json; wait
 R d1 node test/lux-test.js ui; R d2 node test/office.js; R d3 node test/cars-live.js fire 9 $S/tl/fire.wav 0 130; wait
-for f in b1 b2 b3 b4 b5 b6 b7 b8 b9 c1 c2 c3 c4 c5 c6 c7 c8 c9 h1 h2 d1 d2 d3 e1 e2 e3 f1 f2 f3 f4 f5 f6 f7 g1 g2; do echo "$f $(tail -1 $S/tl/$f.txt) ｜ $(tail -2 $S/tl/$f.txt | head -1 | cut -c1-140)"; done
+for f in b1 b2 b3 b4 b5 b6 b7 b8 b9 c1 c2 c3 c4 c5 c6 c7 c8 c9 h1 h2 d1 d2 d3 e1 e2 e3 f1 f2 f3 f4 f5 f6 f7 g1 g2 i1 i2 i3 i4 i5 i6; do echo "$f $(tail -1 $S/tl/$f.txt) ｜ $(tail -2 $S/tl/$f.txt | head -1 | cut -c1-140)"; done

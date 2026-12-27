@@ -1,0 +1,20 @@
+// 列車跑很久：node test/rail-run.js [分鐘] [畫質]　直線、環線、十字岔路、很密的路網、捷運跨鐵路，各跑一段時間：不重疊、不卡住、每一站都等得到車
+const { open } = require('./ui-lib.js'); const [MIN = 12, QL = 'mid'] = process.argv.slice(2); let bad = 0; const ok = (v, n, x = '') => { if (!v) bad++; console.log(v ? '✓' : '✗', n, x) };
+(async () => {
+  setTimeout(() => { console.log('STOP 太久'); process.exit(1) }, 112e3);
+  const o = await open({ w: 640, h: 400, touch: false, dark: false, s: 1, q: `hold=1&new=1&map=river&q=${QL}&lux=0` }), { p } = o, E = (f, a) => p.evaluate(f, a);
+  await E(async () => { city.ui.beginPlay?.(); const { Sim } = await import('/js/sim.js'), { T } = await import('/js/data.js');
+    window.lay = (L, cut = []) => { const s = new Sim(7, { map: 'river' }); s.card = null; s.sandbox = true; s.money = 9e7; s.milestone = 7; s.owned.fill(1); s.terrain.fill(0); s.road.fill(0); s.cellB.fill(0); s.buildings.clear?.(); city.swap(s); city.api.speed = 0; const r = L.map(([t, a, b, c, d]) => { const q = s.buildRoad(t, a, b, c, d); return q.ok ? 1 : q.reason }); for (const [k, x, z] of cut) s.buildRoad(7, x, z, x, z); city.world.noRender = true; let f = 0; do city.frame(performance.now()); while (++f < 400 && (f < 3 || city.world.W.roads.left)); return r };
+    window.runit = min => { const s = city.sim, R = city.world.W.rail, V0 = R.trains.length, dt = .1, n = min * 60 / dt | 0, last = new Map, gap = new Map, seen = new Set, a = {}, b = {}, ghosts = new Set, hit = {}; let over = 0, gh = 0, still = 0, moved = 0, worst = 0, vs = 0; const at = [];
+      for (let q = 0; q < n; q++) { R.update(dt, 1); const t = q * dt; for (const v of R.trains) { vs += v.v; if (v.gh > 0) { if (!ghosts.has(v.id)) { ghosts.add(v.id); gh++; at.push([Math.round(t), v.r.k, v.r.key, v.n]) } } else ghosts.delete(v.id); worst = Math.max(worst, v.stuck || 0); if (v.at && v.w > 0) { const l = last.get(v.at.id); if (l != null) gap.set(v.at.id, Math.max(gap.get(v.at.id) || 0, t - l)); last.set(v.at.id, t) } }
+        if (q % 5) continue; const P = R.trains.map(v => { const N = v.r.k ? 6 : 6, L = []; for (let i = 0; i < N; i++) { R.seat(v.id, i, a); L.push([a.x, a.y, a.z]) } return [v, L] }); for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { const [u, A] = P[i], [w, B] = P[j]; let m = 1e9; for (const x of A) for (const y of B) m = Math.min(m, Math.hypot(x[0] - y[0], (x[1] - y[1]) * 3, x[2] - y[2])); if (m < 2.6) { over++; const key = [u.r.key, w.r.key].join(); hit[key] = (hit[key] || 0) + 1; if (at.length < 14) at.push(['疊', Math.round(t), key, u.gh > 0 || w.gh > 0, +m.toFixed(1), Math.round((A[0][0] + 1024) / 16), Math.round((A[0][2] + 1024) / 16)]) } } }
+      for (const q of s.stops) if (!last.has(q.id)) seen.add(q.n); else gap.set(q.id, Math.max(gap.get(q.id) || 0, min * 60 - last.get(q.id))); return { trains: V0, lines: s.railNet().lines.filter(l => l.on).length, stops: s.stops.length, over, gh, worst: +worst.toFixed(1), never: [...seen], gap: Math.round(Math.max(0, ...gap.values())), v: +(vs / n / Math.max(1, V0)).toFixed(1), at: at.slice(0, 8) } } });
+  const NETS = {
+    '一條直線': [[5, 20, 40, 70, 40]],
+    '環線': [[5, 20, 40, 60, 40], [5, 60, 40, 60, 70], [5, 60, 70, 20, 70], [5, 20, 70, 20, 40]],
+    '十字岔路': [[5, 20, 50, 80, 50], [5, 50, 20, 50, 80]],
+    '兩線共用一段': [[5, 20, 50, 80, 50], [5, 34, 50, 34, 20], [5, 66, 50, 66, 80]],
+    '很密的路網': [[5, 16, 30, 90, 30], [5, 16, 50, 90, 50], [5, 16, 70, 90, 70], [5, 30, 16, 30, 90], [5, 50, 16, 50, 90], [5, 70, 16, 70, 90]],
+    '捷運跨鐵路': [[6, 16, 40, 100, 40], [5, 50, 20, 50, 76], [6, 70, 40, 70, 90], [5, 30, 60, 86, 60]] };
+  for (const [n, L] of Object.entries(NETS)) { const r = await E(L => lay(L), L), q = await E(m => runit(m), +MIN); ok(r.every(v => v === 1) && q.trains && !q.over && !q.never.length && q.gap < 420, n, JSON.stringify({ ...q, r: r.filter(v => v !== 1) })) }
+  ok(!o.errs.length, '沒有錯誤', o.errs.slice(0, 2).join('｜')); await o.done(); console.log(bad ? `✗ ${bad} 項不對` : '✓ 全部通過'); process.exit(bad ? 1 : 0) })().catch(e => { console.log('STOP', e.message.slice(0, 900)); process.exit(1) });

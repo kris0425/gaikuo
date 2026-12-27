@@ -23,7 +23,7 @@ node test/start.js     # 試跑一支測試，看到「全部正確」就對了
 
 ## 測試
 
-- `bash tools/test-all.sh`：一次跑 35 支，約九分鐘，每支都要 `exit 0`。
+- `bash tools/test-all.sh`：一次跑 41 支，約十一分鐘，每支都要 `exit 0`。
 - `node test/start.js`、`node test/play.js river`：開始畫面、實際蓋一座城市。
 - `node test/warm.js 390 844 touch low 1`（再跑 `2`）：第一次畫的時候不能卡。
 - `node test/models-check.mjs`、`models-holes.mjs`、`models-float.mjs`、`models-tex.mjs`：模型有沒有破洞、浮空、貼圖錯。

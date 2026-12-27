@@ -1,7 +1,7 @@
 // 地點的聲音：鏡頭靠近哪裡，就聽得到那裡。這裡只算「有什麼、多大聲、在左邊還是右邊」，播放在 ui-amb.js。
 // 一直有的（BED）：遊樂園的人聲、動物園、球場、海鷗、下課的操場、夜市、工廠、工地、噴泉。
 // 偶爾一聲（ONE）：獅子、歡呼、火車進站、汽笛、公雞、狗。照點敲的（AT）：廟鐘、教堂鐘樓、學校鐘聲。
-import { CELL, HALF, FLAG } from './data.js';
+import { N, CELL, HALF, FLAG } from './data.js';
 
 const ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x) }, SHUT = FLAG.FIRE | FLAG.ABANDON | FLAG.NOROAD;
 const PLUG = /^(amuse|wheel|zoo|stadium|dome|pool|market|fount|train|aqua)$/; // 沒電就安靜；海鷗、廟鐘、公園裡的小孩不用電
@@ -24,7 +24,7 @@ const ONE = {
   tudi: [['bell-2', .26, 48, 6, 20.6, 26, 38, .3]], temple: [['bell-2', .28, 54, 7, 20.4, 20, 32, .3]], dog: [['dog', .3, 46, 6.5, 20, 9, 11, 1]], garden: [['cock', .26, 66, 4.6, 7, 6, 5, .8]] };
 const HOME = [['dog', .22, 80, 19.4, 28.6, 17, 26, .9], ['cock', .24, 100, 4.6, 6.9, 7, 7, .8]]; // 住家：夜裡的狗、清晨的公雞（房子少、樹多的地方才有）
 // 剛好發生的事：[聲音, 多大聲, 傳多遠]；雲霄飛車往下衝、飛機起降、貨輪離港、高鐵通過、火箭升空
-const NOW = { ride: ['ride', .5, 86], land: ['jet-2', .42, 230], fly: ['jet-1', .46, 300], ship: ['horn', .5, 260], rail: ['hsr', .4, 130], rocket: ['rocket', .75, 620] }, SOON = { amuse: ['ride'], airport: ['jet-1', 'jet-2'], port: ['horn'], hsr: ['hsr'], space: ['rocket'] }; // SOON：靠近了就先抓下來
+const NOW = { ride: ['ride', .5, 86], land: ['jet-2', .42, 230], fly: ['jet-1', .46, 300], ship: ['horn', .5, 260], rail: ['hsr', .4, 130], metro: ['train', .2, 74], train: ['train', .36, 96], rocket: ['rocket', .75, 620] }, SOON = { amuse: ['ride'], airport: ['jet-1', 'jet-2'], port: ['horn'], hsr: ['hsr'], space: ['rocket'] }; // SOON：靠近了就先抓下來
 // 種類 → [聲音, 多大聲, 傳多遠, 幾點敲]
 const AT = { temple: ['bell-1', .5, 130, [6, 18]], church: ['tower', .46, 140, [8, 12, 18]], univ: ['tower', .36, 130, [8, 12, 17]], elem: ['chime', .4, 92, [8, 12, 16]], junior: ['chime', .4, 92, [8, 12, 16]], high: ['chime', .4, 92, [8, 12, 17]], tech: ['chime', .34, 92, [8, 12, 17]] };
 // 各段循環的音量，和 ui-amb.js 裡的浪、鳥、雨配過
@@ -52,6 +52,7 @@ export function createSpots() {
       if (q.one) for (const y of q.one) { const [k, g, r, a, b, , , rain] = y; if (d > r * 5.2) continue; const v = amp(d, r) * gate(h, a, b) * dry(rain) * (k == 'cock' && q.one == HOME ? e.rural || 0 : 1); if (v < .06) continue; const c = C[k] ||= { v: 0, n: 0, y }; if (q.one != HOME) { if (v > c.v) Object.assign(c, { v, p, y, n: 1e9 }) } else if (c.n < 1e9 && Math.random() * ++c.n < 1) Object.assign(c, { v, p, y }) } // 住家：附近的隨便挑一戶
       if (q.at) { const [k, g, r] = q.at; if (d < r * 5.2) { const v = amp(d, r); if (v > .05 && v > (T[k]?.v || 0)) T[k] = { v, p, y: q.at } } }
       if (SOON[q.t] && d < (q.t == 'amuse' ? 360 : 1100)) R.soon.push(...SOON[q.t]) }
+    if (sim.stops) for (const s of sim.stops) if (Math.hypot((s.i % N + .5) * CELL - HALF - e.ear.x, ((s.i / N | 0) + .5) * CELL - HALF - e.ear.z) < 420) { R.soon.push('train'); break } // 附近有自己蓋的車站
     if (e.shore > .02) put('gull', Math.min(.42, e.shore * 1.3) * gate(h, 5.2, 18.8) * dry(.8) / (1 + (e.ear.y / 90) ** 2), 0);
     const still = e.speed ? 1 : .5; for (const k in S) { const s = S[k], v = Math.min(1.15, Math.sqrt(s.q)) * LV[k] * still; if (v > .008) R.beds[k] = { v, p: s.p / s.q, f: tone(s.m) } }
     const name = k => { if (!TAKES[k]) return k; turn[k] = ((turn[k] ?? (Math.random() * TAKES[k] | 0)) + 1) % TAKES[k]; return `${k}-${turn[k] + 1}` }, say = (k, g, c, rate = 1) => R.shots.push([name(k), g * c.v ** .8, c.p, tone(c.v), rate]);
