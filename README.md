@@ -23,8 +23,9 @@ node test/start.js     # 試跑一支測試，看到「全部正確」就對了
 
 ## 測試
 
-- `bash tools/test-all.sh`：一次跑 45 支，約十一分鐘，每支都要 `exit 0`。
-- `node test/farm.mjs`：農漁村的規則。
+- `bash tools/test-all.sh`：一次跑 55 支，約二十分鐘，每支都要 `exit 0`。
+- `node test/farm.mjs`、`node test/ferry.mjs`：農漁村、渡輪的規則。`node test/walk-ui.js 390 844 touch light 存檔`：逛街。
+- `node test/slice.mjs`：一天分段算和一口氣算完全一樣。`node test/hand.js`：背景幫手做的模型和自己做的一樣。
 - `node test/start.js`、`node test/play.js river`：開始畫面、實際蓋一座城市。
 - `node test/warm.js 390 844 touch low 1`（再跑 `2`）：第一次畫的時候不能卡。
 - `node test/models-check.mjs`、`models-holes.mjs`、`models-float.mjs`、`models-tex.mjs`：模型有沒有破洞、浮空、貼圖錯。
