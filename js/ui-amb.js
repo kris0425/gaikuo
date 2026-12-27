@@ -27,15 +27,15 @@ export function createAmb(ac, out) {
   let lastT = 0, lastP = -9, busy = 0; // busy：旁邊的地方多熱鬧，車聲就讓一讓
   return {
     get beds() { return beds }, clip,
-    // e：near 鏡頭多近、tree/water/car/bld 附近的比例、night、hour、month、speed、river、wx 天氣
+    // e：near 鏡頭多近、tree/water/car/bld 附近的比例（paddy 水田和魚塭、grove 果園茶園菜園）、night、hour、month、speed、river、wx 天氣
     mix(e) {
-      const w = e.wx || {}, r = w.rain || 0, gust = Math.max(0, (w.gust || .1) - .1), dry = 1 - Math.min(1, r * 1.6), near = e.near, warm = e.month >= 3 && e.month <= 9;
+      const w = e.wx || {}, r = w.rain || 0, gust = Math.max(0, (w.gust || .1) - .1), dry = 1 - Math.min(1, r * 1.6), near = e.near, warm = e.month >= 3 && e.month <= 9, paddy = e.paddy || 0, grove = e.grove || 0;
       set('city', Math.min(.55, e.car * 3.6 + e.bld * .34) * (.35 + near * .65) * (e.speed ? 1 : .4) * (e.hour < 5 || e.hour > 22.5 ? .6 : 1) * (1 - r * .35) * (1 - .4 * busy));
       set('sea', Math.min(e.river ? .16 : .55, e.water * (e.river ? .4 : 1.3)) * (.25 + near * .75) * (1 + gust));
-      set('cicada', !e.night && e.month >= 4 && e.month <= 8 && e.hour > 7 && e.hour < 17.8 ? Math.min(.085, e.tree * .15) * near * dry : 0);
-      set('bird', e.night ? 0 : Math.min(.26, e.tree * .5) * near * (e.hour < 9 ? 1.25 : .7) * dry * (1 - Math.min(1, gust)));
+      set('cicada', !e.night && e.month >= 4 && e.month <= 8 && e.hour > 7 && e.hour < 17.8 ? Math.min(.085, (e.tree + grove * .8) * .15) * near * dry : 0);
+      set('bird', e.night ? 0 : Math.min(.26, (e.tree + grove * .7 + paddy * .35) * .5) * near * (e.hour < 9 ? 1.25 : .7) * dry * (1 - Math.min(1, gust)));
       set('night', e.night ? Math.min(.15, .03 + e.tree * .22) * near * (warm ? 1 : .4) * (1 - r * .85) : 0);
-      set('frog', e.night && warm ? Math.min(.09, e.water * .22 + e.tree * .03) * near * (.55 + .45 * (w.wet || 0)) * (1 - r * .6) : 0);
+      set('frog', e.night && warm ? Math.min(.09 + paddy * .06, e.water * .22 + e.tree * .03 + paddy * .32) * near * (.55 + .45 * (w.wet || 0)) * (1 - r * .6) : 0);
       set('wind', .045 + (1 - near) * .15 + gust ** 1.3 * .42); set('howl', ss(.45, .9, gust) * .30);
       const o = .62 + .38 * near; set('rain', Math.min(1, r * 1.7) * .46 * (1 - .55 * ss(.6, 1, r)) * o, 1.4); set('pour', ss(.55, .95, r) * .60 * o, 1.4);
       if (w.kind == 'storm' || w.kind == 'typhoon') for (let i = 1; i < 5; i++) clip('thunder-' + i); tidy() },

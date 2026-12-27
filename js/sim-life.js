@@ -10,6 +10,8 @@ const home = b => b._Z && b._Z.grp === 'r' && b.pop > 0 && b.progress === 1 && !
 const cov = (k, u, lo, hi) => ({ u, at: (s, b) => home(b) && s._sv1(b, k) < lo, ok: (s, b) => s._sv1(b, k) >= hi });
 // 想要某一種設施：城裡一座都沒有的時候才會寫
 const want = (u, cat, pop, say, t, y) => ({ [u]: { u, pop, one: 1, at: (s, b) => home(b), ok: s => any(s, u), cat, w: .5, say, t, y, k: 1.5 } });
+// 農漁村：還沒有人照顧的田有幾格、離這一戶近不近；有農家在種、可以拿來賣的菜和水果。沒有田的城市 fRep 是空的，這兩封信就不會出現
+const idle = s => s.fRep ? s.fRep.n - s.fRep.care : 0, byIdle = (s, b, r) => s._fl.some(i => !(s.care[i] & 1) && Math.abs(i % 128 - b.x) + Math.abs((i / 128 | 0) - b.z) <= r), greens = s => s.fRep && s.fRep.care >= 12 ? s.fRep.cells[2] + s.fRep.cells[3] : 0;
 // at：這一戶會不會寫這種信；ok：事情辦好了沒；say：要做什麼；t：信的內容；y：回信；cat：打開哪一類工具；w：多久寫一次的比重
 export const MAIL = {
   park: { ...cov('park', 'pocket', .1, .3), cat: 'park', w: 1.3, say: '在附近蓋一座公園', t: ['附近連一張長椅都沒有，想出來曬太陽也不知道坐哪。能不能蓋一座小公園？', '放學後我們只能在馬路邊玩，媽媽說很危險。可以有公園嗎？'], y: ['我第一個去坐了那張長椅，風很舒服。謝謝市長！', '我們每天都去公園玩！我畫了一張圖送給你。'] },
@@ -51,6 +53,8 @@ export const MAIL = {
   ...want('wheel', 'land', 12500, '蓋大摩天輪', ['交往三年了，想找一個特別的地方跟她說一件事。', '我想從最高的地方找我們家。'], ['她答應了！就在最高的地方。', '我看到我們家的屋頂了！']),
   ...want('astro', 'land', 14000, '蓋一座天文館', ['城市的燈太亮，孩子沒看過滿天的星星。', '火星上面有人嗎？'], ['燈一關，整個圓頂都是星星，孩子一句話也沒說。', '我長大要開火箭！']),
   ...want('opera', 'land', 24000, '蓋一座歌劇院', ['我們合唱團練了十年，只在學校的禮堂表演過。', '我學了小提琴，想在很大很大的舞台上拉。'], ['布幕拉開的那一刻，我的手一直抖。', '大家都站起來鼓掌！']),
+  field: { at: (s, b) => idle(s) >= 24 && idle(s) > s.fRep.n * .3 && home(b) && byIdle(s, b, 24), ok: s => s.nFarm > 0 && idle(s) <= s.fRep.n * .2, cat: 'farm', item: 'fhouse', w: .8, say: '蓋三合院農家，讓田有人照顧', t: ['家附近那片田種下去以後，一直沒有人來照顧，草長得比人還高，看了好捨不得。', '阿公說田要有人顧才會長大，可是那邊都沒有人。'], y: ['現在天一亮就看得到有人在田裡忙，整片田都有精神了。', '農家的伯伯讓我坐他的農機！'], k: 1.2 },
+  fresh: { u: 'fmarket', pop: 300, one: 1, at: (s, b) => greens(s) >= 12 && home(b), ok: s => any(s, 'fmarket'), cat: 'farm', w: .7, say: '蓋一座農夫市集', t: ['城外的田收成那麼好，我們買的菜卻是從外地載來的。能不能有個農夫市集？', '我想買早上才採的水果送給阿嬤。'], y: ['買到還帶著露水的菜，老闆說是天亮才採的。', '阿嬤說這是她吃過最甜的！'], k: 1.5 },
   ubike: { u: 'ubike', pop: 900, at: (s, b) => home(b) && cnt(s, q => q.type === 'ubike') < 2, ok: s => cnt(s, q => q.type === 'ubike') >= 2, cat: 'transit', w: .5, say: '蓋兩座以上的公共自行車站', t: ['去買個菜開車太近、走路太遠，要是有腳踏車可以借就好了。', '我想騎腳踏車去圖書館，可是家裡那台壞了。'], y: ['現在買菜騎車五分鐘，菜還是冰的。', '我騎贏哥哥了！'], k: 1.5 } };
 
 /* ── 要市長拿主意的事 ──
@@ -128,6 +132,7 @@ export const BADGES = [
   { key: 'deck1', name: '街景收藏家', desc: '建築圖鑑收錄 60 種', ok: s => deck(s) >= 60 }, { key: 'deck2', name: '建築百科', desc: '建築圖鑑收錄 120 種', ok: s => deck(s) >= 120 },
   { key: 'mega1', name: '大興土木', desc: '完成第一項大建設', ok: s => s.megaDone + s.grandDone >= 1 }, { key: 'mega5', name: '脫胎換骨', desc: '五項全城計畫都完工', ok: s => ['ave', 'ug', 'bank', 'roof', 'glow'].every(k => s.life.mega?.[k]?.d) }, { key: 'mega10', name: '十大建設', desc: '十項大建設全部完工', ok: s => s.megaDone + s.grandDone >= 10 },
   { key: 'bloom1', name: '花開了', desc: '自己種一種會開花的樹，20 格以上', ok: s => s.treeKinds >= 1 }, { key: 'bloom6', name: '花開四季', desc: '種六種會開花的樹，每種 20 格以上', ok: s => s.treeKinds >= 6 },
+  { key: 'paddy', name: '稻浪', desc: '有農家照顧的水田滿 200 格', ok: s => s.fRep?.cells[1] >= 200 && s._fl.reduce((n, i) => n + (s.farm[i] === 1 && s.care[i] & 1), 0) >= 200 }, { key: 'catch', name: '滿載而歸', desc: '蓋好漁港，魚塭滿 60 格', ok: s => s.fRep?.cells[5] >= 60 && any(s, 'fport') },
   { key: 'ten', name: '十年有成', desc: '市長當滿十年', ok: s => s.day >= 3600 && s.stats.pop >= 500 }];
 
 const id2 = k => k === 'typhoon' ? 1 : CARDS[k].gap ? 2 : 0; // 會再遇到的事：1 颱風、2 每年的節慶

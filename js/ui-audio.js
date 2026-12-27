@@ -40,10 +40,10 @@ export function createAudio(settings) {
   /* ---- 環境音：看鏡頭附近有多少樹、車、水、房子，加上時刻、月份與天氣 ---- */
   function env(sim, world, dt, speed) {
     if (!live() || !beds) return; mood.hour = world.hour ?? -1; mood.pop = sim.stats?.pop || 0; mood.rain = world.sky?.rain || 0; if (settings.mute || !(settings.vol > 0) || !(settings.amb > 0)) { beds.quiet(); mood.known = true; return }
-    const c = world.camInfo?.() || { x: 64, z: 64, dist: 500 }, near = Math.max(0, Math.min(1, 1 - (c.dist - 60) / 900)), h = world.hour, night = h >= 0 && (h < 5.5 || h > 18.8), R = 14, cx = Math.round(c.x), cz = Math.round(c.z); mood.known = true; let tree = 0, water = 0, car = 0, bld = 0, n = 0;
-    for (let z = cz - R; z <= cz + R; z += 2) for (let x = cx - R; x <= cx + R; x += 2) { if (x < 0 || z < 0 || x >= N || z >= N) continue; const i = ix(x, z); n++; if (sim.trees[i]) tree++; if (sim.terrain[i] == 1) water++; if (sim.road[i]) car += Math.min(1.2, sim.flow[i]); if (sim.cellB[i]) bld++ }
-    n ||= 1; beds.mix({ near, tree: tree / n, water: water / n, car: car / n, bld: bld / n, night, hour: h, month: sim.sky?.month ?? 5, speed, river: !SEA.has(sim.mapKind), wx: world.sky });
-    if (ear = world.hear?.()) beds.spots(spots.hear(sim, { ear, h, wx: world.sky, speed, dt, rural: Math.max(0, Math.min(1, tree / n * 5 - bld / n * .8)), shore: SEA.has(sim.mapKind) ? water / n * near : 0 })) }
+    const c = world.camInfo?.() || { x: 64, z: 64, dist: 500 }, near = Math.max(0, Math.min(1, 1 - (c.dist - 60) / 900)), h = world.hour, night = h >= 0 && (h < 5.5 || h > 18.8), R = 14, cx = Math.round(c.x), cz = Math.round(c.z); mood.known = true; let tree = 0, water = 0, car = 0, bld = 0, n = 0, paddy = 0, grove = 0; const fm = sim.nFarm ? sim.farm : null;
+    for (let z = cz - R; z <= cz + R; z += 2) for (let x = cx - R; x <= cx + R; x += 2) { if (x < 0 || z < 0 || x >= N || z >= N) continue; const i = ix(x, z); n++; if (sim.trees[i]) tree++; if (sim.terrain[i] == 1) water++; if (sim.road[i]) car += Math.min(1.2, sim.flow[i]); if (sim.cellB[i]) bld++; if (fm && fm[i]) fm[i] == 1 || fm[i] == 5 ? paddy++ : grove++ }
+    n ||= 1; beds.mix({ near, tree: tree / n, water: water / n, car: car / n, bld: bld / n, paddy: paddy / n, grove: grove / n, night, hour: h, month: sim.sky?.month ?? 5, speed, river: !SEA.has(sim.mapKind), wx: world.sky });
+    if (ear = world.hear?.()) beds.spots(spots.hear(sim, { ear, h, wx: world.sky, speed, dt, rural: Math.max(0, Math.min(1, (tree + paddy + grove) / n * 5 - bld / n * .8)), shore: SEA.has(sim.mapKind) ? water / n * near : 0 })) }
   // 某個地方剛好發生一聲：雲霄飛車、飛機、貨輪、高鐵、火箭（ui-spots 的 NOW）、球場慶祝（cheer）
   function once(k, x, z) { if (!live() || !beds || settings.mute || !ear) return; const q = k == 'cheer' ? ['cheer', .42, 0, 9000, 1] : spots.once(k, ear, x, z); if (q) beds.shot(q[0], q[1], 0, q[2], q[3], q[4]) }
 
