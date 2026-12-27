@@ -105,6 +105,9 @@ export function createShot(W) {
     end() { if (!on) return; this.stop(); drop(); on = false; W.clean = false; cam.setFree(null); cam.put(back, true) },
     // 跟著走：kind 是車種或 'ped'；再選一次同一種就換另一台
     follow(k, o) { this.stop(); const same = k == kind && sub; o ||= grab(k, same); if (!o) return false; const st = RIDE[k] ? 'ride' : RIDE[kind] || !sub ? 'chase' : style; start(o, k, st, sub ? .9 : 1.3); return true },
+    // 逛街搭車用：離 (x, z) 最近的那一台；轉頭；車子現在在哪、有沒有停著；把跟拍放掉但不離開
+    nearest(k, x, z) { let o = null, m = 1e18; if (RIDE[k]) for (const q of list(k)) { if (src(k).shut?.(q.id)) continue; const d = (q.x - x) ** 2 + (q.z - z) ** 2; if (d < m) { m = d; o = q } } else for (const v of W.traffic.V) if (v.k == k && v.out < .2 && v.yaw !== undefined) { const d = (v.x - x) ** 2 + (v.z - z) ** 2; if (d < m) { m = d; o = v } } return o },
+    turn(dx, dy) { if (sub) { g.yaw += dx; g.p += dy } }, get at() { return S }, free() { this.stop(); drop() },
     set(st) { if (!sub || st == style) return; const [d, p] = (BASE[st] || BASE.chase)(); dress(st, d, p, .8) }, leave() { this.stop(); if (!sub) return; const y = clamp(c.y, 0, 60); drop(); cam.put({ y, d: Math.max(g.d, 40), p: Math.max(g.p, 12 * DEG) }) },
     lens(f) { f0 = 0; cam.put({ f }) }, get f() { return g.f },
     view(k) { this.stop(); drop(); fp = null; const v = VIEW[k]?.(); if (v) cam.put(v) }, probe, hit, sight,
