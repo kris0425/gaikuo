@@ -24,7 +24,7 @@ export function createAmb(ac, out) {
   function shot(n, g, delay = 0, p = 0, lp = 0, rate = 1) { return clip(n).then(buf => { if (!buf || ac.state != 'running') return; const s = ac.createBufferSource(), a = ac.createGain(), e = pan(p); s.buffer = buf; s.playbackRate.value = rate; a.gain.value = g; let o = s; if (lp) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; o = s.connect(f) } o.connect(a).connect(e).connect(out); s.start(now() + delay) }) }
   // 很久沒用的聲音放掉（之後要用，瀏覽器自己有存檔，不必重新下載）
   function tidy() { const t = now(); for (const n in clips) if (t - used[n] > KEEP && !beds[n.slice(4)]?.on) { delete clips[n]; delete used[n] } }
-  let lastT = 0, busy = 0; // busy：旁邊的地方多熱鬧，車聲就讓一讓
+  let lastT = 0, lastP = -9, busy = 0; // busy：旁邊的地方多熱鬧，車聲就讓一讓
   return {
     get beds() { return beds }, clip,
     // e：near 鏡頭多近、tree/water/car/bld 附近的比例、night、hour、month、speed、river、wx 天氣
@@ -47,4 +47,4 @@ export function createAmb(ac, out) {
     // 雷聲：近的又亮又急，遠的悶而長
     thunder(delay, power) { const n = power > .72 ? 1 + (Math.random() * 2 | 0) : 3 + (Math.random() * 2 | 0); if (now() - lastT < 1.5) return; lastT = now(); shot('thunder-' + n, .22 + .62 * power, delay, Math.random() * .9 - .45, power > .72 ? 0 : 900 + power * 3500, .94 + Math.random() * .1) },
     // 煙火：升空的哨音、爆開、劈啪。d 0 近～1 遠
-    boom(d = .3, p = 0, kind = 0) { const g = .62 * (1 - d * .7); if (kind == 1) return shot('whistle', g * .16, 0, p, 0, .85 + Math.random() * .5); shot('burst-' + (1 + (Math.random() * 4 | 0)), g, d * .9, p, 2600 + (1 - d) * 9000, .82 + Math.random() * .35); if (kind == 2) shot('crackle', g * .30, d * .9 + .25, p, 0, .9 + Math.random() * .3) } } }
+    boom(d = .3, p = 0, kind = 0) { const g = .62 * (1 - d * .7); const n = 'burst-' + (1 + (Math.random() * 4 | 0)); if (kind == 1) return shot('whistle', g * .16, 0, p, 0, .85 + Math.random() * .5); if (kind > 2 && kind < 5) { if (now() - lastP < .06) return; lastP = now() } /* 3 小花、4 只有劈啪、5 發射筒的悶響 */ if (kind == 3) return shot(n, g * .38, d * .9, p, 3200 + (1 - d) * 9000, 1.25 + Math.random() * .4); if (kind == 4) return shot('crackle', g * .28, d * .9, p, 0, .85 + Math.random() * .35); if (kind == 5) return shot(n, g * .30, 0, p, 620, .55 + Math.random() * .1); shot(n, g, d * .9, p, 2600 + (1 - d) * 9000, .82 + Math.random() * .35); if (kind == 2) shot('crackle', g * .30, d * .9 + .25, p, 0, .9 + Math.random() * .3) } } }

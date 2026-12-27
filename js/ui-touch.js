@@ -14,7 +14,7 @@ export function createTouch(C) {
   const no = b('touch-no', '結束工具', 'x', () => { audio.play('tock'); if (S.pend && S.tool?.kind != 'move') { S.pend = null; clear(); C.lots(); draw() } else { C.setTool(null); C.openTray(null) } });
   const name = el('b'), sub = el('p'), more = el('span', { html: ico('down', 18), style: 'display:contents' }), mid = el('button.mid#touch-swap', { onclick: () => { if (S.tool?.cat) { audio.play('tick'); C.openTray(S.tray ? null : S.tool.cat) } } }, el('span.row', 0, name, more), sub);
   const look = b('touch-look', '換款式', 'palette', () => C.restyle()); look.append(el('b', 0, '換款式')); const rot = b('touch-rot', '旋轉', 'rotate', () => C.rotate()), ok = b('touch-ok', '確定', 'check', () => commit()), bar = el('div.tbar.plate', { hidden: true, role: 'toolbar', 'aria-label': '建造操作' }, no, mid, look, rot, ok);
-  const HINT = { road: ['點一下當起點', '再點終點，或拖把手'], line: ['點一下當起點', '再點要接的地方'], unline: ['點要拆的線', '拖把手可以圈一片'], move: ['點新的位置', ''], zone: ['點一個角落', '再點對角，或拖把手'], bulldoze: ['點要拆的東西', '拖把手可以圈一片'], place: ['點一下要蓋的位置', ''], land: ['', ''], plant: ['點一個角落', '再點對角，或拖把手'] };
+  const HINT = { road: ['點一下當起點', '再點終點，或拖把手'], line: ['點一下當起點', '再點要接的地方'], unline: ['點要拆的線', '拖把手可以圈一片'], move: ['點新的位置', ''], zone: ['點一個角落', '再點對角，或拖把手'], bulldoze: ['點要拆的東西', '拖把手可以圈一片'], place: ['點一下要蓋的位置', ''], land: ['', ''], plant: ['點一個角落', '再點對角，或拖把手'], fire: ['點城市任何地方就放', ''] };
   function draw() {
     const t = S.tool, p = S.pend; bar.hidden = !t || !S.touch; cls(root, 'tooling', !!t); if (bar.hidden) return grips.forEach(g => g.el.hidden = true);
     let good = !!p, s = HINT[t.kind][0], bad = false; txt(name, t.name); more.hidden = !t.cat; more.style.display = t.cat ? 'contents' : 'none'; mid.disabled = !t.cat;
@@ -41,7 +41,7 @@ export function createTouch(C) {
     else { r = sim().previewBulldoze(...g); world.showPreview(r, { kind: 'bulldoze' }); const h = C.hits(r), m = C.bill(r); p.text = '拆 ' + (h.text || '樹木') + (m ? '，' + m : ''); r = { ...r, ok: r.cells.length > 0, reason: '這裡沒有東西可拆' } }
     p.r = r; draw() }
   function tap(c) {
-    const t = S.tool, p = S.pend; if (!c || !inMap(c.x, c.z)) return; c = own(c); audio.play('tick');
+    const t = S.tool, p = S.pend; if (!c || !inMap(c.x, c.z)) return; if (t.kind == 'fire') return C.shoot(c); c = own(c); audio.play('tick');
     if (t.kind == 'land') return C.askLand(Math.floor(c.x / TILE), Math.floor(c.z / TILE)); if (t.kind == 'place' || t.kind == 'move') return C.aim(c); const one = t.kind == 'bulldoze' || t.kind == 'unline';
     if (one || p?.kind != 'draft') { c = snap(c); S.pend = { kind: 'draft', a: c, b: c, moved: one } } else { const q = snap(c, p.a); p.b = c.x == p.a.x && c.z == p.a.z ? c : q; p.moved = true } show() }
   // 選好建築就先放一個在畫面中間，找得到合適的位置就直接對上去
