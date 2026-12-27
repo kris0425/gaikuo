@@ -15,7 +15,7 @@ const HULL = [[-8.9, 1.8, 2.3, .78], [-7.4, 2.3, 2.72, .7], [-3, 2.45, 2.8, .66]
 const at = ([z, b, t, y], f, s) => [s * (b + (t - b) * f), -.55 + (y + .55) * f, z];
 function hull(k) {
   k.keep(() => { for (let i = 1; i < HULL.length; i++) { const a = HULL[i - 1], b = HULL[i]; for (const [f0, f1, c, off] of BAND) k.as(off ? FX.OFF : 0, () => { for (const s of [-1, 1]) { const P = [at(a, f0, s), at(b, f0, s), at(b, f1, s), at(a, f1, s)]; s > 0 ? k.q(P[1], P[0], P[3], P[2], PL, c) : k.q(...P, PL, c) } }, .2) }
-    k.as(FX.OFF, () => { const a = HULL[0]; k.q(at(a, 0, 1), at(a, 0, -1), at(a, 1, -1), at(a, 1, 1), PL, '#eef1f2') }); 
+    k.as(FX.OFF, () => { const a = HULL[0], b = HULL[HULL.length - 1]; k.q(at(a, 0, 1), at(a, 0, -1), at(a, 1, -1), at(a, 1, 1), PL, '#eef1f2'); k.q(at(b, 0, -1), at(b, 0, 1), at(b, 1, 1), at(b, 1, -1), PL, W); k.tube([0, -.55, 8.86], [0, 2.1, 9.02], .13, 6, PL, W); k.box(0, 1.9, 8.7, .5, .12, .62, PL, '#e4e9ea', { skip: '' }) });
     // 甲板：前面有舷牆圍著，低一點
     k.as(FX.OFF, () => { for (let i = 1; i < HULL.length; i++) { const [z, , t, y] = HULL[i - 1], [z2, , t2, y2] = HULL[i], d = z >= 4.6 ? .42 : 0, e = z2 > 4.6 ? .42 : 0; k.q([-t2 * .97, y2 - e, z2], [t2 * .97, y2 - e, z2], [t * .97, y - d, z], [-t * .97, y - d, z], PL, z < 4 ? '#8fa7a5' : '#7f9a98', { n: [0, 1, 0] }); if (z2 > 4.6) for (const s of [-1, 1]) { const P = [[s * t * .93, y - d, z], [s * t2 * .93, y2 - e, z2], [s * t2 * .96, y2, z2], [s * t * .96, y, z]]; s > 0 ? k.q(...P, PL, '#dfe4e5') : k.q(P[1], P[0], P[3], P[2], PL, '#dfe4e5') } } }) }) }
 function ship(k) {

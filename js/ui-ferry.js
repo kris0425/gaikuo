@@ -2,8 +2,8 @@
 import { CAT, CELL } from './data.js';
 import { FERRY } from './sim-ferry.js';
 const num = v => Math.round(v).toLocaleString('en-US');
-// 挑好位置之後補上一句話；f 是 ui.js 的 fit() 結果，own 是正在搬的那一座
-export function sayBerth(sim, key, f, own = 0) { if (!f?.r.ok || !CAT[key]?.boat || !sim.ferryLink) return f; f.r = { ...f.r, warn: sim.ferrySay(sim.ferryLink(f.x, f.z, f.w, f.d, f.rot, own)) }; return f }
+// 挑好位置之後補上一句話；f 是 ui.js 的 fit() 結果，own 是正在搬的那一座，short 是手機上短一點的說法
+export function sayBerth(sim, key, f, own = 0, short) { if (!f?.r.ok || !CAT[key]?.boat || !sim.ferryLink) return f; f.r = { ...f.r, warn: sim.ferrySay(sim.ferryLink(f.x, f.z, f.w, f.d, f.rot, own), short) }; return f }
 export const ferryNote = el => el('section.kindrow', 0, el('h4', 0, '渡輪怎麼開'), [
   ['自己排航線', `同一片水上有兩座以上的碼頭，就自己排航線、自己開船。近的先接起來，一條最多停 ${FERRY.stops} 站，碼頭多就分成幾條。`],
   ['水路要夠寬', '背後的水面要夠寬，船才靠得了岸；水道至少三格寬。橋從中間最高的地方底下過，太短太矮的橋會擋住。'],
