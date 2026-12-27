@@ -28,7 +28,7 @@ export const dateText = d => { const [y, m, k] = ymd(d); return `第 ${y} 年 ${
 export function ago(t) { const s = (Date.now() - t) / 1000; if (!(s >= 0)) return ''; if (s < 60) return '剛剛'; if (s < 3600) return Math.floor(s / 60) + ' 分鐘前'; if (s < 86400) return Math.floor(s / 3600) + ' 小時前'; if (s < 86400 * 30) return Math.floor(s / 86400) + ' 天前'; const d = new Date(t); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}` }
 
 const KEY = 'jiekuo.ui.v1';
-export const settings = Object.assign({ quality: '', tilt: true, time: 'auto', vol: .6, music: .6, amb: 1, mute: false, sky: 'auto', coach: 0, map: true, scale: '', edge: true, todo: true, lux: true }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch { return {} } })());
+export const settings = Object.assign({ quality: '', tilt: true, time: 'auto', pace: 'mid', deco: 'auto', vol: .6, music: .6, amb: 1, mute: false, sky: 'auto', coach: 0, map: true, scale: '', edge: true, todo: true, lux: true }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch { return {} } })());
 export function keep() { try { localStorage.setItem(KEY, JSON.stringify(settings)) } catch { } }
 export const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 

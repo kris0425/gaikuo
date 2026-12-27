@@ -23,7 +23,7 @@ async function change(s, v) {
   try { await new Promise(r => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 120) }); beat = performance.now(); await world.load(s, step); world.look(v); ui.setSim(s); return true } finally { moving = false; fresh = null; last = performance.now(); window.cityVeil?.(false) } }
 async function enter(d, demo) { if (moving) return false; try { const s = Sim.load(d.sim); cityName = title(d.name); slot = d.slot || null; api.isDemo = !!demo; await change(s, eye(d)); return playing = true } catch (e) { console.warn('讀檔失敗', e); return false } }
 export const api = {
-  isDemo: false, get playing() { return playing }, start() { playing = true }, pauseGame(v) { playing = !v },
+  isDemo: false, pace: 'mid', get playing() { return playing }, start() { playing = true }, pauseGame(v) { playing = !v },
   get speed() { return speed }, set speed(v) { speed = Math.max(0, Math.min(3, v | 0)) }, get cityName() { return cityName }, set cityName(v) { cityName = String(v).trim().slice(0, 24) || '新城市' },
   async newGame(o = {}) { if (moving) return; cityName = title(o.name); slot = null; api.isDemo = false; const p = change(new Sim({ map: o.map || 'river', mapNo: o.mapNo, level: o.level, seed: o.seed ?? Math.random(), sandbox: !!o.sandbox, own: o.own ?? true })); if (!moving) playing = true; await p; playing = true; speed = 1; world.intro?.() },
   async save(asNew) { if (!slot || asNew) { if (await saves.full()) return { ok: false, reason: '最多 8 份存檔，請先刪掉一份。' }; slot = newId() } const r = await saves.save(meta(slot), JSON.stringify(pack())); return { ...r, reason: r.ok ? '' : '這個瀏覽器不讓網頁存檔。' } },
@@ -45,7 +45,7 @@ const failed = {}; // 三段各自隔開：一段出錯只記一次，其他照�
 function guard(k, f) { try { f(); failed[k] = 0 } catch (e) { if (!failed[k]) console.error('[' + k + ']', e); failed[k] = (failed[k] || 0) + 1; if (failed[k] == 1) window.cityFrameError?.(k, e) } }
 function frame(now) {
   if (moving) { last = now; return } if (playing) fresh = null;
-  const dt = Math.min(.1, Math.max(0, (now - last) / 1000)), v = playing ? speed : 0; last = now; acc += dt * SPEEDS[v];
+  const dt = Math.min(.1, Math.max(0, (now - last) / 1000)), v = playing ? speed : 0; last = now; acc += dt * (SPEEDS[api.pace] || SPEEDS.mid)[v];
   guard('sim', () => { let n = 0; while (acc >= 1 && n++ < 3) { acc--; sim.step() } }); if (acc > 2) acc = 0;
   guard('world', () => world.update(dt, playing ? speed : 1)); guard('ui', () => ui.update(dt)) }
 async function boot(state) {

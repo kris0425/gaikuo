@@ -51,7 +51,7 @@ vec3 mPos(vec3 p){ float k=aMat.y; p=mSpin(p,false);
 const L3 = h => { const n = parseInt(h.slice(1), 16); return 'vec3(' + [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => { v /= 255; return (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).toFixed(4) }).join() + ')' };
 const FPARS = /* glsl */`
 precision highp sampler2DArray;
-uniform sampler2DArray uAtlas; uniform float uNight,uLayer,uLit,uGlow,uShop,uTime; uniform vec4 uWx; uniform vec3 uSkyTop,uSkyHor,uSunDir,uSunCol;
+uniform sampler2DArray uAtlas; uniform float uNight,uLayer,uLit,uGlow,uShop,uTime,uSnow; uniform vec4 uWx; uniform vec3 uSkyTop,uSkyHor,uSunDir,uSunCol;
 varying vec2 vTuv; varying vec4 vCl; flat varying vec4 vMt; varying vec4 vSt; varying vec4 vTi; varying vec3 vWp; varying vec3 vWn; varying vec3 vLy; varying float vOy;
 float mFxW(vec4 m){ return m.z>0.&&(m.y==0.||m.y==1.)?1.:0.; }
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
@@ -100,11 +100,16 @@ const FMAP = /* glsl */`
  al=mix(al,vec3(.90)*vTi.rgb*(.62+.38*clamp(dot(al,vec3(.34,.5,.16))*1.6,0.,1.)),uLayer);
  al*=1.-rec*.62;
  float wetR=0.; if(uWx.x>.005){ float up=smoothstep(.55,.9,mN.y), w=uWx.x*(1.-uLayer); wetR=vMt.x==M_LEAF?0.:w*up*step(.999,built)*(.3+.7*smoothstep(.42,.60,vn(vWp.xz*.31))); al*=1.-w*(.09+.21*up+.12*wetR); }
- if(vMt.x==M_LEAF){ float ba=max(0.,dot(-mN,uSunDir)*.5+.5); al*=1.+.10*(1.-uNight); lfE=al*(.05+.13*ba*ba)*uSunCol*(1.-uLayer)*(1.-uNight*.9); }
+ float snowA=0.; if(uSnow>.004&&vMt.x!=M_WATER){ float s=uSnow*(1.-uLayer)*step(.999,built), lf=vMt.x==M_LEAF?1.:0., n=vn(vWp.xz*.42)*.62+vn(vWp.xz*1.7)*.38; snowA=mix(smoothstep(.42,.85,mN.y)*smoothstep(1.04-s*1.24,1.24-s*1.24,n+.1),smoothstep(-.25,.6,mN.y+(tx.g-.4)*.6)*s*.9,lf);
+ #ifndef M_STATE
+ snowA*=.8;
+ #endif
+ al=mix(al,vec3(.80,.845,.91)*(.95+.08*n),snowA*.95); pane*=1.-snowA; wetR*=1.-snowA; }
+ if(vMt.x==M_LEAF){ float ba=max(0.,dot(-mN,uSunDir)*.5+.5); al*=1.+.10*(1.-uNight); lfE=al*(.05+.13*ba*ba)*(1.-.7*snowA)*uSunCol*(1.-uLayer)*(1.-uNight*.9); }
  diffuseColor.rgb=al;
 `;
 const FEMI = /* glsl */`#include <emissivemap_fragment>
- { float day=1.-uNight, live=(1.-uLayer)*step(.999,built); vec3 vd=normalize(vWp-cameraPosition); vec3 rfN=mN; float gl=vCl.a; bool shopW=mFx==1.&&vMt.z>0.; float pr=isW?pane:shopW?pane*.6:0.; pr=max(max(pr,gl),wetR*.62);
+ { float day=1.-uNight, live=(1.-uLayer)*step(.999,built); vec3 vd=normalize(vWp-cameraPosition); vec3 rfN=mN; float gl=vCl.a; bool shopW=mFx==1.&&vMt.z>0.; float pr=isW?pane:shopW?pane*.6:0.; pr=max(max(pr,gl),wetR*.62)*(1.-snowA);
  if(pr>.01){ vec2 cc=floor(tuv*(vMt.z>0.?4.:1.)); bool wtr=vMt.x==M_WATER&&mN.y>.9; if(wtr){ /* 池水：細細的波紋，整池是連續的 */ vec2 wq=vWp.xz*1.1+vec2(uTime*.35,uTime*.22), wr=vWp.zx*2.3-vec2(uTime*.4,uTime*.18); rfN=normalize(mN+vec3(vn(wq)+vn(wr)*.6-.8,0.,vn(wq+31.)+vn(wr+17.)*.6-.8)*.075); } else if(isW&&gl==0.){ rfN=normalize(mN+(vec3(h21(cc+1.7),h21(cc+9.1),h21(cc+4.4))-.5)*.07); } vec3 rd=reflect(vd,rfN); bool cw=isW&&vMt.x>=M_G0&&vMt.x<=M_G1; float fz=pow(1.-clamp(dot(-vd,rfN),0.,1.),3.), fr=cw?.34+.60*fz:isW?.20+.62*fz:.14+.62*fz; vec3 sk=mRef(rd,isW?vWp:vWp*0.,wtr||!isW&&mN.y>.9?1.:0.);
  #ifdef LUX
  if(vMt.z>0.) sk=luxGlass(sk,rd,vWp+vec3(0.,vOy,0.));
@@ -154,7 +159,7 @@ function patch(m, state, depth) {
   }; m.customProgramCacheKey = () => 'city' + (state ? 1 : 0) + (depth ? 'd' : '') + (m.userData.ghost ? 'g' : ''); return m
 }
 export function makeMaterials(T, atlas) {
-  Object.assign(U, { uAtlas: { value: atlas }, uNight: { value: 0 }, uTime: { value: 0 }, uLayer: { value: 0 }, uLit: { value: .62 }, uGlow: { value: 1 }, uShop: { value: 1 }, uSkyTop: { value: new T.Color('#5b9bd6') }, uSkyHor: { value: new T.Color('#dcebf2') }, uLM: { value: null }, uShow: { value: new T.Vector4(0, 0, 0, 0) }, uSunDir: { value: new T.Vector3(-.42, .68, .6) }, uSunCol: { value: new T.Color(3.6, 3.4, 3) }, uWx: { value: new T.Vector4 }, uWind: { value: new T.Vector4(.1, .03, .1, 0) } });
+  Object.assign(U, { uAtlas: { value: atlas }, uNight: { value: 0 }, uTime: { value: 0 }, uLayer: { value: 0 }, uLit: { value: .62 }, uGlow: { value: 1 }, uShop: { value: 1 }, uSkyTop: { value: new T.Color('#5b9bd6') }, uSkyHor: { value: new T.Color('#dcebf2') }, uLM: { value: null }, uShow: { value: new T.Vector4(0, 0, 0, 0) }, uSunDir: { value: new T.Vector3(-.42, .68, .6) }, uSunCol: { value: new T.Color(3.6, 3.4, 3) }, uWx: { value: new T.Vector4 }, uSnow: { value: 0 }, uWind: { value: new T.Vector4(.1, .03, .1, 0) } });
   materials.building = patch(new T.MeshLambertMaterial(), 1); materials.vehicle = patch(new T.MeshLambertMaterial(), 0); materials.prop = materials.vehicle;
   materials.depth = patch(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }), 1, 1); materials.propDepth = patch(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }), 0, 1);
   const g = new T.MeshLambertMaterial({ transparent: true, opacity: .78, depthWrite: true }); g.userData = { ghost: 1, own: { uGhost: { value: new T.Color('#7fe0a8') } } }; g.uniforms = g.userData.own; materials.ghost = patch(g, 0); return materials

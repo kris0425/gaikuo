@@ -91,6 +91,7 @@ export function createRoads(W) {
       if(uLayer>.005){ vec4 L=texture2D(uLayerTex,cu); float l=dot(diffuseColor.rgb,vec3(.3,.6,.1)); vec3 b=vec3(.60,.60,.585)*(.72+l*1.1); vec3 k=mix(b,L.rgb/max(L.a,.01)*(.75+l*.8),step(.5,L.a)*step(-.5,vX.z)); diffuseColor.rgb=mix(diffuseColor.rgb,k,uLayer); }
       if(uReach>.01&&vX.z>=-.5){ vec4 r=texture2D(uReachTex,cu); diffuseColor.rgb=mix(diffuseColor.rgb,mix(${glc('#2ec5ff')},${glc('#c8f1ff')},r.g)*(.9+.1*sin(r.g*30.+uTime*4.)),r.a*uReach*(.80-.62*r.g)); }
       if(uWx.x>.005){ float w=uWx.x*(1.-uLayer), up=vX.z>=-.5?1.:.55, a=puddle(vWp.xz); wetP=smoothstep(.50,.70,a+.03*w)*w*step(-.5,vX.z); wetK=w*up; diffuseColor.rgb*=1.-(.34+.16*wetP)*w*up; }
+      if(uSnow>.004){ /* 人行道積滿，柏油被車輾過只剩一層碎雪 */ float l0=dot(diffuseColor.rgb,vec3(.3,.6,.1)), k=snowK(vWp.xz,inverseTransformDirection(normalize(vNormal),viewMatrix).y); if(vX.z>=-.5) k*=mix(.10+.46*smoothstep(.40,.64,texture2D(uNoise,vWp.xz/13.).r),1.,smoothstep(.15,.33,l0)); diffuseColor.rgb=mix(diffuseColor.rgb,snowC(vWp.xz),k*.95); wetK*=1.-k; }
       vec4 lm=lightMap(cu); diffuseColor.rgb*=mix(1.,lm.a,.7); }`,
     emissive: `if(vX.z<-1.5){ float q=dot(vWp.xz,vec2(.021,.027)); vec3 c=mix(vec3(.26,.60,1.),vec3(.66,.34,1.),.5+.5*sin(q+uTime*.25)); c=mix(c,rHue(q*.45-uTime*.12),uShow.x); totalEmissiveRadiance+=c*uNight*1.7*(1.-uLayer); }
       totalEmissiveRadiance+=lampOn(diffuseColor.rgb)*lightMap(mapUv(vWp)).rgb*uNight*1.55*(1.-uLayer)*(1.-.42*wetK);

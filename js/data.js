@@ -46,7 +46,7 @@ export const ZONES = [null,
   { id: 2, key: 'rh', name: '高密度住宅', short: '大樓', color: '#2f9e57', unlock: 3, grp: 'r', cells: [28, 36, 45, 55, 66], lots: [[1, 2], [2, 2], [3, 2], [3, 3]], desc: '華廈與高樓。大基地要臨大道。' },
   { id: 3, key: 'cl', name: '低密度商業', short: '店面', color: '#6db7ff', unlock: 0, grp: 'c', cells: [5, 7, 9], lots: [[1, 1], [1, 2], [2, 2]], desc: '騎樓店面。需要客人與貨物。' },
   { id: 4, key: 'ch', name: '高密度商業', short: '百貨', color: '#2468c9', unlock: 3, grp: 'c', cells: [18, 26, 36], lots: [[2, 2], [3, 2], [3, 3]], desc: '旅館、百貨、複合商場。' },
-  { id: 5, key: 'in', name: '工業', short: '工廠', color: '#f0b429', unlock: 0, grp: 'i', cells: [8, 11, 14], lots: [[1, 1], [2, 2], [3, 2], [3, 3]], desc: '提供工作與貨物，會污染、會有貨車。' },
+  { id: 5, key: 'in', name: '工業', short: '工廠', color: '#f0b429', unlock: 0, grp: 'i', cells: [8, 11, 14], lots: [[1, 1], [2, 2], [3, 2], [3, 3]], desc: '提供工作與貨物，會污染、會有貨車。升級成科技廠房就不再冒煙。' },
   { id: 6, key: 'of', name: '辦公', short: '辦公', color: '#8f7be8', unlock: 3, grp: 'o', cells: [24, 34, 46], lots: [[2, 2], [3, 2], [3, 3]], desc: '乾淨、薪水高，需要受過教育的人。' }];
 export const ZKEY = Object.fromEntries(ZONES.filter(Boolean).map(z => [z.key, z]));
 
@@ -138,7 +138,7 @@ export const MILESTONES = [
   { pop: 0, name: '聚落', gift: 0, land: 0 }, { pop: 240, name: '村', gift: 12000, land: 1 }, { pop: 800, name: '鄉', gift: 18000, land: 2 }, { pop: 2000, name: '鎮', gift: 26000, land: 3 },
   { pop: 4500, name: '縣轄市', gift: 40000, land: 5 }, { pop: 9000, name: '市', gift: 60000, land: 7 }, { pop: 18000, name: '直轄市', gift: 100000, land: 9 }, { pop: 36000, name: '國際都會', gift: 200000, land: 12 },
   { pop: 52000, name: '世界名城', gift: 300000, land: 12 }, { pop: 80000, name: '夢想之都', gift: 500000, land: 12 }]; // land＝累計可加購的土地塊數
-export const START_MONEY = 80000, DAYS_MONTH = 30, SPEEDS = [0, 1, 2.5, 6]; // SPEEDS：每秒幾天
+export const START_MONEY = 80000, DAYS_MONTH = 30, SPEEDS = { fast: [0, 1, 2.5, 6], mid: [0, .5, 1.5, 4], slow: [0, .25, 1, 3] }, SUN = { fast: 1, mid: .42, slow: .2 }; // 時間快慢：SPEEDS 每秒幾天（日曆），SUN 太陽走多快（fast 一天約三分半，mid 約八分，slow 約十七分）
 // 難度：money 開局資金；up 花費倍數；gift 升格獎金倍數；land 地價倍數；tol 市民多容忍幾 % 的稅；fire 火災倍數
 export const LEVELS = {
   easy: { name: '輕鬆', desc: '開局 15 萬，中央幫忙出四分之一的花費，市民也比較好說話。', money: 150000, up: .75, gift: 1.3, land: .8, tol: 1.5, fire: .5 },

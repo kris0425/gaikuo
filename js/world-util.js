@@ -14,8 +14,10 @@ export function waveTex(noise) { // 由雜訊求斜率，當水面法線
   const T = new THREE.DataTexture(d, s, s, THREE.RGBAFormat); T.wrapS = T.wrapT = THREE.RepeatWrapping; T.minFilter = THREE.LinearMipmapLinearFilter; T.magFilter = THREE.LinearFilter; T.generateMipmaps = true; T.anisotropy = 4; T.needsUpdate = true; return T }
 // 地圖共用的 GLSL：夜光、接觸陰影、圖層色
 export const GLSL = `
-uniform float uTime,uNight,uLayer,uPlots,uBound,uReach,uTiles; uniform vec4 uWx,uWind; uniform vec3 uSunDir,uSunCol,uSky; uniform sampler2D uNoise,uCtlA,uCtlB,uLM,uLayerTex,uReachTex,uTileTex;
+uniform float uSnow,uTime,uNight,uLayer,uPlots,uBound,uReach,uTiles; uniform vec4 uWx,uWind; uniform vec3 uSunDir,uSunCol,uSky; uniform sampler2D uNoise,uCtlA,uCtlB,uLM,uLayerTex,uReachTex,uTileTex;
 const float MAP=2048.; vec2 mapUv(vec3 p){ return p.xz/MAP+.5; }
+float snowK(vec2 p,float up){ float n=texture2D(uNoise,p/43.).g*.55+texture2D(uNoise,p/7.3).a*.45, s=uSnow*(1.-uLayer); return smoothstep(1.05-s*1.3,1.30-s*1.3,n+.12)*smoothstep(.30,.72,up); } // 積雪：先一塊一塊，再連成一片
+vec3 snowC(vec2 p){ return vec3(.78,.83,.90)*(.93+.12*texture2D(uNoise,p/5.).a); }
 #ifdef LUX
 vec3 lampOn(vec3 c){ float l=dot(c,vec3(.3,.59,.11)); return mix(vec3(l),c,.62); } // 路燈下的草皮不要像螢光
 #else
