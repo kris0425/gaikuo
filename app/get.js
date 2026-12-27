@@ -3,8 +3,8 @@
 const BOX = 'gaikuo', say = o => postMessage(o);
 const hash = async b => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', b), 0, 8), v => v.toString(16).padStart(2, '0')).join('');
 const note = async (c, k) => { const r = await c.match('./__' + k); return r ? r.json() : null }, put = (c, k, v) => c.put('./__' + k, new Response(JSON.stringify(v), { headers: { 'content-type': 'application/json' } }));
-async function grab(path, h) { // 先拿瀏覽器手上的，內容不對再跟伺服器要新的
-  for (const [u, m] of [[path, 'default'], [path + '?v=' + h, 'reload']]) { const r = await fetch('./' + u, { cache: m }); if (!r.ok) throw Error(r.status + ' ' + path); const b = await r.arrayBuffer(); if (await hash(b) == h) return [b, r.headers.get('content-type') || 'application/octet-stream'] } throw Error('內容不同 ' + path) }
+async function grab(path, h) { // 先拿瀏覽器手上的，內容不對再跟伺服器要新的；伺服器一時忙線就隔一下再試
+  let why; for (const [u, m, t] of [[path, 'default', 0], [path + '?v=' + h, 'reload', 300], [path + '?v=' + h, 'reload', 1500], [path + '?v=' + h, 'reload', 4000]]) { if (t) await new Promise(r => setTimeout(r, t)); try { const r = await fetch('./' + u, { cache: m }); if (!r.ok) { why = r.status; continue } const b = await r.arrayBuffer(); if (await hash(b) == h) return [b, r.headers.get('content-type') || 'application/octet-stream']; why = '內容不同' } catch (e) { why = e.message; if (!navigator.onLine) break } } throw Error(why + ' ' + path) }
 async function pull() {
   const c = await caches.open(BOX), now = await note(c, 'now'), next = await note(c, 'next'), cur = next || now; let m;
   try { const r = await fetch('./files.json', { cache: 'no-store' }); if (!r.ok) throw 0; m = await r.json() } catch { return say({ k: now ? 'done' : 'fail', fresh: !!next, end: 1 }) }
