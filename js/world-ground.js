@@ -91,7 +91,7 @@ export function createGround(W) {
         if(t<3.5){ vec3 c=mix(${glc('#aaa69b')},${glc('#8f8a7f')},smoothstep(.35,.7,n3.b))*(1.-.30*dt+.6*dt*n5.a*1.0); vec2 r=mod(q,vec2(3.2,16.)); float ln=1.-smoothstep(.07,.07+max(.05,aa),abs(r.x-min(3.2,max(0.,step(1.6,r.x)*3.2)))); float ry=step(.9,r.y)*step(r.y,6.8)+step(9.2,r.y)*step(r.y,15.1); c=mix(c,vec3(.86,.85,.80),ln*ry*.7*(1.-smoothstep(.25,1.4,aa))); c*=1.-.14*smoothstep(1.3,.2,abs(abs(r.y-8.)-.75)); return mix(c,weed,smoothstep(.64,.74,n6.a)*.6); }
         if(t<4.5){ vec2 bd=floor(q/vec2(8.,16.)); float h=h21(bd+5.); vec2 r=q-bd*vec2(8.,16.); vec3 lf=h<.3?${glc('#5f8f3a')}:h<.55?${glc('#8fb24a')}:h<.8?${glc('#4f7a3c')}:${glc('#9a8f4a')}; lf=turf(lf,.6,h); float row=sin(r.x*6.283/1.6)*.5+.5; vec3 so=${glc('#8a7154')}*(.85+.3*n4.g); vec3 c=mix(so,lf*(.8+.4*n5.b),mix(.62,smoothstep(.25,.6,row+(n5.g-.5)*.5),1.-smoothstep(.3,1.1,aa))); float m=min(min(r.x,8.-r.x),min(r.y,16.-r.y)); return mix(weed*1.05,c,smoothstep(.35,.8,m)); }
         vec3 c=${glc('#b4b0a6')}*(.82+.16*n4.r+.12*n3.g); vec2 r=mod(q,8.); r=min(r,8.-r); float j=1.-smoothstep(.05,.05+max(aa,.1),min(r.x,r.y)); c=mix(c,${glc('#6f7a4c')},j*.7*dt); float ck=1.-smoothstep(.0,.010+aa*.01,abs(n6.r-.5)); c=mix(c,${glc('#77805a')},ck*.6*dt); return mix(c,weed,smoothstep(.60,.74,n6.a)*.8); }
-      float flood=0., swimS=0.;${WET}`,
+      float flood=0., swimS=0., pondK=0.;${WET}`,
     diffuse: `{ vec2 q=vWp.xz, cu=mapUv(vWp); vec4 n1=texture2D(uNoise,q/1130.), n2=texture2D(uNoise,q/171.+.37), n3=texture2D(uNoise,q/37.), n4=texture2D(uNoise,q/6.3); float dist=length(vViewPosition);
       bool inn=cu.x>0.&&cu.y>0.&&cu.x<1.&&cu.y<1.; vec4 A=inn?texture2D(uCtlA,cu):vec4(0.), B=texture2D(uCtlB,clamp(cu,.004,.996)); float flat_=1.-smoothstep(.02,.5,max(vWp.y,0.)), dry=1.-smoothstep(.01,.3,-vWp.y);
       float ox=max(max(-cu.x,cu.x-1.),max(-cu.y,cu.y-1.))*MAP; if(!inn){ B.rgb*=vec3(0.,0.,1.-smoothstep(0.,60.,ox)); B.a*=1.-smoothstep(0.,40.,ox); }
@@ -112,7 +112,7 @@ export function createGround(W) {
       // 岸
       float sd=smoothstep(.45,.95,B.a+(n3.a-.5)*.5)*flat_; sd=max(max(sd*mix(1.,.8,dry),smoothstep(-.05,-.6,vWp.y)),swimS=smoothstep(.985,1.,B.a)*flat_); vec3 s=mix(${glc('#dcc798')},${glc('#c9b083')},n3.g)*(.92+.12*n4.a); s=mix(s,${glc('#b39d74')},smoothstep(-1.5,-2.15,vWp.y)); s=mix(s,${glc('#3f6a68')},smoothstep(-2.5,-5.,vWp.y)); g=mix(g,s*(1.+.04*swimS),sd);
       // 農漁村的田：和旁邊不同作物的那一側才有田埂
-      if(inn&&A.a>.02&&A.a<.5&&A.b<.2){ float ft=floor(A.a*25.5+.5); vec2 ec=fract(cu*128.)*16., e2=min(ec,16.-ec); float ax=floor(texture2D(uCtlA,cu+vec2(ec.x<8.?-1.:1.,0.)/128.).a*25.5+.5), az=floor(texture2D(uCtlA,cu+vec2(0.,ec.y<8.?-1.:1.)/128.).a*25.5+.5), ed=min(abs(ax-ft)>.5?e2.x:9.,abs(az-ft)>.5?e2.y:9.), f4; g=cropC(ft,q,ed,n3,n4,f4); fl=f4; }
+      if(inn&&A.a>.02&&A.a<.5&&A.b<.2){ float ft=floor(A.a*25.5+.5); vec2 ec=fract(cu*128.)*16., e2=min(ec,16.-ec); float ax=floor(texture2D(uCtlA,cu+vec2(ec.x<8.?-1.:1.,0.)/128.).a*25.5+.5), az=floor(texture2D(uCtlA,cu+vec2(0.,ec.y<8.?-1.:1.)/128.).a*25.5+.5), ed=min(abs(ax-ft)>.5?e2.x:9.,abs(az-ft)>.5?e2.y:9.), f4; g=cropC(ft,q,ed,n3,n4,f4); fl=f4; pondK=step(4.5,ft); }
       // 未購土地：略灰；有工具時更明顯並畫出邊界
       if(inn){ float ow=A.g; float l=dot(g,vec3(.3,.6,.1)); g=mix(mix(vec3(l)*vec3(1.03,1.,.95),g,mix(.93,.42,uBound)),g,ow); g*=mix(mix(.985,.8,uBound),1.,ow);
         vec2 cq=fract(cu*128.)*16., ce=min(cq,16.-cq); float aa=fwidth(q.x)+fwidth(q.y);
@@ -123,7 +123,7 @@ export function createGround(W) {
         if(uLayer>.005){ vec4 L=texture2D(uLayerTex,cu); vec3 w=mix(${glc('#e4e1d8')},${glc('#d3d6cc')},smoothstep(.0,4.,hy)); w*=mix(.93,1.,ow); vec3 k=L.a>.003?mix(w,L.rgb/L.a,min(1.,L.a)*.92):w; float cl=1.-smoothstep(0.,aa*.75,min(ce.x,ce.y)-.04); k*=1.-.05*cl*(1.-smoothstep(.5,3.,aa)); g=mix(g,k,uLayer); fl*=1.-uLayer; } }
       else { float l=dot(g,vec3(.3,.6,.1)); g=mix(vec3(l)*vec3(1.03,1.,.95),g,mix(.93,.42,uBound))*mix(.985,.8,uBound); g=mix(g,vec3(.80,.80,.76)*(.8+.2*up),uLayer); }
       if(uWx.x>.005){ float w=uWx.x*(1.-uLayer), a=puddle(q+37.)+(n4.b-.5)*.06; wetP=smoothstep(.58,.72,a)*w*flat_*dry*(1.-sd)*(1.-.8*B.b); g*=1.-(.18+.20*wetP)*w; fl=max(fl,wetP*.5); }
-      if(uSnow>.004){ float k=snowK(q,up)*smoothstep(-.7,-.15,vWp.y)*smoothstep(.54,.82,lightMap(vWp.xz).a); /* 高架底下、牆腳、樹下積不到雪 */ g=mix(g,snowC(q),k*.97); fl*=1.-k; wetP*=1.-k; }
+      if(uSnow>.004){ float k=snowK(q,up)*smoothstep(-.7,-.15,vWp.y)*smoothstep(.54,.82,lightMap(vWp.xz).a); k*=1.-pondK; /* 高架底下、牆腳、樹下、魚塭的水面積不到雪 */ g=mix(g,snowC(q),k*.97); fl*=1.-k; wetP*=1.-k; }
       flood=fl; vec4 lm=lightMap(cu); g*=mix(1.,lm.a,.8); diffuseColor.rgb=g; }`,
     emissive: `{ vec3 V=normalize(cameraPosition-vWp); float fr=pow(clamp(1.-V.y,0.,1.),3.); vec4 lm=lightMap(mapUv(vWp)); totalEmissiveRadiance+=lampOn(diffuseColor.rgb)*lm.rgb*uNight*1.5*(1.-uLayer)+diffuseColor.rgb*(.018*uNight*swimS*(1.-uLayer))+uSky*flood*(.10+.55*fr); }`,
     vpars: 'varying vec3 vN0;', vert: 'vN0=normal;', uniforms: {} }); const o0 = mat.onBeforeCompile; mat.onBeforeCompile = s => { o0(s); s.fragmentShader = s.fragmentShader.replace('varying vec3 vWp;', 'varying vec3 vWp;\nvarying vec3 vN0;') };

@@ -117,6 +117,10 @@ vec3 tNor(){
 #endif
 }
 vec3 tPos(){ vec3 p=position, o=vec3(0.); vCl=aCol; vTuv=aUv; vec3 w0=tObj[3].xyz; float ph=w0.x*.13+w0.z*.17; vSn=.24+.76*smoothstep(.15,.92,fract(sin(w0.x*12.9898+w0.z*78.233)*43758.5453));
+#ifdef USE_INSTANCING_COLOR
+ if(instanceColor.g>instanceColor.b*1.4) vSn*=.12; // 果園的樹整年都綠，冬天不要像枯掉
+#endif
+
 #ifdef T_FAR
  p=vec3(0.,iA.z,0.); float hh=sqrt(iA.x*iA.x*dot(tU.xz,tU.xz)+iA.y*iA.y*tU.y*tU.y), m=fract(w0.x*.37+w0.z*.61)<.5?-1.:1.; o=tR*aOff.x*iA.x*1.1+tU*aOff.y*hh*1.1; vec2 q=vec2(aOff.x*m,-aOff.y)*.488+.5; vTuv=(vec2(mod(iA.w,4.),floor(iA.w*.25))+q)*.25; vTm=1.;
 #else

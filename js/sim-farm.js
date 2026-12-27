@@ -32,6 +32,8 @@ export function mixFarm(S) {
     _yield(i, m) { const t = this.farm[i], F = FARMS[t], c = this.care[i]; return c & 1 ? F.year * (m == null ? 1 / 12 : F.m[m]) * this.grown(i) * this.soil(i) * (c & 2 ? 1 + FARM.up : 1) * (1 - this.harm[t] / 100) : 0 },
     // 漁港：越髒越少，颱風天不出海；蓋越多，一座分到的越少
     _haul(b, k, m) { return b._c.haul * (m == null ? 1 : FARM.sea[m]) * Math.pow(.7, k) * (1 - clamp(this._taint(b) * 1.4, 0, .9)) * (b.flags & 3 ? .3 : 1) * (this.sky.gust >= 1 ? 0 : 1) },
+    // 漁港背後要有整排水面：四排裡至少三排，兩格內就碰到水，而且往外三格都是水
+    _dockOk(x, z, w, d, rot) { const r = rot + 2 & 3, [dx, dz] = [[0, 1], [1, 0], [0, -1], [-1, 0]][r], n = r & 1 ? d : w, wet = (a, b) => inMap(a, b) && this.terrain[ix(a, b)] === T.WATER && !this.road[ix(a, b)]; let v = 0; for (let k = 0; k < n; k++) { const a = r === 1 ? x + w - 1 : r === 3 ? x : x + k, b = r === 0 ? z + d - 1 : r === 2 ? z : z + k; if ((wet(a + dx, b + dz) || wet(a + dx * 2, b + dz * 2)) && [2, 3, 4].every(q => wet(a + dx * q, b + dz * q))) v++ } return v >= n * .75 },
     _ports() { return this._L.filter(b => b._c?.haul && b.progress === 1 && b.on) },
 
     // 結算這個月；介面也看這一份
