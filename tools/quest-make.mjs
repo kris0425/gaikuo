@@ -71,5 +71,37 @@ const MAKE = {
     t.many('gas', [89, 33], [83, 33]).many('bigpump', [66, 33], [66, 36]).put('treat', 95, 54).put('treat', 92, 82).put('incin', 95, 40);
     t.zone(RL, [44, 55, 92, 95]).zone(IN, [71, 32, 95, 42], [87, 44, 95, 56]).zone(OF, [79, 51, 91, 56], [79, 58, 88, 62]).zone(CH, [71, 44, 77, 49], [74, 51, 77, 56]).zone(CL, [57, 62, 75, 66], [53, 59, 57, 63]).zone(RH, [59, 65, 72, 77], [66, 79, 72, 85]);
     t.tree('rain', [58, 64, 73, 64]).tree('pink', [58, 72, 58, 91]).tree('shower', [65, 72, 65, 91]).tree('banyan', [52, 72, 52, 85]).lines(); t.grow(1500);
-    t.end({ money: 90000, taxes: 9, settle: 90, mo: 9 }); return t.save('jam', '三汊市') } };
+    t.end({ money: 90000, taxes: 9, settle: 90, mo: 9 }); return t.save('jam', '三汊市') },
+  storm() { // 望潮市：海邊的風電城，全靠風力和太陽能。種子挑過：開始後六十八天有一個很強的颱風會登陸
+    const t = new Town('bay', 11, { ms: 4, seed: .74 });
+    t.road(AV, [46, 48], [80, 48]).road(ST, [50, 38], [50, 68]).road(ST, [57, 36], [57, 76]).road(AV, [64, 48], [64, 70]).road(ST, [64, 34], [64, 48]).road(ST, [64, 70], [64, 77]).road(ST, [71, 36], [71, 76]).road(ST, [78, 38], [78, 68]).road(ST, [57, 36], [71, 36]).road(ST, [44, 42], [78, 42]).road(ST, [44, 42], [44, 48]).road(ST, [50, 55], [78, 55]).road(ST, [46, 62], [78, 62]).road(ST, [57, 69], [84, 69]).road(ST, [57, 76], [71, 76]).road(ST, [84, 55], [84, 69]).road(ST, [78, 55], [84, 55]);
+    t.put('temple', 67, 52).put('market', 61, 59).many('elem', [53, 58], [74, 65], [67, 39]).put('high', 61, 73).put('fire', 74, 52).put('police', 61, 45).put('library', 68, 58).put('park', 60, 66).put('park', 74, 59).many('play', [54, 45], [81, 59]).many('pocket', [67, 45], [52, 65], [74, 73]).put('pier', 63, 79).put('light', 76, 79).put('fport', 52, 82).put('church', 75, 39).put('garden', 81, 65).put('depot', 67, 65);
+    t.many('bigwind', [88, 44], [92, 49], [88, 54], [92, 59], [88, 64], [92, 69]).many('wind', [38, 74], [42, 77], [46, 74], [50, 77], [38, 68], [42, 70]).put('solar', 37, 55).many('pump', [38, 80], [40, 80]).put('bigpump', 34, 80).put('treat', 84, 75).put('recyc', 39, 38).put('landfill', 33, 38);
+    t.zone(RL, [47, 35, 84, 79]).zone(IN, [37, 41, 49, 47], [41, 37, 49, 41], [44, 49, 49, 54]).zone(CL, [58, 49, 70, 54], [54, 61, 63, 66]).zone(CH, [65, 45, 77, 47], [65, 49, 70, 51]).zone(OF, [51, 45, 63, 47], [72, 49, 77, 51]).zone(RH, [65, 56, 70, 66], [58, 56, 63, 60]);
+    t.tree('palm', [64, 49, 64, 68]).tree('flame', [57, 48, 78, 48]).tree('almond', [57, 56, 57, 75]).lines(); t.grow(1120);
+    t.end({ money: 60000, taxes: 9, loans: [[1, 40]], settle: 60, mo: 7, card: 200 }); return t.save('storm', '望潮市') },
+  isle() { // 鯨尾島：半座山半座海，只剩三塊地能用，一座長橋連到本島
+    const t = new Town('isle', 54, { ms: 4, seed: .19 }), s = t.s; s.owned[5] = 0; s._nd = true;
+    t.road(AV, [58, 64], [92, 64]).road(ST, [70, 34], [70, 64]).road(ST, [66, 38], [77, 38]).road(ST, [66, 45], [78, 45]).road(ST, [65, 52], [81, 52]).road(ST, [65, 45], [65, 80]).road(ST, [77, 52], [77, 82]).road(ST, [65, 58], [90, 58]).road(ST, [84, 58], [84, 80]).road(ST, [90, 58], [90, 76]).road(ST, [52, 71], [90, 71]).road(ST, [58, 78], [88, 78]).road(ST, [58, 64], [58, 86]).road(ST, [52, 71], [52, 88]).road(ST, [52, 84], [70, 84]).road(ST, [70, 78], [70, 84]);
+    t.put('temple', 68, 67).put('market', 74, 61).put('light', 76, 34).many('elem', [68, 75], [68, 42]).put('high', 81, 75).many('clinic', [74, 48], [61, 74]).many('fire', [81, 61], [62, 81]).many('police', [73, 67], [73, 41]).put('fport', 81, 82).put('church', 87, 61).many('park', [87, 74], [55, 76]).many('play', [68, 55], [74, 75]).many('pocket', [80, 55], [61, 67], [73, 35]).put('gate', 60, 61, { r: 9 });
+    t.put('coal', 54, 66).many('pump', [57, 90], [60, 88]).put('treat', 49, 80).put('recyc', 49, 73).put('landfill', 45, 68).many('wind', [92, 74], [93, 70], [44, 80]);
+    t.zone(RL, [48, 33, 94, 90]).zone(IN, [49, 65, 57, 70], [46, 70, 51, 79]).zone(CL, [66, 61, 76, 67], [78, 61, 83, 67]).zone(OF, [59, 65, 64, 67]).zone(RH, [71, 53, 76, 57]);
+    t.tree('palm', [66, 58, 90, 58], [77, 72, 77, 78]).tree('flame', [58, 64, 90, 64]).tree('almond', [52, 72, 52, 84]).lines(); t.grow(1100);
+    t.end({ money: 50000, taxes: 9, settle: 60, mo: 4, bought: 5 }); return t.save('isle', '鯨尾島') },
+  tech() { // 鐵砧市：黑手起家的工業城，鐵皮工廠一間接一間，學校只有兩所國小
+    const t = new Town('basin', 6, { ms: 4, seed: .47 });
+    t.road(AV, [88, 64], [50, 64]).road(AV, [66, 44], [66, 82]).road(ST, [58, 42], [58, 80]).road(ST, [74, 40], [74, 86]).road(ST, [82, 44], [82, 80]).road(ST, [50, 48], [50, 78]).road(ST, [50, 48], [88, 48]).road(ST, [50, 56], [88, 56]).road(ST, [50, 71], [88, 71]).road(ST, [50, 78], [82, 78]).road(ST, [58, 42], [74, 42]).road(ST, [88, 48], [88, 71]).road(ST, [66, 82], [74, 82], [74, 86]).road(ST, [48, 64], [48, 71], [50, 71]);
+    t.put('temple', 61, 67).put('market', 70, 67).many('elem', [54, 74], [78, 74]).many('clinic', [61, 74], [85, 67]).put('fire', 70, 53).put('police', 62, 59).put('gate', 54, 61).many('park', [70, 74], [53, 67]).many('play', [63, 80], [80, 67]).many('pocket', [60, 58], [72, 59], [84, 74], [56, 76]).put('hospital', 86, 75).many('bus', [65, 60], [65, 73], [79, 63], [57, 65]);
+    t.many('coal', [91, 45], [91, 52]).put('bigpump', 46, 45).many('pump', [46, 40], [46, 37]).many('wwtp', [47, 80], [47, 84]).put('incin', 91, 59).put('landfill', 91, 66);
+    t.zone(RL, [47, 53, 89, 88]).zone(IN, [51, 38, 87, 47], [51, 49, 65, 55], [75, 49, 91, 55], [75, 57, 87, 60], [67, 49, 73, 52]).zone(CL, [59, 61, 73, 69], [51, 61, 57, 63], [75, 65, 81, 67]).zone(RH, [67, 73, 73, 81], [59, 72, 65, 77]).zone(CH, [67, 57, 73, 63]);
+    t.tree('camphor', [58, 64, 82, 64]).tree('lilac', [50, 57, 50, 77]).tree('banyan', [66, 72, 66, 81]).lines(); t.grow(1300);
+    t.end({ money: 30000, taxes: 9, settle: 60, mo: 3 }); return t.save('tech', '鐵砧市') },
+  race() { // 五溪鎮：剛升格的小鎮。街廓照 8×7 畫，往外擴張剛好接得上
+    const t = new Town('river', 9, { ms: 3, seed: .56 });
+    t.road(AV, [48, 64], [72, 64]).road(ST, [64, 50], [64, 78]).road(ST, [56, 57], [56, 78]).road(ST, [72, 50], [72, 71]).road(ST, [48, 57], [72, 57]).road(ST, [64, 50], [80, 50]).road(ST, [56, 71], [72, 71]).road(ST, [56, 78], [64, 78]).road(ST, [48, 57], [48, 64]).road(ST, [80, 50], [80, 57], [72, 57]);
+    t.put('temple', 67, 61).put('elem', 60, 74).put('clinic', 68, 67).put('fire', 52, 60).put('police', 61, 60).put('park', 60, 67).many('pocket', [69, 59], [59, 61], [66, 54]).put('play', 70, 69).put('kinder', 68, 53);
+    t.put('coal', 44, 60).put('pump', 81, 40).put('outlet', 84, 76).put('landfill', 44, 53).many('tower', [77, 55]);
+    t.zone(RL, [57, 51, 75, 80]).zone(CL, [57, 62, 71, 66]).zone(IN, [45, 54, 55, 63], [73, 51, 79, 56]);
+    t.tree('gold', [57, 64, 71, 64]).tree('pink', [64, 72, 64, 77]).lines(); t.grow(800);
+    t.end({ money: 60000, taxes: 9, settle: 50, mo: 3, card: 90 }); return t.save('race', '五溪鎮') } };
 const want = process.argv.slice(2); if (process.argv[1].endsWith('quest-make.mjs')) for (const k of want.length ? want : Object.keys(MAKE)) MAKE[k]();
