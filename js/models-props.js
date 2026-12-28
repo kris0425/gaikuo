@@ -16,7 +16,7 @@ export function prism(k, P, hw, c, L = 'plain', o = {}) {
 const lightbar = (k, y, z, a, b, w = 1.5) => k.as(FX.BLINK, () => { k.box(-w / 4, y, z, w / 2, .24, .34, 'plain', a); k.box(w / 4, y, z, w / 2, .24, .34, 'plain', b) });
 const stripe = (k, x, z0, z1, y0, y1, c, L = 'plain') => { k.wall(x, z1, x, z0, y0, y1, L, c); k.wall(-x, z0, -x, z1, y0, y1, L, c) };
 export const VEH = {
-  car: [5.4, k => car(k, G)], car2: [4.6, k => car(k, G, 'hatch')], car3: [5.2, k => car(k, G, 'suv')],
+  car: [5.4, k => car(k, G)], car2: [4.6, k => car(k, G, 'hatch')], car3: [5.2, k => car(k, G, 'suv')], sport: [5.4, k => car(k, G, 'sport')],
   taxi: [5.4, k => { car(k, '#f7bf1a'); k.as(FX.LIT, () => k.box(0, 1.88, -.4, .74, .24, .26, 'emit', '#fff2c4')) }],
   police: [5.4, k => { car(k, '#f6f7f8'); stripe(k, 1.19, -2, 1.3, .62, .92, '#1c4fa3'); lightbar(k, 1.89, -.4, '#ff2b2b', '#2b6bff') }],
   scooter: [2.6, k => rider(k, 0), 640], scooter2: [2.6, k => rider(k, 1), 640], scooter3: [2.6, k => rider(k, 2), 640], ...Object.fromEntries(['su', 'wi'].flatMap(s => ['', 2, 3].map((n, i) => ['scooter' + n + s, [2.6, k => rider(k, i, s), 640]]))), scooter0: [2.6, k => moto(k, G, { simple: 1 })], // 停著、沒有人
