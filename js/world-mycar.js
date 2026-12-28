@@ -2,7 +2,7 @@
 // 只能開在柏油路上：路面、路緣、分隔島、橋墩問 world-foot.js 的格子，還沒備好的格子先當成平的路。純畫面，不改模擬、不進存檔。
 import * as THREE from 'three';
 import { N, CELL, HALF, ix, inMap } from './data.js';
-import { getVehicle, materials } from './models.js';
+import { getVehicle, glowLamps, materials } from './models.js';
 import { clamp, ss } from './world-util.js';
 const PI = Math.PI, wrap = a => a - 2 * PI * Math.round(a / (2 * PI)), cellAt = v => Math.floor((v + HALF) / CELL);
 // 每種車：[名字, 最快幾倍, 加速幾倍, 軸距, 車頭視角在中心前面多遠, 多高, 半寬, 鏡頭多遠, 鏡頭看多高, 彎道傾斜]
@@ -61,6 +61,6 @@ export function createMyCar(W, foot, P, I) {
 
   // 我的車在別台車的眼裡：前後、左右各佔多少
   function size(yaw) { const c = Math.abs(Math.cos(P.yaw - yaw)), s = Math.sqrt(Math.max(0, 1 - c * c)); return [c * C.hl + s * C.hw, s * C.hl + c * C.hw] }
-  function lamp(Q, A, n, lit, eye) { if (!lit) return n; const s = Math.sin(C.yaw), k = Math.cos(C.yaw), f = C.mz + C.hl - .02, g = C.mz - C.hl + .02, big = C.hw > 1.3 || C.R === RIDES.scooter, br = I.brake || I.y < -.15 && P.v > -.2 || Math.abs(P.v) < .4 ? 1.35 : .6, y = C.y + (big ? 1.1 : .82); for (const w of C.hw < 1 ? [0] : [-.72 * C.hw, .72 * C.hw]) { if (!eye) Q.add(C.x + s * f + k * w, y, C.z + k * f - s * w, .75, 1.1, 0, 0, 1.5, 1.4, 1.15); Q.add(C.x + s * g + k * w, y + .1, C.z + k * g - s * w, .5, .7, 0, 0, br, .05, .025) } if (n < 1000) A.set([C.x + s * f, C.y, C.z + k * f, C.yaw], n++ * 4); return n }
+  function lamp(Q, A, n, lit, eye) { if (!lit) return n; const L = getVehicle(C.id).lamps, f = L.f[0]?.[2] ?? C.mz + C.hl, s = Math.sin(C.yaw), k = Math.cos(C.yaw), br = I.brake || I.y < -.15 && P.v > -.2 || Math.abs(P.v) < .4 ? 1.35 : .6; glowLamps(Q, M.elements, 0, L, br, !eye); if (n < 1000) A.set([C.x + s * f, C.y, C.z + k * f, C.yaw], n++ * 4); return n }
   const api = { C, M, mood, get pv() { return P.v }, get box() { const b = getVehicle(C.id).geo.boundingBox; return [C.hw + .35, b.max.y + .12, Math.max(b.max.z, -b.min.z) + .12] }, live: false, bump: 0, red: 0, grab, drop, drive, draw, hide, size, lamp, touch, get spec() { return C.R }, get name() { return C.R[0] } };
   return api }
