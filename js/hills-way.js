@@ -5,7 +5,7 @@ import { M } from './relief.js';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, W8 = i => i * 8 - HALF, MM = M * M;
 // 步道的路網：地形網格的點，一點 8 公尺，往 16 個方向走
 const DIR = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [-1, -1], [1, -1], [2, 1], [1, 2], [-1, 2], [-2, 1], [-2, -1], [-1, -2], [1, -2], [2, -1]].map(([a, b]) => ({ a, b, o: b * M + a, l: Math.hypot(a, b) * 8, x: a / Math.hypot(a, b), z: b / Math.hypot(a, b) }));
-export const WAY = { grade: .17, turn: 20, max: 460, far: 2600, wide: 26, w: 1.1, ds: 1.25 }; // grade 比這個陡就很累（大約走八成的坡度）；turn 之字形轉一次彎等於多走幾公尺（彎才不會太密）；max 找山頂時最遠看到哪裡；far 之字形最多花多少力氣；wide 之字形左右擺多開；w 半寬；ds 每隔幾公尺一點
+export const WAY = { grade: .17, turn: 20, max: 460, far: 2600, wide: 26, w: 1.25, ds: 1.25 }; // grade 比這個陡就很累（大約走八成的坡度）；turn 之字形轉一次彎等於多走幾公尺（彎才不會太密）；max 找山頂時最遠看到哪裡；far 之字形最多花多少力氣；wide 之字形左右擺多開；w 半寬；ds 每隔幾公尺一點
 export const nodeOf = (x, z) => clamp(Math.round((z + HALF) / 8), 2, M - 3) * M + clamp(Math.round((x + HALF) / 8), 2, M - 3), nodeX = k => W8(k % M), nodeZ = k => W8(k / M | 0);
 
 const D = new Int32Array(MM * 2), F = new Int32Array(MM * 2), B = [];
