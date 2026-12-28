@@ -6,7 +6,7 @@ import { ico } from './ui-icons.js';
 
 export function createTouch(C) {
   const { S, root, world, dock, top, audio } = C, sim = () => C.sim, GAP = 64;
-  const w = v => (v + .5) * CELL - HALF, at = (x, z) => world.project(w(x), 0, w(z));
+  const w = v => (v + .5) * CELL - HALF, at = (x, z) => world.project(w(x), world.W?.pickHill ? world.W.groundY(w(x), w(z)) : 0, w(z)); // 山上的設施：把手跟著坡面
   const clear = () => world.showPreview?.(null, S.tool ? { kind: S.tool.kind, key: S.tool.zone ?? S.tool.type ?? S.tool.key } : null);
 
   /* ---- 操作列：✕　說明　（旋轉）　✓ ---- */
