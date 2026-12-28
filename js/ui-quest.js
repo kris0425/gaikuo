@@ -6,9 +6,9 @@ import { ico } from './ui-icons.js';
 const icon = (n, s = 24) => el('span', { html: ico(n, s), style: 'display:contents' }), pic = (id, lazy) => el('img', { src: `img/quest-${id}.jpg`, alt: '', loading: lazy ? 'lazy' : null, draggable: 'false' });
 const left = d => d >= 60 ? `${Math.ceil(d / 30)} 個月` : `${Math.max(0, d)} 天`, took = d => d < 30 ? `${d} 天` : `${Math.floor(d / 30)} 個月` + (d % 30 ? `又 ${d % 30} 天` : '');
 const medal = (m, s = 22) => el('span.qm' + (m ? '.m' + m : ''), { role: 'img', 'aria-label': m ? MEDAL[m] : '還沒過關' }, icon('medal', s)), hard = n => el('span.qdots', { role: 'img', 'aria-label': `難度 ${n}，最高 5` }, [1, 2, 3, 4, 5].map(i => el('i' + (i <= n ? '.on' : ''))));
-const want = g => { const m = METRIC[g.k]; return m.t(g.v) + (m.down ? '' : '以上') };
+const want = g => { const m = METRIC[g.k]; return m.t(g.v) + (m.down ? '' : ' 以上') };
 // 沒過關的說法：先說發生什麼事，不怪人
-const SORRY = { time: ['時間到了', '這次還差一點，城市已經比你接手的時候好了。'], debt: ['市庫撐不下去了', `市庫透支了 ${BROKE} 天，縣府先把帳接過去管。`], gale: ['颱風夜，很多人家裡沒電', '颱風走了，大家都平安，只是點了好幾天蠟燭。'] };
+const SORRY = { time: ['時間到了', '這次還差一點，不過城市已經比你接手的時候好了。', '沒關係，多試幾次就熟了。先看看差在哪裡。'], debt: ['市庫撐不下去了', `市庫透支了 ${BROKE} 天，縣府先把帳接過去管。`], gale: ['颱風夜，很多人家裡沒電', '颱風走了，大家都平安，只是點了好幾天蠟燭。'] };
 
 export function createQuestUI(U, { S, api, audio, world, hud, go, toast, openPane, closePane, dialog }) {
   const sim = () => U.sim, best = () => settings.quest ||= {}; let told = 0, tips = 0, wait = null, drawn = 0;
@@ -43,7 +43,7 @@ export function createQuestUI(U, { S, api, audio, world, hud, go, toast, openPan
     if (v.stuck && sim().day - told > 60 && !S.pane) { told = sim().day; toast({ level: 'info', ico: 'info', text: '卡住了嗎？看一個提示', act: ['看提示', () => { tips = Math.max(1, tips); openPane('quest') }], ms: 12000, again: true }) } }
 
   /* ---- 進度面板 ---- */
-  U.panels.quest = { title: '挑戰', ico: 'target', build(body, foot, o) {
+  U.panels.quest = { title: '挑戰', ico: 'medal', build(body, foot, o) {
     const v0 = sim().questView(); if (!v0 || v0.q.end) { body.append(el('p.note', 0, '目前沒有在玩挑戰。')); return null } const Q = v0.Q; o.title(Q.name);
     const rows = v0.goals.map(g => { const r = { ic: el('span.qi'), n: el('b'), g: el('span.gauge', 0, el('i')), w: el('small') }; r.e = el('li', 0, r.ic, el('span', 0, g.name, r.w), el('span.qv', 0, r.n, ' / ' + g.need), r.g); return r }), say = el('p.qsay'), line = el('div.qline', { 'aria-hidden': 'true' }, el('i'), Q.days.map((d, i) => el('span', { style: `left:${d / Q.days[2] * 100}%` }, medal(i + 1, 16)))), rest = el('p.note'), hint = el('div.qtips'), more = el('button.btn.wide#quest-tip', { onclick: () => { tips++; audio.play('page'); o.fresh() } }, icon('info'), el('span'));
     add(body, [el('ul.qrows', 0, rows.map(r => r.e)), say, el('h3', 0, '時間'), line, rest, el('h3', 0, '可以怎麼做'), hint, more]); foot.hidden = false;
@@ -62,7 +62,7 @@ export function createQuestUI(U, { S, api, audio, world, hud, go, toast, openPan
 
   /* ---- 沒過關：說清楚差哪裡，給一句建議 ---- */
   function lose() {
-    const v = sim().questView(), { Q, q } = v, [t, s] = SORRY[q.why] || SORRY.time; closePane(true); audio.play('ask');
+    const v = sim().questView(), { Q, q } = v, [t, s0, s1] = SORRY[q.why] || SORRY.time, s = s1 && q.best < v.goals.length * .6 ? s1 : s0; closePane(true); audio.play('ask');
     const d = dialog({ title: t, width: 480, body: [el('p.say', 0, s), el('ul.qrows', 0, v.goals.map(g => el('li' + (g.ok ? '.ok' : ''), 0, el('span.qi', { html: ico(g.ok ? 'check' : g.ico, 20) }), el('span', 0, g.name), el('span.qv', 0, el('b', 0, g.text), ' / ' + g.need), el('span.gauge', 0, el('i', { style: `--p:${Math.round(g.p * 100)}` }))))), el('p.mg-hint', 0, icon('info', 20), el('span', { style: 'flex:1' }, Q.again))],
       foot: [el('button.btn#quest-keep', { onclick: () => d.close() }, '留著這座城市'), el('button.btn.main#quest-retry', { onclick: () => begin(Q.id, d) }, icon('rotate'), '再試一次')], focus: () => document.getElementById('quest-retry') }) }
   const finish = k => { if (S.away) return; if (S.cam) return void (wait = k); draw(1); k == 'win' ? win() : lose() }; // 拍照、逛街的時候等離開了再說

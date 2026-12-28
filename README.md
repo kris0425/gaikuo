@@ -15,7 +15,7 @@ node test/start.js     # 試跑一支測試，看到「全部正確」就對了
 
 | 位置 | 內容 |
 | --- | --- |
-| `index.html` `js/` `css/` `sfx/` `img/` `demo.json` | 遊戲本身。沒有編譯步驟，改了就生效 |
+| `index.html` `js/` `css/` `sfx/` `img/` `quest/` `demo.json` | 遊戲本身。沒有編譯步驟，改了就生效 |
 | `DESIGN.md` | 設計筆記：每個系統怎麼做、為什麼這樣做。改之前先看 |
 | `app/` | 主畫面版的外殼、字型、圖示和打包程式 |
 | `test/` | 測試，每支檔案開頭有用法；`test/cities/` 是測試用的城市 |
@@ -26,6 +26,7 @@ node test/start.js     # 試跑一支測試，看到「全部正確」就對了
 - `bash tools/test-all.sh`：一次跑 55 支，約二十分鐘，每支都要 `exit 0`。
 - `node test/farm.mjs`、`node test/ferry.mjs`：農漁村、渡輪的規則。`node test/walk-ui.js 390 844 touch light 存檔`：逛街。
 - `node test/replay.mjs`：時光回放，演完要和真的城市一模一樣。
+- `node test/quest.mjs [關卡…]`：挑戰的每一關真的玩到過關，亂蓋、放著不動都不會過（約一分鐘）。改了模擬的係數就跑，過不了再重做城市：`node tools/quest-make.mjs`。`node test/quest-ui.js 390 844 touch light`：挑戰的介面。
 - `node test/slice.mjs`：一天分段算和一口氣算完全一樣。`node test/hand.js`：背景幫手做的模型和自己做的一樣。
 - `node test/start.js`、`node test/play.js river`：開始畫面、實際蓋一座城市。
 - `node test/warm.js 390 844 touch low 1`（再跑 `2`）：第一次畫的時候不能卡。
