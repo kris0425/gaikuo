@@ -166,7 +166,7 @@ export const START_MONEY = 80000, DAYS_MONTH = 30, SPEEDS = { fast: [0, 1, 2.5, 
 export const LEVELS = {
   easy: { name: '輕鬆', desc: '開局 15 萬，中央幫忙出四分之一的花費，市民也比較好說話。', money: 150000, up: .75, gift: 1.3, land: .8, tol: 1.5, fire: .5 },
   normal: { name: '標準', desc: '開局 8 萬，花費和市民都照一般情況。', money: START_MONEY, up: 1, gift: 1, land: 1, tol: 0, fire: 1 },
-  hard: { name: '挑戰', desc: '開局 5 萬，花費多四分之一，地價貴、火災多，市民更挑剔。', money: 50000, up: 1.25, gift: .5, land: 1.4, tol: -1, fire: 1.7 } };
+  hard: { name: '困難', desc: '開局 5 萬，花費多四分之一，地價貴、火災多，市民更挑剔。', money: 50000, up: 1.25, gift: .5, land: 1.4, tol: -1, fire: 1.7 } };
 export const LOANS = [{ name: '農會貸款', amount: 20000, monthly: 560, months: 40, unlock: 1 }, { name: '市政公債', amount: 60000, monthly: 1500, months: 48, unlock: 3 }, { name: '建設基金', amount: 160000, monthly: 3700, months: 54, unlock: 5 }, { name: '重大建設公債', amount: 400000, monthly: 9000, months: 56, unlock: 6 }];
 
 // 圖層：ramp 由低到高；good 為 1 表示高值好
