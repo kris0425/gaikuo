@@ -15,7 +15,7 @@ const pack = h => { const n = parseInt(h.slice(1), 16); return (n >> 16 & 255) +
 
 /* ---- 隊伍的衣服：同一組人同一個顏色（造型只借身形，顏色自己給） ---- */
 const TEE = { legs: 'long', sleeve: 'short', hair: 'none', gear: ['cap', 'scarf'], tight: 1.03 }, COATED = { coat: { k: 'trench', y: .56, hood: 1 }, gear: ['cap'] };
-Object.assign(FIGS, { pgm: TEE, pgw: { ...TEE, hair: 'tail', fem: 1, slim: 1 }, pgv: { ...TEE, gear: ['cap', 'vest'] }, pgs: { legs: 'long', sleeve: 'long', hair: 'none', gear: ['straw', 'vest'], long: .86 }, pgt: { legs: 'long', sleeve: 'long', hair: 'none', gear: [], tight: 1.16, glove: 1, boot: 1 }, pgd: { legs: 'long', sleeve: 'short', hair: 'short', gear: ['scarf'] } });
+Object.assign(FIGS, { pgm: TEE, pgw: { ...TEE, fem: 1, slim: 1 }, pgv: { ...TEE, gear: ['cap', 'vest'] }, pgs: { legs: 'long', sleeve: 'long', hair: 'none', gear: ['straw', 'vest'], long: .86 }, pgt: { legs: 'long', sleeve: 'long', hair: 'none', gear: [], tight: 1.16, glove: 1, boot: 1 }, pgd: { legs: 'long', sleeve: 'short', hair: 'short', gear: ['scarf'] } });
 for (const k of ['pgm', 'pgw', 'pgv', 'pgd']) FIGS[k + 'r'] = { ...FIGS[k], ...COATED }; // 下雨：外面再套一件雨衣
 const SKIN = ['#f1c9a5', '#e8b98f', '#dca77c', '#c98f63'], HAIR = ['#1f1a18', '#2a211d', '#3b2a20'], RAIN = ['#f5e27a', '#cfe6f2', '#f7f3e6'];
 const KIT = { // 上衣、褲子、帽子或背心、鞋、毛巾
@@ -37,7 +37,7 @@ export function createParade(W) {
   const RIG = `attribute vec4 aB; uniform highp sampler2D uBn; uniform float uPT; vec4 pgE;
 void pgRig(inout vec3 p,inout vec3 n){ int a=int(aB.x+.5); vec4 r0=texelFetch(uBn,ivec2(0,a),0),r1=texelFetch(uBn,ivec2(1,a),0),r2=texelFetch(uBn,ivec2(2,a),0); pgE=texelFetch(uBn,ivec2(3,a),0); float w=aB.z*.001;
   if(aB.w>2.5){} else if(aB.w>1.5){ float q=uPT*2.6+pgE.y+p.x*3.+p.z*2.; p.x+=sin(q)*w*.05*pgE.x; p.z+=cos(q*.83)*w*.05*pgE.x; }
-  else if(aB.w>.5){ float q=uPT*5.4+pgE.y-w*6.2+p.y*1.3, k=w*(.35+.65*w); p+=n*sin(q)*k*.19*pgE.x; vec3 t=normalize(cross(n,vec3(0.,1.,.001))); n=normalize(n+t*cos(q)*k*.75*pgE.x); }
+  else if(aB.w>.5){ float q=uPT*5.4+pgE.y-w*6.2+p.y*1.3, k=w*(.35+.65*w); p.z+=sin(q)*k*.19*pgE.x; /* 布有正反兩面，要往同一邊飄 */ vec3 t=normalize(cross(n,vec3(0.,1.,.001))); n=normalize(n-t*cos(q)*k*.75*pgE.x); }
   else if(w<.999){ int b=int(aB.y+.5); r0=mix(texelFetch(uBn,ivec2(0,b),0),r0,w); r1=mix(texelFetch(uBn,ivec2(1,b),0),r1,w); r2=mix(texelFetch(uBn,ivec2(2,b),0),r2,w); }
   vec4 v=vec4(p,1.); p=vec3(dot(r0,v),dot(r1,v),dot(r2,v)); n=normalize(vec3(dot(r0.xyz,n),dot(r1.xyz,n),dot(r2.xyz,n))+vec3(0.,1e-5,0.)); }
 `;
