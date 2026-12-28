@@ -30,7 +30,8 @@ const SG = [
   ['nSci', '街廓科學園區', '#123b5c', '#bfeaff', ''], ['nHar', '街廓貨櫃港', '#1c4f7a', '#ffffff', 'wave'], ['nHsr', '高鐵街廓站', '#ffffff', '#e2662a', ''], ['nAir', '街廓國際機場', '#1f6fa8', '#ffffff', ''],
   ['nSpc', '街廓太空中心', '#0f1f45', '#ffffff', 'star'], ['nJa', '蓬萊航空', '#fbfcfc', '#d2432f', ''], ['nJb', '雲雀航空', '#fbfcfc', '#1f6fa8', ''], ['nJc', '海線航空', '#fbfcfc', '#23805a', ''],
   ['nShip', '長風海運', '#1f3f5c', '#ffffff', ''], ['rwn', '火車站', '#1d3b5c', '#ffffff', ''], ['rwic', ' ', '#1d3b5c', '#ffffff', 'rail'],
-  ['nCoop', '街廓農會', '#1f7a4a', '#ffffff', ''], ['nFmk', '農夫市集', '#f7f0d8', '#3f7a35', 'under'], ['nStay', '休閒農場', '#5f7f35', '#fff8dc', ''], ['nFish', '現撈海產', '#ffffff', '#0f6f9f', 'wave'], ['ferry', '渡輪碼頭', '#1c5f9a', '#ffffff', 'wave']
+  ['nCoop', '街廓農會', '#1f7a4a', '#ffffff', ''], ['nFmk', '農夫市集', '#f7f0d8', '#3f7a35', 'under'], ['nStay', '休閒農場', '#5f7f35', '#fff8dc', ''], ['nFish', '現撈海產', '#ffffff', '#0f6f9f', 'wave'], ['ferry', '渡輪碼頭', '#1c5f9a', '#ffffff', 'wave'],
+  ['gond', '纜車站', '#e4572e', '#ffffff', ''], ['trailS', '登山步道', '#5b4028', '#ffe9c4', ''], ['campS', '露營區', '#4a6a34', '#fff8dc', ''], ['teaS', '山上茶館', '#7a1f1a', '#ffe0a0', ''], ['viewS', '觀景台', '#5b4028', '#ffe9c4', '']
 ];
 const BULB = (y, col = '#fff3c0') => { for (let x = 6; x < 256; x += 12) { disc(x, y + 5, 2.4, col, 1); disc(x, y + 59, 2.4, col, 1) } };
 const DECO = {
