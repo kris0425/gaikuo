@@ -3,6 +3,7 @@ import { CATALOG, CATS, ZONES, ROADS, RAILS, FARMS, MILESTONES, CELL } from './d
 import { el, add, cash, thumb, catIcon } from './ui-kit.js';
 import { ico } from './ui-icons.js';
 import { ferryNote } from './ui-ferry.js';
+import { hillNote } from './ui-hills.js';
 import { effects, place } from './ui-panels.js';
 
 const icon = (n, s = 22) => el('span', { html: ico(n, s), style: 'display:contents' });
@@ -26,7 +27,7 @@ const PAGES = [
   ['deck', 'deck', '圖鑑', U => U.deck.page()], ['r', 'home', '住宅', zonePage('r')], ['c', 'shop', '商業', zonePage('c')], ['i', 'factory', '工業', zonePage('i')], ['o', 'office', '辦公', zonePage('o')],
   ['road', 'road', '道路', () => [el('h3', 0, '道路'), el('p', 0, '走方格，轉角自動做圓。過河會變成橋，造價 4 倍。畫在舊路上就是升級。'), el('div.spec', 0, ROADS.slice(1).map(r => entry('road:' + r.id, r.name, r.desc, [['造價', `每格 ${cash(r.cost)}`], ['維護', `每格每月 $${r.upkeep}`], ['車流', `${r.cap} 倍`], ['車速', `${r.speed} 倍`], ['解鎖', MILESTONES[r.unlock].name]])))]],
   ['rail', 'transit', '捷運與鐵路', () => [el('h3', 0, '捷運與鐵路'), el('p', 0, '在「運輸」選高架捷運或高架鐵路，拉一條線就會通車。車站自己放好，靠近舊的軌道會自動接上、自動排路線，也能跨過馬路、河和另一種軌道。沿路蓋在馬路上方，不用拆房子。'), el('div.spec', 0, RAILS.map(r => entry('road:' + r.id, r.name, r.desc, r.k < 0 ? [['造價', `捷運 ${cash(RAILS[0].stop)}，鐵路 ${cash(RAILS[1].stop)}`], ['拆除', '退回兩成五'], ['解鎖', MILESTONES[r.unlock].name]] : [['造價', `每格 ${cash(r.cost)}，每站 ${cash(r.stop)}`], ['維護', `每格每月 $${r.upkeep}，每站 $${r.stopUp}`], ['站距', `約 ${r.gap} 格`], ['服務範圍', `沿路 ${r.range} 格`], ['解鎖', MILESTONES[r.unlock].name]])))]],
-  ...CATS.map(([k, n]) => [k, catIcon(k), n, k == 'farm' ? farmPage : k == 'transit' ? U => [...catPage(k, n)(U), ferryNote(el)] : catPage(k, n)]),
+  ...CATS.map(([k, n]) => [k, catIcon(k), n, k == 'farm' ? farmPage : k == 'transit' ? U => [...catPage(k, n)(U), ferryNote(el)] : k == 'park' ? U => [...catPage(k, n)(U), hillNote(el)] : catPage(k, n)]),
   ['cars', 'truck', '車輛', () => [el('h3', 0, '車輛'), el('p', 0, '每一台都走模擬算出來的真實路線。為了遠看也認得出來，車子比實際放大約 1.3 倍。'), el('div.spec', 0, CARS.map(([k, n, l, d]) => entry('v:' + k, n, d, [['車長', '約 ' + l]])))]],
   ['art', 'palette', '美術規則', artPage]];
 

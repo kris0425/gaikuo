@@ -10,9 +10,9 @@ import { WHO } from './world-walk.js';
 
 // 選造型用的小圖：每個人擺一個輕鬆走路的樣子
 for (const [n] of WHO) PROP['who_' + n] ||= k => bake(k, n, { hip: .16, knee: .06, sho: .2, elb: .3, spread: .1 }, { ...outfit(n, rng(.37)), s: 1 }, [0, 0, 0], .5);
-const SAY = { bank: ['水岸步道', '沿著水邊的木棧道，走累了有長椅，也看得到對岸。'], br: ['橋上', '風大一點。停下來看看水，再走過去。'], hill: ['山上的林子', '樹很密，慢慢走。'], stop: '搭上去就能到城市的另一頭。' };
+const SAY = { bank: ['水岸步道', '沿著水邊的木棧道，走累了有長椅，也看得到對岸。'], br: ['橋上', '風大一點。停下來看看水，再走過去。'], hill: ['山上的林子', '樹很密，慢慢走。'], trail: ['登山步道', '一階一階往上走，慢慢來。跟著路走就會到山頂。'], hut: ['半路的涼亭', '坐下來喝口水、吹吹風，再往上走。'], peak: ['山頂', '走到最高的地方了。旁邊那根小石柱是三角點，記得拍照。'], stop: '搭上去就能到城市的另一頭。' };
 // 站在哪裡能搭什麼
-const GO = { bus: ['bus', '公車'], hub: ['bus', '公車'], ferry: ['ferry', '渡輪'], wheel: ['wheel', '摩天輪'], amuse: ['amuse', '雲霄飛車'], zoo: ['zoo', '小火車'] }, RAIL = [['mrt', '捷運'], ['tra', '火車']], SIT = { wheel: '轉到最高的地方看得最遠', amuse: '坐穩了', zoo: '小火車繞園一圈' };
+const GO = { bus: ['bus', '公車'], hub: ['bus', '公車'], ferry: ['ferry', '渡輪'], gondola: ['gondola', '纜車'], wheel: ['wheel', '摩天輪'], amuse: ['amuse', '雲霄飛車'], zoo: ['zoo', '小火車'] }, RAIL = [['mrt', '捷運'], ['tra', '火車']], SIT = { gondola: '坐穩了，慢慢看風景。要下車就按鈴，到站再下', wheel: '轉到最高的地方看得最遠', amuse: '坐穩了', zoo: '小火車繞園一圈' };
 const DEAD = .13, PULL = 1.5; // 搖桿：推多少才算數；拖出去多遠底座就跟著走
 
 export function createWalkUI(U, C) {
@@ -47,7 +47,7 @@ export function createWalkUI(U, C) {
 
   /* ---------- 旁邊是什麼 ---------- */
   function about(q) {
-    if (!q) return null; if (q.farm) return [FARMS[q.farm].name, '', FARMS[q.farm].desc]; if (q.x === undefined) return [SAY[q.k][0], '', SAY[q.k][1]]; const i = C.sim.inspect(q.x, q.z), b = i.b; if (!i.title) return null; if (!b) return [i.title, i.sub, SAY.stop];
+    if (!q) return null; if (q.farm) return [FARMS[q.farm].name, '', FARMS[q.farm].desc]; if (q.x === undefined) return [q.name || SAY[q.k][0], q.y ? `海拔 ${q.y} 公尺` : '', SAY[q.k][1]]; const i = C.sim.inspect(q.x, q.z), b = i.b; if (!i.title) return null; if (!b) return [i.title, i.sub, SAY.stop];
     if (b.progress < 1) return [i.title, '施工中', '還在蓋，過一陣子再來看。']; const bad = i.problems.find(t => /廢棄|失火|火/.test(t)); return [i.title, b.kind == 'svc' ? i.sub : i.sub.split('・')[0], bad || (b.kind == 'svc' ? CAT[b.type]?.desc : cardOf(idOf(b))?.say) || ''] }
   function place(dt) { if (W().landed) off(); hops(); if (W().busy || W().aboard) return; const q = W().place, k = q?.k || ''; if (k != want) { want = k; wantT = k ? .3 : 1.1 } if (want == shown || (wantT -= dt) > 0) return; shown = want; let a = null; try { a = about(q) } catch (e) { console.error('旁邊是什麼', e) } if (a) { txt(V.ct, a[0]); txt(V.cs, a[1]); txt(V.cp, a[2]); V.card.hidden = false } cls(V.card, 'on', !!a) }
 

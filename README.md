@@ -24,7 +24,7 @@ node test/start.js     # 試跑一支測試，看到「全部正確」就對了
 ## 測試
 
 - `bash tools/test-all.sh`：一次跑 55 支，約二十分鐘，每支都要 `exit 0`。
-- `node test/farm.mjs`、`node test/ferry.mjs`：農漁村、渡輪的規則。`node test/walk-ui.js 390 844 touch light 存檔`：逛街。
+- `node test/farm.mjs`、`node test/ferry.mjs`、`node test/hills.mjs`：農漁村、渡輪、山上的規則。`node test/walk-ui.js 390 844 touch light 存檔`：逛街。
 - `node test/replay.mjs`：時光回放，演完要和真的城市一模一樣。
 - `node test/slice.mjs`：一天分段算和一口氣算完全一樣。`node test/hand.js`：背景幫手做的模型和自己做的一樣。
 - `node test/start.js`、`node test/play.js river`：開始畫面、實際蓋一座城市。

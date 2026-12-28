@@ -98,7 +98,9 @@ export function mixHills(S) {
     hikeMin(len, up) { return Math.max(2, Math.round(len / 45 + up / 7)) }, rideMin(len) { return Math.max(1, Math.round(len / 230 + .6)) },
 
     // ── 放的時候說會怎樣 ──
-    hillLink(key, x, z, w, d, rot, me = 0) {
+    hillKnown(key, x, z, rot, me = 0) { const c = this._hl0; return c && c.sig === this.hillNet().sig ? c.m.get([key, x, z, rot, me].join()) : undefined },
+    hillLink(key, x, z, w, d, rot, me = 0) { const old = this.hillKnown(key, x, z, rot, me); if (old) return old; const sig = this.hillNet().sig; if (this._hl0?.sig !== sig || this._hl0.m.size > 60) this._hl0 = { sig, m: new Map }; const v = this._link(key, x, z, w, d, rot, me); this._hl0.m.set([key, x, z, rot, me].join(), v); return v },
+    _link(key, x, z, w, d, rot, me) {
       const net = this.hillNet(), p = this.padAt(key, x, z, w, d, rot), poles = net.lines.flatMap(l => l.T.map(t => l.P(t.s))), mine = q => q.x === x && q.z === z; if (key === 'trail') { const c = this._climb({ x, z, rot }, this._walkOk(net.pads, poles)); if (!c.ok) return { ok: false, why: c.say, tip: c.say }; const top = this._peak(c.top), pts = this._lay([[c.g.x, c.g.z], ...c.nodes.map(k => [nodeX(k), nodeZ(k)])], .1, top.y, top), len = pts[pts.length - 1].s; return { ok: true, len, up: top.y, min: this.hikeMin(len, top.y), pts, top } }
       if (key === 'gondola') {
         const S = net.stations.filter(q => q.id !== me).map(q => ({ q, L: Math.hypot(q.p.cx - p.cx, q.p.cz - p.cz) })).sort((a, b) => a.L - b.L), wait = [...this.buildings.values()].filter(b => b.type === 'gondola' && b.id !== me && b.progress < 1); if (!S.length && !wait.length) return { ok: false, first: true, why: '這是第一座。再蓋一座，距離剛好就會自己拉起鋼索', tip: '第一座，再蓋一座就通車' }; for (const b of wait) { const q = this.padOf(b); S.push({ q: { b, id: b.id, p: q, y: q.y, lines: [], name: this.hillName(b) }, L: Math.hypot(q.cx - p.cx, q.cz - p.cz), wait: 1 }) } S.sort((a, b) => a.L - b.L);
