@@ -9,7 +9,7 @@ const W = (map, k) => { const q = new Sim({ map, seed: .37 }); q.disasters = fal
 const NEW = ['bigwind', 'bigtower', 'recyc', 'care', 'firebox', 'koban', 'kinder', 'play', 'garden', 'dog', 'court', 'skate', 'pool', 'tudi', 'church', 'fount', 'ubike', 'depot'];
 
 part('all', () => { // 每一種都蓋得起來、扣對錢、存檔讀得回來
-  for (const c of CATALOG) { const s = base(); s.milestone = 9; const m = s.stats.money, b = c.shore ? 0 : put(s, c.key); if (c.shore) continue; ok(b, `${c.name}蓋得起來`); if (!b) continue; ok(m - s.stats.money === c.cost, `${c.name}扣款`, m - s.stats.money); days(s, 40); const j = JSON.parse(JSON.stringify(s.serialize())), t = Sim.load ? Sim.load(j) : new Sim(j); ok([...t.buildings.values()].some(q => q.type === c.key), `${c.name}存檔`) }
+  for (const c of CATALOG) { const s = base(); s.milestone = 9; const m = s.stats.money, b = c.shore || c.mt ? 0 : put(s, c.key); if (c.shore || c.mt) continue; /* 山上的在 hills.mjs */ ok(b, `${c.name}蓋得起來`); if (!b) continue; ok(m - s.stats.money === c.cost, `${c.name}扣款`, m - s.stats.money); days(s, 40); const j = JSON.parse(JSON.stringify(s.serialize())), t = Sim.load ? Sim.load(j) : new Sim(j); ok([...t.buildings.values()].some(q => q.type === c.key), `${c.name}存檔`) }
   for (const k of NEW) { const c = CAT[k]; ok(c && c.name && c.desc && c.desc.length > 8 && c.cost > 0 && c.upkeep > 0 && c.unlock < MILESTONES.length, `${k} 資料完整`) }
   // 每一級升格都有新東西可以蓋
   const n = MILESTONES.slice(0, 8).map((_, i) => CATALOG.filter(c => c.unlock === i).length); /* 最後兩級給的是獎金和土地 */ ok(n.every(v => v > 0), '每一級都有解鎖', n.join(' '));
