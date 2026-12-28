@@ -36,7 +36,7 @@ export const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 const cache = new Map, queue = [], NIGHT = '<svg viewBox="0 0 100 100"><rect width="100" height="100" rx="10" fill="#141d42"/></svg>';
 export function thumb(key, size = 128, art) {
   const box = el('span.thumb', { html: art || (key.startsWith('f:') ? NIGHT : blockArt(key)) }), have = cache.get(key + size);
-  if (have) use(box, have); else if (have !== null) queue.push([box, key, size]); return box }
+  if (key.startsWith('i:')) use(box, `./img/${key.slice(2)}.png`); /* 畫好的小圖 */ else if (have) use(box, have); else if (have !== null) queue.push([box, key, size]); return box }
 function use(box, src) { const im = el('img', { alt: '', draggable: false, src }); im.decoding = 'async'; box.replaceChildren(im) }
 export function thumbTick(ms = 5) {
   const t = performance.now(); let skip = 0;
