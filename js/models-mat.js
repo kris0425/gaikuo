@@ -71,6 +71,7 @@ vec3 mRef(vec3 d, vec3 wp, float fl){ float a=atan(d.z,d.x), y=d.y; vec3 s=mix(u
  { float fx=fract((a*9.+floor(wp.x*.02)*.7+floor(wp.z*.02)*.9))*5.; wn=step(.35,fract(fx))*step(.4,fract(y*46.)); }
 #endif
  float bx=a*9.+floor(wp.x*.02)*.7+floor(wp.z*.02)*.9, bi=floor(bx), bh=.05+.30*h21(vec2(bi,3.7))*step(.22,h21(vec2(bi,9.1))); /* 水面朝上：映的是天空和遠遠的樹影，不要一格一格的假大樓 */ bh=mix(bh,.05+.07*vn(vec2(a*7.,3.)),fl); wn*=1.-fl; vec3 bc=uSkyHor*(.34+.22*h21(vec2(bi,1.3)))*(1.-.25*wn); s=mix(mix(bc,uSkyHor*vec3(.42,.50,.44),fl),s,smoothstep(-.004-.05*fl,.006+.05*fl,y-bh)); return mix(uSkyHor*.30,s,smoothstep(-.10,.0,y)); }
+uniform sampler2D uRel; float hB(vec2 p){ return texture2D(uRel,(p/2048.+.5)*(256./257.)+.5/257.).r*127.5; } // 這裡的地面多高
 #ifndef M_STATE
 uniform sampler2D uLM;
 #endif
@@ -119,7 +120,7 @@ const FEMI = /* glsl */`#include <emissivemap_fragment>
  float gn=pow(max(0.,dot(rd,uSunDir)),isW?420.:90.)*(1.-rec); sk+=uSunCol*gn*(isW?2.6:.55)*(1.-uNight); float k=pr*fr*(1.-uLayer)*(1.-vSt.z*.7)*(1.-rec*.5); diffuseColor.rgb*=1.-k*.8; totalEmissiveRadiance+=sk*k*(isW?vec3(1.):diffuseColor.rgb*1.5); }
  totalEmissiveRadiance+=lfE;
  #ifndef M_STATE
- if(uNight>.02){ vec3 lm=texture2D(uLM,vWp.xz/2048.+.5).rgb; totalEmissiveRadiance+=diffuseColor.rgb*lm*uNight*(1.-uLayer)*(.62+.38*mN.y)*exp(-max(vWp.y,0.)*.10)+al*.018*uNight; }
+ if(uNight>.02){ vec3 lm=texture2D(uLM,vWp.xz/2048.+.5).rgb; totalEmissiveRadiance+=diffuseColor.rgb*lm*uNight*(1.-uLayer)*(.62+.38*mN.y)*exp(-max(vWp.y-hB(vWp.xz),0.)*.10)+al*.018*uNight; }
  #endif
  float pw=vSt.x*(1.-step(.5,vSt.z))*live*uGlow;
  #ifdef M_STATE
@@ -135,7 +136,7 @@ const FEMI = /* glsl */`#include <emissivemap_fragment>
  else if(mFx==16.) totalEmissiveRadiance+=al*(.42*day+1.05*uNight)*(1.-uLayer);
  else if(mFx==15.) totalEmissiveRadiance+=vec3(1.,.85,.6)*pane*(.24+.9*dot(tx.rgb,vec3(.33)))*uNight*pw;
  else if(mFx==8.) totalEmissiveRadiance+=al*(vMt.x==M_WATER?.62:pane)*uNight*1.5*pw;
- else if(mFx==21.) totalEmissiveRadiance+=al*vec3(1.,.92,.80)*uNight*.62*exp(-max(vWp.y,0.)*.028)*pw;
+ else if(mFx==21.) totalEmissiveRadiance+=al*vec3(1.,.92,.80)*uNight*.62*exp(-max(vWp.y-hB(vWp.xz),0.)*.028)*pw;
  else if(mFx==9.) totalEmissiveRadiance+=al*(.25+uNight*1.6)*(1.-uLayer);
  else if(mFx==2.) totalEmissiveRadiance+=al*(.2+1.6*step(.5,fract(uTime*1.6)))*(.35+.65*uNight)*pw; }
 `;
@@ -161,7 +162,7 @@ function patch(m, state, depth) {
   }; m.customProgramCacheKey = () => 'city' + (state ? 1 : 0) + (depth ? 'd' : '') + (m.userData.ghost ? 'g' : ''); return m
 }
 export function makeMaterials(T, atlas) {
-  Object.assign(U, { uAtlas: { value: atlas }, uNight: { value: 0 }, uTime: { value: 0 }, uLayer: { value: 0 }, uLit: { value: .62 }, uGlow: { value: 1 }, uShop: { value: 1 }, uSkyTop: { value: new T.Color('#5b9bd6') }, uSkyHor: { value: new T.Color('#dcebf2') }, uLM: { value: null }, uShow: { value: new T.Vector4(0, 0, 0, 0) }, uSunDir: { value: new T.Vector3(-.42, .68, .6) }, uSunCol: { value: new T.Color(3.6, 3.4, 3) }, uWx: { value: new T.Vector4 }, uSnow: { value: 0 }, uSea: { value: new T.Vector4(0, 1, 0, 0) }, uWind: { value: new T.Vector4(.1, .03, .1, 0) } });
+  Object.assign(U, { uAtlas: { value: atlas }, uNight: { value: 0 }, uTime: { value: 0 }, uLayer: { value: 0 }, uLit: { value: .62 }, uGlow: { value: 1 }, uShop: { value: 1 }, uSkyTop: { value: new T.Color('#5b9bd6') }, uSkyHor: { value: new T.Color('#dcebf2') }, uLM: { value: null }, uRel: { value: null }, uShow: { value: new T.Vector4(0, 0, 0, 0) }, uSunDir: { value: new T.Vector3(-.42, .68, .6) }, uSunCol: { value: new T.Color(3.6, 3.4, 3) }, uWx: { value: new T.Vector4 }, uSnow: { value: 0 }, uSea: { value: new T.Vector4(0, 1, 0, 0) }, uWind: { value: new T.Vector4(.1, .03, .1, 0) } });
   materials.building = patch(new T.MeshLambertMaterial(), 1); materials.vehicle = patch(new T.MeshLambertMaterial(), 0); materials.prop = materials.vehicle;
   materials.depth = patch(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }), 1, 1); materials.propDepth = patch(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }), 0, 1);
   const g = new T.MeshLambertMaterial({ transparent: true, opacity: .78, depthWrite: true }); g.userData = { ghost: 1, own: { uGhost: { value: new T.Color('#7fe0a8') } } }; g.uniforms = g.userData.own; materials.ghost = patch(g, 0); return materials

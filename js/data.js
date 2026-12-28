@@ -121,6 +121,12 @@ export const CATALOG = [
   { key: 'beach', cat: 'park', name: '海水浴場', w: 4, d: 2, cost: 16000, upkeep: 200, unlock: 4, park: 4, shop: 50, range: 24, sub: '熱鬧', open: 1, shore: true, swim: 1, jobs: 14, desc: '沙灘、陽傘、救生員。要緊鄰水邊，水太髒就沒人想下去。' },
   { key: 'zoo', cat: 'park', name: '動物園', w: 5, d: 4, cost: 64000, upkeep: 900, unlock: 5, park: 6, shop: 160, range: 36, sub: '熱鬧', open: 1, jobs: 60, unique: true, desc: '長頸鹿、貓熊、台灣黑熊和企鵝，還有繞園區的小火車。' },
   { key: 'amuse', cat: 'park', name: '遊樂園', w: 5, d: 4, cost: 98000, upkeep: 1300, unlock: 5, park: 5, shop: 320, range: 34, noise: 3, sub: '熱鬧', open: 1, jobs: 90, unique: true, desc: '雲霄飛車、摩天輪、旋轉木馬，晚上整片亮起來。' },
+  // 山上：mt 1＝山的一份子（走步道、搭纜車才到得了，js/sim-hills.js）；hill 1＝可以蓋在山坡上
+  { key: 'trail', cat: 'park', name: '登山口', w: 1, d: 1, cost: 3200, upkeep: 45, unlock: 1, park: 2.6, range: 16, sub: '山上', off: 1, open: 1, mt: 1, jobs: 1, desc: '放在山腳，木棧步道自己沿著山坡鋪到山頂，中途有涼亭，山頂有平台。' },
+  { key: 'gondola', cat: 'park', name: '纜車站', w: 2, d: 2, cost: 18000, upkeep: 230, unlock: 3, park: 2.6, shop: 80, range: 18, sub: '山上', off: 1, open: 1, mt: 1, hill: 1, jobs: 10, desc: '兩座以上、距離剛好就自動拉起鋼索。平地、山坡都能蓋，坐在車廂裡看風景。' },
+  { key: 'view', cat: 'park', name: '觀景台', w: 1, d: 1, cost: 5200, upkeep: 60, unlock: 2, park: 2.2, shop: 45, range: 14, sub: '山上', off: 1, open: 1, mt: 1, hill: 1, jobs: 1, desc: '架在山坡上的木平台。傍晚看夕陽，晚上整座城市的燈都在腳下。' },
+  { key: 'camp', cat: 'park', name: '露營區', w: 2, d: 2, cost: 8000, upkeep: 95, unlock: 2, park: 2.6, shop: 90, range: 16, sub: '山上', off: 1, open: 1, mt: 1, hill: 1, jobs: 4, desc: '在山坡上整平一塊地，搭帳篷、升營火，晚上掛起一串串小燈。' },
+  { key: 'tea', cat: 'park', name: '山上茶館', w: 2, d: 2, cost: 15000, upkeep: 170, unlock: 3, park: 2.8, shop: 140, range: 18, sub: '山上', off: 1, open: 1, mt: 1, hill: 1, jobs: 12, desc: '兩層木造茶館掛滿紅燈籠，看著山景喝茶。旁邊有茶園，客人更多。' },
   { key: 'ubike', cat: 'transit', name: '公共自行車站', w: 1, d: 1, cost: 800, upkeep: 18, unlock: 2, bike: .2, range: 7, off: 1, open: 1, desc: '兩站之間騎車來回，短程就不開車。' },
   { key: 'bus', cat: 'transit', name: '公車站', w: 1, d: 1, cost: 1500, upkeep: 60, unlock: 3, transit: .22, range: 9, desc: '至少兩站才會通車，讓附近的人少開車。' },
   { key: 'depot', cat: 'transit', name: '客運轉運站', w: 3, d: 2, cost: 12000, upkeep: 260, unlock: 4, transit: .34, range: 16, as: 'bus', hub: 1, jobs: 24, desc: '五個月台，一座就能通車，跟公車站串在一起。' },
