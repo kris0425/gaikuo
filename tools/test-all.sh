@@ -24,6 +24,7 @@ R k7 node test/hand.js; R r1 node test/replay.mjs; wait
 R p1 node test/parade.mjs; wait
 R p2 env PART=1 node test/parade-ui.js 390 844 touch light $S/cities/bay.json; R p3 env PART=2 node test/parade-ui.js 1280 800 desk dark $S/cities/delta.json; wait
 R o1 node test/ride-ui.js 390 844 touch light $S/cities/deltaY.json; R o2 node test/ride-ui.js 1280 800 desk dark $S/cities/deltaR.json; wait
+R dr1 node test/drive-ui.js 390 844 touch light $S/cities/bay.json; R dr2 node test/drive-ui.js 1280 800 desk dark $S/cities/deltaR.json; wait
 R r2 env PART=1 node test/replay-ui.js 390 844 touch light $S/cities/bay.json; R r3 env PART=2 node test/replay-ui.js 1280 800 desk dark $S/cities/delta.json; wait
 R q1 node test/quest.mjs; R q2 node test/quest-ui.js 390 844 touch light; wait
 R q3 node test/quest-ui.js 844 390 touch dark; R q4 node test/quest-ui.js 1280 800 desk light; wait

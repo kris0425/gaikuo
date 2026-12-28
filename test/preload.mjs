@@ -1,5 +1,5 @@
 // 開頁時一次把所有程式檔都叫下來，不要一批等一批。node test/preload.mjs 檢查 index.html 的清單；加 write 就改寫
-import fs from 'fs'; import path from 'path'; const D = new URL('..', import.meta.url).pathname, seen = new Set, order = [];
+import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; const D = fileURLToPath(new URL('..', import.meta.url)), seen = new Set, order = [];
 function walk(f) { if (seen.has(f)) return; seen.add(f); const t = fs.readFileSync(D + f, 'utf8'); for (const m of t.matchAll(/(?:from\s*|import\s*\(?\s*|import\s+)['"](\.[^'"]+\.js)['"]/g)) { const g = path.posix.join(path.posix.dirname(f), m[1]); if (!/mock\.js$/.test(g)) walk(g) } order.push(f) }
 walk('js/main.js'); walk('js/sim.js'); /* main.js 看網址決定要不要用假資料，程式自己看不出來 */ const T3 = JSON.parse(fs.readFileSync(D + 'index.html', 'utf8').match(/<script type="importmap">(.*?)<\/script>/)[1]).imports.three;
 const want = [`<link rel="modulepreload" href="${T3}">`, ...order.reverse().map(f => `<link rel="modulepreload" href="./${f}">`)].join('\n');
