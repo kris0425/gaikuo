@@ -1,0 +1,27 @@
+街廓 車輛模型的來源
+車輛都是別人用建模軟體做好、開放使用的模型。使用時改了這些地方：放大約 1.2 倍、減面、丟掉看不見的內裝、把貼圖換成單色、換車色與加上塗裝，並盡量拿掉廠牌標誌與車牌文字。
+本遊戲和這些作者、車廠沒有關係，他們也沒有為本遊戲背書。
+
+OpenX Assets（github.com/vevalabs/openx-assets，2026-10-15 版），授權 MPL-2.0 與 CC BY 4.0，整理：Dogan Ulus
+  轎車、計程車、警車　原作 Armored Wave（sketchfab.com/armoredwave）
+  掀背車　原作 Daniel Zhabotinsky（sketchfab.com/DanielZhabotinsky）
+  休旅車　原作 razor24（sketchfab.com/razor24）
+  跑車　原作 Blue3D（sketchfab.com/Blueberry12）
+  廂型車　原作 kekomag（sketchfab.com/kekomag）
+  救護車　原作 Max（sketchfab.com/Max-7215）
+3dcity-assets（github.com/mvb78/3dcity-assets），授權 CC BY 4.0，作者 Michael van Bonn, 3dcity.live
+  貨車、垃圾車、公車、消防車的車身、警車與救護車的警示燈
+"Asia 3D Assets" by PandhuWibowo（github.com/PandhuWibowo/asia-3d-assets），授權 CC BY 4.0，已修改
+  三款機車、第二款公車
+Gazebo Models（github.com/osrf/gazebo_models），授權 CC BY 3.0，作者 Nate Koenig
+  消防車的雲梯
+
+《午夜追緝》的車（玩家提供，從遊戲檔 KIT 轉來，資料在 js/models-vehdata2.js；授權依該遊戲的 README 與原下載頁）
+  Designersoup Low Poly Car Pack Vol.1／Vol.2（designersoup.itch.io）：五門掀背車、七人座（自用與計程車）、八〇年代掀背車、雙人小車、老金龜車、越野車、皮卡、經典跑車、賽車。可用於遊戲、免署名，不可轉售或公開分享原始模型檔
+  Free Car Low Poly（A_R7，作者 IceMaan，icemaan.itch.io/free-car-low-poly）：一款超級跑車。CC0
+  JDM Style LowPoly Car Pack（作者 Nep3nthe）：四款日系跑車、山道掀背車。Unity Asset Store 付費素材，公開發佈前要確認有買授權
+  Low Poly Cars (Free)（Unity 素材包）：老派轎跑、老式警車。授權未附
+  美式肌肉車、另一款超級跑車、紅色遊覽車：壓縮檔內未附作者與授權，公開發佈前要先確認
+
+授權全文
+  CC BY 4.0：creativecommons.org/licenses/by/4.0　CC BY 3.0：creativecommons.org/licenses/by/3.0　MPL 2.0：mozilla.org/MPL/2.0

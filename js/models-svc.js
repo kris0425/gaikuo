@@ -2,10 +2,11 @@
 import { ground, uvq, patch, tank, shed, stair, ac, planter, bush, tree, scooters, carP, CARC, signV, signH, awning, balcony, garden, pergola, solar, antenna, flagpole, fence, wallB, lathe, loft, spin, STEEL, GREENS, FX, SPR, shade, mixc, col, rect } from './models-parts.js';
 import { inset, ngon, META } from './models-kit.js';
 import { stack } from './models-grow.js';
-import { VEH, PROP } from './models-props.js';
+import { veh as parkVeh } from './models-veh.js';
+import { PROP } from './models-props.js';
 import { water } from './models-water.js';
 import { transit } from './models-bus.js';
-const W = '#ffffff', veh = (k, n, x, z, ry, y = .12) => k.d(() => k.at(x, y, z, ry, () => VEH[n][1](k)));
+const W = '#ffffff', veh = (k, n, x, z, ry, y = .12) => k.d(() => k.at(x, y, z, ry, () => parkVeh(k, n)));
 // 圓燈罩
 const globe = (k, x, y, z, r, c, L = 'emit', n = 8, m = 4) => k.part(() => { const n0 = k.n, q = col(c), id = META[L].i; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const b = (j / m - .5) * Math.PI, a = i / n * Math.PI * 2, X = Math.sin(a) * Math.cos(b), Y = Math.sin(b), Z = Math.cos(a) * Math.cos(b); k.v(x + X * r, y + Y * r, z + Z * r, X, Y, Z, .5, .5, q, id) } for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = n0 + j * (n + 1) + i, b = a + n + 1; if (j) k.i.push(a, a + 1, b + 1); if (j < m - 1) k.i.push(a, b + 1, b) } });
 const lamps = (k, a) => k.d(() => { for (const [x, z] of a) { k.tube([x, .1, z], [x, 4.2, z], .09, 4, 'plain', '#5d6a70'); k.as(FX.NIGHT, () => globe(k, x, 4.4, z, .36, '#fff4d6')); (k.glow ||= []).push([x, z, '#ffd89a', 7]) } });
