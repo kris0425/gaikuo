@@ -25,6 +25,7 @@ export const pct = v => Math.round((v || 0) * 100) + '%';
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const ymd = d => { d = Math.max(0, Math.floor(d || 0)); return [Math.floor(d / 360) + 1, Math.floor(d % 360 / 30) + 1, d % 30 + 1] };
 export const dateText = d => { const [y, m, k] = ymd(d); return `第 ${y} 年 ${m} 月 ${k} 日` };
+export const KINDS = { phone: '手機', pad: '平板', pc: '電腦' };
 export function ago(t) { const s = (Date.now() - t) / 1000; if (!(s >= 0)) return ''; if (s < 60) return '剛剛'; if (s < 3600) return Math.floor(s / 60) + ' 分鐘前'; if (s < 86400) return Math.floor(s / 3600) + ' 小時前'; if (s < 86400 * 30) return Math.floor(s / 86400) + ' 天前'; const d = new Date(t); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}` }
 
 const KEY = 'jiekuo.ui.v1';

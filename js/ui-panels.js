@@ -3,7 +3,7 @@ import { CATALOG, CATS, ZONES, ZKEY, ROADS, RAILS, LINES, MILESTONES, LAYER, LOA
 import { MAPS } from './map.js';
 import { newCity } from './ui-new.js';
 import { megaNew } from './ui-mega.js';
-import { el, add, txt, cls, css, attr, num, cash, plus, pct, clamp, ymd, dateText, ago, settings } from './ui-kit.js';
+import { el, add, txt, cls, css, attr, num, cash, plus, pct, clamp, ymd, dateText, ago, settings, KINDS } from './ui-kit.js';
 import { ico } from './ui-icons.js';
 import { KEY, MOD, ALT } from './ui-pc.js';
 
@@ -143,17 +143,17 @@ export function makePanels(U) {
 
   P.saves = only => {
     let dl = null; const pick = el('input', { type: 'file', accept: '.json,application/json', hidden: true, 'aria-label': '選存檔檔案', onchange: async () => { const f = pick.files[0]; pick.value = ''; if (!f) return; say('讀取中…'); let r; try { r = f.size > 8e6 ? null : await api.importSave(await f.text()) } catch { } say(r?.ok ? `已收下「${r.name}」，按「讀取」就能接著玩。` : r?.reason || '這個檔案讀不出來。', !r?.ok); A.play(r?.ok ? 'coin' : 'no'); draw() } });
-    const say = (t, bad) => { msg.textContent = t; cls(msg, 'dn', !!bad) }, file = api.importSave && el('div.savefile', 0, btn('#save-file', '從檔案讀入', 'load', () => pick.click()), el('p.note', 0, '換手機或換版本玩：先把城市匯出成檔案，再到那邊讀入。'), pick);
+    const say = (t, bad) => { msg.textContent = t; cls(msg, 'dn', !!bad) }, file = api.importSave && el('div.savefile', 0, btn('#save-file', '從檔案讀入', 'load', () => pick.click()), el('p.note', 0, api.cloud ? '同一個帳號登入，手機和電腦會自己接著玩。要換到別的版本，才需要匯出成檔案，再到那邊讀入。' : '進度只留在這台裝置。換裝置或換版本玩：先把城市匯出成檔案，再到那邊讀入。'), pick);
     const list = el('ul.saves', 0, el('li.note', 0, '讀取中…')), msg = el('p.note#save-msg', { role: 'status' }), now = !only && el('div.now', 0, el('div', 0, el('b', 0, api.cityName), el('div.note', 0, `人口 ${num(sim().stats.pop)}・${dateText(sim().day)}`)), btn('.main#save-now', '存檔', 'save', e => doSave(e, false)), btn('#save-as', '另存一份', null, e => doSave(e, true)));
-    async function doSave(e, as) { const b = e.currentTarget; b.disabled = true; msg.textContent = '存檔中…'; let r; try { r = await api.save(as) } catch { r = { ok: false, reason: '存檔時出錯了，請再試一次。' } } b.disabled = false; if (r === true) r = { ok: true }; msg.textContent = r?.ok ? '已存檔' + (r.cloud ? '，換一台裝置也讀得到。' : '，存在這台裝置裡。') : r?.reason || '沒有存成功，請再試一次。'; cls(msg, 'dn', !r?.ok); A.play(r?.ok ? 'coin' : 'no'); draw() }
-    async function draw() {
-      let a = []; try { a = await api.listSaves() || [] } catch { msg.textContent = '讀不到存檔清單。' } if (!list.isConnected) return; if (!a.length) return list.replaceChildren(el('li.note', { style: 'padding:1.125rem 0' }, '還沒有存檔。'));
+    async function doSave(e, as) { const b = e.currentTarget; b.disabled = true; msg.textContent = '存檔中…'; let r; try { r = await api.save(as) } catch { r = { ok: false, reason: '存檔時出錯了，請再試一次。' } } b.disabled = false; if (r === true) r = { ok: true }; msg.textContent = r?.ok ? r.split ? '別台也存過這份，所以這次另外存成一份。' : '已存檔' + (r.cloud ? '，換一台裝置也讀得到。' : '，存在這台裝置裡。') : r?.reason || '沒有存成功，請再試一次。'; cls(msg, 'dn', !r?.ok); A.play(r?.ok ? 'coin' : 'no'); draw() }
+    let sig = ''; async function draw(w) {
+      let a = []; try { a = await api.listSaves(w) || [] } catch { msg.textContent = '讀不到存檔清單。' } if (!list.isConnected) return; const k = a.map(s => s.id + s.when + s.where).join(); if (w === 0 && k == sig) return; sig = k; if (!a.length) return list.replaceChildren(el('li.note', { style: 'padding:1.125rem 0' }, '還沒有存檔。'));
       list.replaceChildren(...a.map(s => {
         const del = el('button.x', { 'aria-label': '刪除 ' + s.name, title: '刪除', ico: 'garbage' }), go = btn('', '讀取', null, async () => { go.disabled = true; let ok = false; try { ok = await api.load(s.id, s.when) } catch { } if (ok) { d.close(); A.play('fanfare') } else { go.disabled = false; msg.textContent = '這份存檔讀不出來。'; cls(msg, 'dn', 1); A.play('no') } }, { 'data-load': s.id });
         del.onclick = async () => { if (!del.ask) { del.ask = 1; del.className = 'btn main'; del.replaceChildren('刪除'); A.play('ask'); setTimeout(() => { if (del.isConnected) { del.ask = 0; del.className = 'x'; del.innerHTML = ico('garbage') } }, 4000); return } await api.deleteSave?.(s.id); A.play('doze'); draw() };
         const out = dl && api.exportSave && el('button.x', { 'aria-label': '匯出 ' + s.name, title: '匯出成檔案', ico: 'share' }); if (out) out.onclick = async () => { out.disabled = true; try { const f = await api.exportSave(s.id); if (!f) throw 0; await dl.save({ filename: `街廓-${f.name.replace(/[\\/:*?"<>|\s]+/g, '')}.json`, data: new Blob([f.text], { type: 'application/json' }) }); say('已匯出「' + f.name + '」。'); A.play('coin') } catch (e) { if (e?.code != 'declined') { say(e?.code == 'rate_limited' ? '存得太快了，等一下再按。' : '沒有匯出成功，請再試一次。', 1); A.play('no') } } out.disabled = false };
-        const [y, m] = ymd(s.day); return el('li', 0, el('div', 0, el('b', 0, s.name || '未命名'), el('small', 0, `人口 ${num(s.pop)}・第 ${y} 年 ${m} 月`), el('small', 0, [s.auto && (s.id == 'autoq' ? '挑戰的自動存檔' : '自動存檔'), ago(+new Date(s.when)), { cloud: '雲端', both: '雲端', local: '這台裝置' }[s.where]].filter(Boolean).join('・'))), go, out, api.deleteSave && del) })) }
-    const d = U.dialog({ title: only ? '讀取存檔' : '存檔與讀檔', body: [now, msg, list, file] }); draw(); (async () => { try { dl = await window.claude?.use?.('downloads') || null } catch { } if (dl && list.isConnected) draw() })() };
+        const [y, m] = ymd(s.day); return el('li', 0, el('div', 0, el('b', 0, s.name || '未命名'), el('small', 0, `人口 ${num(s.pop)}・第 ${y} 年 ${m} 月`), el('small', 0, [s.auto && (KINDS[s.by] || '') + (/^autoq/.test(s.id) ? '挑戰的自動存檔' : (s.by ? '的' : '') + '自動存檔'), ago(+new Date(s.when)), { cloud: '雲端', both: '雲端', local: '這台裝置' }[s.where]].filter(Boolean).join('・'))), go, out, api.deleteSave && del) })) }
+    const d = U.dialog({ title: only ? '讀取存檔' : '存檔與讀檔', body: [now, msg, list, file], onclose: () => off?.() }), off = api.watch?.(() => draw(0)); draw(); (async () => { try { dl = await window.claude?.use?.('downloads') || null } catch { } if (dl && list.isConnected) draw() })() };
 
   P.newCity = () => newCity(U, { api, audio: A, btn, sim, S });
 
