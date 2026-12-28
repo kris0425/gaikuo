@@ -1,7 +1,7 @@
 // 找破洞：node test/models-holes.mjs [前綴] [印幾名]　從 8 個方位、2 種俯角看每一個模型，看得到牆的背面就是有洞（少一面牆、屋頂沒對齊、整塊歪掉）
 // 不需要瀏覽器。每個方向畫一張小深度圖，最前面那一層如果是背面就記下來，連成一大片才算洞；細欄杆、單面的招牌只有一小條，不會被當成洞
 import * as T from '../.work/web/node_modules/three/build/three.module.js';
-import { ZONES, CATALOG } from '../js/data.js'; const M = await import(process.env.MOD || '../js/models.js'); M._node?.(T); const { META } = M, pre = process.argv[2] || '', top = +process.argv[3] || 25, part = (process.env.PART || '0/1').split('/').map(Number);
+import { ZONES, CATALOG } from '../js/data.js'; const M = await import(process.env.MOD || '../js/models.js'); await M.loadVehicles(); M._node?.(T); const { META } = M, pre = process.argv[2] || '', top = +process.argv[3] || 25, part = (process.env.PART || '0/1').split('/').map(Number);
 const S = 150, Z = new Float32Array(S * S), F = new Int8Array(S * S), Q = new Int32Array(S * S), leaf = new Set(Object.values(META).filter(m => /leaf|water|net|mesh|glass2/.test(m.name || '')).map(m => m.i));
 // 回傳最大的一片洞有幾平方公尺，和從哪個方向看到的
 function holes(g) {

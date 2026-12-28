@@ -2,7 +2,7 @@
 import * as THREE from '../.work/web/node_modules/three/build/three.module.js'; import { readFileSync } from 'fs';
 const store = new Map; globalThis.localStorage ??= { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }; globalThis.matchMedia ??= () => ({ matches: false });
 const M = await import('../js/models.js'), { CATALOG, ZKEY } = await import('../js/data.js'), D = await import('../js/ui-deck.js'); let bad = 0, n = 0; const ok = (t, v, x = '') => { n++; if (!v) { bad++; console.log('  FAIL', t, x) } };
-M._node(THREE); const K = M.kinds(), C = D.cards(), src = readFileSync(new URL('../js/ui-deck.js', import.meta.url), 'utf8');
+await M.loadVehicles(); M._node(THREE); const K = M.kinds(), C = D.cards(), src = readFileSync(new URL('../js/ui-deck.js', import.meta.url), 'utf8');
 ok('卡片不重複', new Set(C.map(c => c.id)).size == C.length); ok('每一種設施都有卡', CATALOG.every(c => D.cardOf(c.key))); ok('房子的種類都有卡', K.every(k => D.cardOf(k.id))); const names = new Map; for (const c of C) { const o = names.get(c.name); ok('名字不重複 ' + c.name, !o, o); names.set(c.name, c.id) }
 for (const c of C) { ok('有名字 ' + c.id, c.name && !/undefined/.test(c.name)); ok('介紹長度剛好 ' + c.name, c.say && c.say.length >= 8 && c.say.length <= 42, [c.say?.length, c.say]); if (c.zone) { ok('有自己的介紹 ' + c.name, c.say != ZKEY[c.zone].desc); ok('等級合理 ' + c.name, c.lv[0] >= 1 && c.lv[1] <= ZKEY[c.zone].cells.length && c.lv[0] <= c.lv[1], c.lv) } }
 // 介紹表裡沒有多出來的（種類改名或拿掉時會發現）

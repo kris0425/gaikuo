@@ -1,0 +1,20 @@
+街廓 車輛模型的來源
+車輛都是別人用建模軟體做好、開放使用的模型。使用時改了這些地方：放大約 1.2 倍、減面、丟掉看不見的內裝、把貼圖換成單色、換車色與加上塗裝，並盡量拿掉廠牌標誌與車牌文字。
+本遊戲和這些作者、車廠沒有關係，他們也沒有為本遊戲背書。
+
+OpenX Assets（github.com/vevalabs/openx-assets，2026-10-15 版），授權 MPL-2.0 與 CC BY 4.0，整理：Dogan Ulus
+  轎車、計程車、警車　原作 Armored Wave（sketchfab.com/armoredwave）
+  掀背車　原作 Daniel Zhabotinsky（sketchfab.com/DanielZhabotinsky）
+  休旅車　原作 razor24（sketchfab.com/razor24）
+  跑車　原作 Blue3D（sketchfab.com/Blueberry12）
+  廂型車　原作 kekomag（sketchfab.com/kekomag）
+  救護車　原作 Max（sketchfab.com/Max-7215）
+3dcity-assets（github.com/mvb78/3dcity-assets），授權 CC BY 4.0，作者 Michael van Bonn, 3dcity.live
+  貨車、垃圾車、公車、消防車的車身、警車與救護車的警示燈
+"Asia 3D Assets" by PandhuWibowo（github.com/PandhuWibowo/asia-3d-assets），授權 CC BY 4.0，已修改
+  三款機車、第二款公車
+Gazebo Models（github.com/osrf/gazebo_models），授權 CC BY 3.0，作者 Nate Koenig
+  消防車的雲梯
+
+授權全文
+  CC BY 4.0：creativecommons.org/licenses/by/4.0　CC BY 3.0：creativecommons.org/licenses/by/3.0　MPL 2.0：mozilla.org/MPL/2.0

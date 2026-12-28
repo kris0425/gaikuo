@@ -3,8 +3,7 @@
 import * as THREE from 'three';
 import { N, CELL, HALF, T, ix, inMap } from './data.js';
 import { getVehicle, getProp, materials } from './models.js';
-import { VEH } from './models-props.js';
-import { moto } from './models-moto.js';
+
 import { FIGS, BODY } from './models-people.js';
 import { WEAR } from './models-wear.js';
 import { HW } from './world-roads.js';
@@ -19,7 +18,6 @@ const PAINT = ['#d94a3a', '#3f7fbf', '#e8b23a', '#7fb8b0', '#f0f0ee', '#e98aa2']
 // 騎車時戴安全帽：同一個人換掉帽子，收起手上的東西
 const KEEP = /^(pack|scarf|tie|vest|sash)$/, hat = o => ({ ...o, ...(o.hair == 'bun' ? { hair: 'short' } : 0), gear: ['helmet', ...(o.gear || []).filter(g => KEEP.test(g))] });
 for (const [n] of WHO) { FIGS[n + 'H'] = hat(FIGS[n]); WEAR[n + 'H'] = Object.fromEntries(Object.entries(WEAR[n] || {}).map(([s, v]) => [s, v.gear ? hat(v) : v])) }
-VEH.moto ||= [2.6, k => moto(k, '#ffffff'), 640]; // 沒有人騎的那一台
 const R = .36, RB = .5, WALK = 2.5, RUN = 6.4, ROAD = 14, OFF = 4.8, SEAT = 1.135, SITZ = -.37; // 身體半徑、機車半徑；走、跑、騎在馬路上、離開馬路（每秒公尺）；坐墊
 
 export function createWalk(W) {
