@@ -1,7 +1,7 @@
 // 浮在半空的零件：把每一種外觀切成小方塊，從地面往上、往旁邊連過去，連不到的就是浮著的。
 // 用法：node test/models-float.mjs [名稱開頭] [far]　PART=0/4 可以分四份同時跑；只列出夠大的（表面積 1 平方公尺以上，離最近的東西 35 公分以上）
 import { createRequire } from 'module'; import { pathToFileURL } from 'url'; import fs from 'fs';
-const TH = [new URL('../.work/web/node_modules/three/build/three.module.js', import.meta.url).pathname].find(f => fs.existsSync(f)), T = await import(TH ? pathToFileURL(TH) : 'three'); const DIR = process.env.DIR || new URL('..', import.meta.url).pathname, M = await import(DIR + '/js/models.js'), { ZONES, CATALOG } = await import(DIR + '/js/data.js'); await M.loadVehicles(); M._node?.(T);
+const TH = [new URL('../.work/web/node_modules/three/build/three.module.js', import.meta.url).pathname].find(f => fs.existsSync(f)), T = await import(TH ? pathToFileURL(TH) : 'three'); const DIR = process.env.DIR || new URL('..', import.meta.url).pathname, M = await import(DIR + '/js/models.js'), { ZONES, CATALOG } = await import(DIR + '/js/data.js'); await M.loadVehicles(1); M._node?.(T);
 const pre = process.argv[2] || '', far = process.argv[3] == 'far', [pi, pn] = (process.env.PART || '0/1').split('/').map(Number), V = .35, t0 = performance.now();
 const L = []; for (const z of ZONES.filter(Boolean)) for (const [fw, fd] of z.lots) for (let l = 1; l <= z.cells.length; l++) for (let v = 0, n = M.variants(z.key, fw, fd, l); v < n; v++) L.push([z.key, { fw, fd, level: l, v }, `${z.key}${fw}x${fd}_${l}_${v}`]); for (const c of CATALOG) if (c.w) for (let v = 0, n = M.variants(c.key); v < n; v++) L.push([c.key, { fw: c.w, fd: c.d, v }, c.key + (v ? '_' + v : '')]);
 const seen = new Set, out = []; let cnt = 0;

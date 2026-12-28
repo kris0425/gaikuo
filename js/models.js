@@ -44,7 +44,7 @@ const KIND = {}, kindOf = (key, name) => KIND[key + ':' + name] ||= (() => { con
 const memo = {}, bytes = {};
 let T, R3, atlas; export const info = { ids: 0 };
 // o.pause：每畫一小段就停一下，讓開場畫面動
-export async function initModels(THREE, renderer, o = {}) { if (T) return materials; const t = performance.now(); T = THREE; size(o.quality); R3 = renderer; const veh = loadVehicles(); atlas = await buildAtlas(THREE, renderer, o.quality || 'mid', o.pause); await veh; await o.pause?.(1); makeMaterials(THREE, atlas.tex); initTrees(THREE, materials); info.atlas = { size: atlas.size, layers: atlas.layers, bytes: atlas.bytes }; info.initMs = performance.now() - t; return materials }
+export async function initModels(THREE, renderer, o = {}) { if (T) return materials; const t = performance.now(); T = THREE; size(o.quality); R3 = renderer; const veh = loadVehicles(1); atlas = await buildAtlas(THREE, renderer, o.quality || 'mid', o.pause); await veh; await o.pause?.(1); makeMaterials(THREE, atlas.tex); initTrees(THREE, materials); info.atlas = { size: atlas.size, layers: atlas.layers, bytes: atlas.bytes }; info.initMs = performance.now() - t; return materials }
 const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 9973 + .5) / 9973 };
 const build = (id, f, n = 150) => { const k = new Kit(false, hash(id)), l = new Kit(true, hash(id)); f(k); f(l); return [k, l.trim(n)] };
 // 分區：依 seed 選變體；服務：一種

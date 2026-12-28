@@ -16,5 +16,12 @@ OpenX Assets（github.com/vevalabs/openx-assets，2026-10-15 版），授權 MPL
 Gazebo Models（github.com/osrf/gazebo_models），授權 CC BY 3.0，作者 Nate Koenig
   消防車的雲梯
 
+《午夜追緝》的車（玩家提供，從遊戲檔 KIT 轉來，資料在 js/models-vehdata2.js；授權依該遊戲的 README 與原下載頁）
+  Designersoup Low Poly Car Pack Vol.1／Vol.2（designersoup.itch.io）：五門掀背車、七人座（自用與計程車）、八〇年代掀背車、雙人小車、老金龜車、越野車、皮卡、經典跑車、賽車。可用於遊戲、免署名，不可轉售或公開分享原始模型檔
+  Free Car Low Poly（A_R7，作者 IceMaan，icemaan.itch.io/free-car-low-poly）：一款超級跑車。CC0
+  JDM Style LowPoly Car Pack（作者 Nep3nthe）：四款日系跑車、山道掀背車。Unity Asset Store 付費素材，公開發佈前要確認有買授權
+  Low Poly Cars (Free)（Unity 素材包）：老派轎跑、老式警車。授權未附
+  美式肌肉車、另一款超級跑車、紅色遊覽車：壓縮檔內未附作者與授權，公開發佈前要先確認
+
 授權全文
   CC BY 4.0：creativecommons.org/licenses/by/4.0　CC BY 3.0：creativecommons.org/licenses/by/3.0　MPL 2.0：mozilla.org/MPL/2.0

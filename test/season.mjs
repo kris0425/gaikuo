@@ -1,7 +1,7 @@
 // 四季的規則：季節比例、天光、紅葉、換季的日子、衣櫃、機車騎士。node test/season.mjs
 import * as T from '../.work/web/node_modules/three/build/three.module.js';
 import { seaOf, moodOf, TURF } from '../js/season.js'; import { SEA, WEAR, clothe, wearing } from '../js/models-wear.js'; import { FIGS, figure, posed } from '../js/models-people.js'; import * as M from '../js/models.js'; import { TREES } from '../js/data.js'; import { showing } from '../js/sim-trees.js';
-await M.loadVehicles?.(); M._node?.(T); let bad = 0, n = 0; const ok = (v, t, x = '') => { n++; if (!v) bad++; if (!v || process.env.V) console.log(v ? '✓' : '✗', t, x) };
+await M.loadVehicles?.(1); M._node?.(T); let bad = 0, n = 0; const ok = (v, t, x = '') => { n++; if (!v) bad++; if (!v || process.env.V) console.log(v ? '✓' : '✗', t, x) };
 // —— 比例：任何一天加起來都是 1，不會跳 ——
 let jump = 0, sum = 0; for (let m = 0; m < 12; m += .01) { const a = seaOf(m), b = seaOf((m + .01) % 12); sum = Math.max(sum, Math.abs(a.reduce((s, v) => s + v, 0) - 1), ...a.map(v => v < -1e-9 || v > 1 + 1e-9 ? 1 : 0)); jump = Math.max(jump, ...a.map((v, i) => Math.abs(v - b[i]))) } ok(sum < 1e-9, '四季比例加起來是 1', sum); ok(jump < .035, '一天一天慢慢變', jump.toFixed(3));
 for (const [m, i, t] of [[.5, 3, '一月中是冬天'], [3, 0, '四月初是春天'], [6.5, 1, '七月中是夏天'], [10, 2, '十一月初是秋天'], [11.7, 3, '十二月下旬是冬天']]) ok(seaOf(m)[i] > .97, t, seaOf(m).map(v => v.toFixed(2)).join(' '));
