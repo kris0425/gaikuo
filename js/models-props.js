@@ -12,7 +12,7 @@ export function prism(k, P, hw, c, L = 'plain', o = {}) {
   const m = P.length; for (const s of [1, -1]) for (let i = 1; i < m - 1; i++) { const t = [P[0], P[i], P[i + 1]].map(p => [s * H(p[1]), p[1], p[0]]); s < 0 ? k.t(t[0], t[1], t[2], L, c) : k.t(t[0], t[2], t[1], L, c) } })
 }
 // 路上的車：[用哪一台模型（models-veh.js）, 騎士幾號, 哪一季的衣服]。三款機車各配一種騎士；scooter0、moto 是沒有人騎的
-export const VEH = { car: ['car'], car2: ['car2'], car3: ['car3'], car4: ['car4'], sport: ['sport'], taxi: ['taxi'], police: ['police'], truck: ['truck'], bus: ['bus'], bus2: ['bus2'], bus3: ['bus3'], taxi2: ['taxi2'], police2: ['police2'], ...Object.fromEntries(Array.from({ length: 18 }, (_, i) => ['car' + (i + 5), ['car' + (i + 5)]])), garbage: ['garbage'], fire: ['fire'], ambulance: ['ambulance'], scooter0: ['moto'], moto: ['moto'],
+export const VEH = { car: ['car'], car2: ['car2'], car3: ['car3'], car4: ['car4'], sport: ['sport'], taxi: ['taxi'], police: ['police'], truck: ['truck'], bus: ['bus'], bus2: ['bus2'], bus3: ['bus3'], taxi2: ['taxi2'], police2: ['police2'], ...Object.fromEntries(Array.from({ length: 22 }, (_, i) => ['car' + (i + 5), ['car' + (i + 5)]])), garbage: ['garbage'], fire: ['fire'], ambulance: ['ambulance'], scooter0: ['moto'], moto: ['moto'],
   ...Object.fromEntries(['', 'su', 'wi'].flatMap(s => ['', 2, 3].map((n, i) => ['scooter' + n + s, ['moto' + n, i, s]]))) };
 const conc = '#c4c1b8', met = '#5d6a70';
 // 高壓鐵塔：四腳往上收、三層橫擔。arms＝[高度, 半長]，電線掛在橫擔兩頭；hang：懸垂礙子長；top：架空地線
