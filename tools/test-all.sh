@@ -27,5 +27,6 @@ R o1 node test/ride-ui.js 390 844 touch light $S/cities/deltaY.json; R o2 node t
 R r2 env PART=1 node test/replay-ui.js 390 844 touch light $S/cities/bay.json; R r3 env PART=2 node test/replay-ui.js 1280 800 desk dark $S/cities/delta.json; wait
 R q1 node test/quest.mjs; R q2 node test/quest-ui.js 390 844 touch light; wait
 R q3 node test/quest-ui.js 844 390 touch dark; R q4 node test/quest-ui.js 1280 800 desk light; wait
+R s1 node test/saves.mjs; R s2 node test/sync-ui.js; wait
 R d1 node test/lux-test.js ui; R d2 node test/office.js; R d3 node test/cars-live.js fire 9 $S/tl/fire.wav 0 130; wait
 for f in b1 b2 b3 b4 b5 b6 b7 b8 b9 c1 c2 c3 c4 c5 c6 c7 c8 c9 h1 h2 d1 d2 d3 e1 e2 e3 f1 f2 f3 f4 f5 f6 f7 g1 g2 i1 i2 i3 i4 i5 i6 j1 j2 j3 j4 w1 w2 w3 k1 k2 k3 k4 k5 k6 k7 m1 m2 m3 r1 r2 r3 o1 o2 p1 p2 p3 q1 q2 q3 q4; do echo "$f $(tail -1 $S/tl/$f.txt) ｜ $(tail -2 $S/tl/$f.txt | head -1 | cut -c1-140)"; done
