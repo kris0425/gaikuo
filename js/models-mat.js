@@ -73,7 +73,7 @@ vec3 mRef(vec3 d, vec3 wp, float fl){ float a=atan(d.z,d.x), y=d.y; vec3 s=mix(u
  float bx=a*9.+floor(wp.x*.02)*.7+floor(wp.z*.02)*.9, bi=floor(bx), bh=.05+.30*h21(vec2(bi,3.7))*step(.22,h21(vec2(bi,9.1))); /* 水面朝上：映的是天空和遠遠的樹影，不要一格一格的假大樓 */ bh=mix(bh,.05+.07*vn(vec2(a*7.,3.)),fl); wn*=1.-fl; vec3 bc=uSkyHor*(.34+.22*h21(vec2(bi,1.3)))*(1.-.25*wn); s=mix(mix(bc,uSkyHor*vec3(.42,.50,.44),fl),s,smoothstep(-.004-.05*fl,.006+.05*fl,y-bh)); return mix(uSkyHor*.30,s,smoothstep(-.10,.0,y)); }
 uniform sampler2D uRel; float hB(vec2 p){ return texture2D(uRel,(p/2048.+.5)*(256./257.)+.5/257.).r*127.5; } // 這裡的地面多高
 #ifndef M_STATE
-uniform sampler2D uLM;
+uniform sampler2D uLM; uniform vec4 uCar;
 #endif
 vec3 mSky(vec3 d){ float y=d.y; vec3 g=mix(uSkyHor*.42,uSkyHor*.9,smoothstep(-.25,.02,y)); vec3 s=mix(uSkyHor,uSkyTop,smoothstep(0.,.62,y)); return mix(g,s,smoothstep(-.02,.05,y+.03*sin(atan(d.z,d.x)*17.)*sin(atan(d.z,d.x)*7.))); }
 `;
@@ -105,7 +105,7 @@ const FMAP = /* glsl */`
  float wetR=0.; if(uWx.x>.005){ float up=smoothstep(.55,.9,mN.y), w=uWx.x*(1.-uLayer); wetR=vMt.x==M_LEAF?0.:w*up*step(.999,built)*(.3+.7*smoothstep(.42,.60,vn(vWp.xz*.31))); al*=1.-w*(.09+.21*up+.12*wetR); }
  float snowA=0.; if(uSnow>.004&&vMt.x!=M_WATER){ float s=uSnow*(1.-uLayer)*step(.999,built), lf=vMt.x==M_LEAF?1.:0., n=vn(vWp.xz*.42)*.62+vn(vWp.xz*1.7)*.38; snowA=mix(smoothstep(.42,.85,mN.y)*smoothstep(1.04-s*1.24,1.24-s*1.24,n+.1),smoothstep(-.25,.6,mN.y+(tx.g-.4)*.6)*s*.9,lf);
  #ifndef M_STATE
- snowA*=.8;
+ snowA*=.8; if(vCl.a>.25&&uCar.x>.003) snowA*=1.-uCar.x*(pane>.5&&mFx==7.?.94:.6); // 附身時：車窗擦乾淨，車身只剩薄薄一層雪
  #endif
  al=mix(al,vec3(.80,.845,.91)*(.95+.08*n),snowA*.95); pane*=1.-snowA; wetR*=1.-snowA; }
  if(vMt.x==M_LEAF){ float ba=max(0.,dot(-mN,uSunDir)*.5+.5); al*=1.+.10*(1.-uNight); lfE=al*(.05+.13*ba*ba)*(1.-.7*snowA)*uSunCol*(1.-uLayer)*(1.-uNight*.9); }
@@ -120,7 +120,15 @@ const FEMI = /* glsl */`#include <emissivemap_fragment>
  float gn=pow(max(0.,dot(rd,uSunDir)),isW?420.:90.)*(1.-rec); sk+=uSunCol*gn*(isW?2.6:.55)*(1.-uNight); float k=pr*fr*(1.-uLayer)*(1.-vSt.z*.7)*(1.-rec*.5); diffuseColor.rgb*=1.-k*.8; totalEmissiveRadiance+=sk*k*(isW?vec3(1.):diffuseColor.rgb*1.5); }
  totalEmissiveRadiance+=lfE;
  #ifndef M_STATE
- if(uNight>.02){ vec3 lm=texture2D(uLM,vWp.xz/2048.+.5).rgb; totalEmissiveRadiance+=diffuseColor.rgb*lm*uNight*(1.-uLayer)*(.62+.38*mN.y)*exp(-max(vWp.y-hB(vWp.xz),0.)*.10)+al*.018*uNight; }
+ if(uCar.x>.003&&gl>.25&&uLayer<.5){ // 附身時路上的車：車窗是深色玻璃，烤漆外面一層亮光漆，映出天空、街景和頭上的路燈
+  bool gs=isW&&pane>.5; vec3 cr=reflect(vd,mN); float fz=pow(1.-clamp(dot(-vd,mN),0.,1.),4.), F=((gs?.13:.045)+(gs?.62:.50)*fz)*uCar.x*(1.-snowA)*(1.-uLayer); vec3 cs=mRef(cr,vec3(0.),0.)*.9;
+  #ifdef LUX_GLASS
+  vec4 h=lxC.w>0.&&length(vViewPosition)<45.?luxTrace(-vViewPosition,(viewMatrix*vec4(cr,0.)).xyz,70.):vec4(0.); if(h.a>0.) cs=mix(cs,min(textureLod(lxH,h.xy,0.).rgb,vec3(3.)),h.a);
+  #endif
+  if(uNight>.02&&cr.y>.05){ vec3 l=texture2D(uLM,(vWp.xz+cr.xz*min((8.5-vWp.y)/cr.y,70.))/2048.+.5).rgb; cs+=l*smoothstep(gs?.72:.55,gs?1.:.9,max(l.r,max(l.g,l.b)))*uNight*(gs?1.7:2.4); }
+  cs+=uSunCol*pow(max(0.,dot(cr,uSunDir)),gs?700.:260.)*(gs?5.:2.2)*(1.-uNight);
+  if(gs) diffuseColor.rgb*=mix(1.,mix(.42,.12,uNight),uCar.x); diffuseColor.rgb*=1.-F; totalEmissiveRadiance+=cs*F; }
+ if(uNight>.02){ vec3 lm=texture2D(uLM,vWp.xz/2048.+.5).rgb; totalEmissiveRadiance+=diffuseColor.rgb*lm*uNight*(1.-.38*uCar.x)*(1.-uLayer)*(.62+.38*mN.y)*exp(-max(vWp.y-hB(vWp.xz),0.)*.10)+al*.018*uNight; }
  #endif
  float pw=vSt.x*(1.-step(.5,vSt.z))*live*uGlow;
  #ifdef M_STATE
@@ -162,7 +170,7 @@ function patch(m, state, depth) {
   }; m.customProgramCacheKey = () => 'city' + (state ? 1 : 0) + (depth ? 'd' : '') + (m.userData.ghost ? 'g' : ''); return m
 }
 export function makeMaterials(T, atlas) {
-  Object.assign(U, { uAtlas: { value: atlas }, uNight: { value: 0 }, uTime: { value: 0 }, uLayer: { value: 0 }, uLit: { value: .62 }, uGlow: { value: 1 }, uShop: { value: 1 }, uSkyTop: { value: new T.Color('#5b9bd6') }, uSkyHor: { value: new T.Color('#dcebf2') }, uLM: { value: null }, uRel: { value: null }, uShow: { value: new T.Vector4(0, 0, 0, 0) }, uSunDir: { value: new T.Vector3(-.42, .68, .6) }, uSunCol: { value: new T.Color(3.6, 3.4, 3) }, uWx: { value: new T.Vector4 }, uSnow: { value: 0 }, uSea: { value: new T.Vector4(0, 1, 0, 0) }, uWind: { value: new T.Vector4(.1, .03, .1, 0) } });
+  Object.assign(U, { uAtlas: { value: atlas }, uNight: { value: 0 }, uTime: { value: 0 }, uLayer: { value: 0 }, uLit: { value: .62 }, uGlow: { value: 1 }, uShop: { value: 1 }, uSkyTop: { value: new T.Color('#5b9bd6') }, uSkyHor: { value: new T.Color('#dcebf2') }, uLM: { value: null }, uRel: { value: null }, uShow: { value: new T.Vector4(0, 0, 0, 0) }, uSunDir: { value: new T.Vector3(-.42, .68, .6) }, uSunCol: { value: new T.Color(3.6, 3.4, 3) }, uWx: { value: new T.Vector4 }, uSnow: { value: 0 }, uSea: { value: new T.Vector4(0, 1, 0, 0) }, uWind: { value: new T.Vector4(.1, .03, .1, 0) }, uCar: { value: new T.Vector4 } });
   materials.building = patch(new T.MeshLambertMaterial(), 1); materials.vehicle = patch(new T.MeshLambertMaterial(), 0); materials.prop = materials.vehicle;
   materials.depth = patch(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }), 1, 1); materials.propDepth = patch(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }), 0, 1);
   const g = new T.MeshLambertMaterial({ transparent: true, opacity: .78, depthWrite: true }); g.userData = { ghost: 1, own: { uGhost: { value: new T.Color('#7fe0a8') } } }; g.uniforms = g.userData.own; materials.ghost = patch(g, 0); return materials

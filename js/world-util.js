@@ -15,7 +15,7 @@ export function waveTex(noise) { // 由雜訊求斜率，當水面法線
   const T = new THREE.DataTexture(d, s, s, THREE.RGBAFormat); T.wrapS = T.wrapT = THREE.RepeatWrapping; T.minFilter = THREE.LinearMipmapLinearFilter; T.magFilter = THREE.LinearFilter; T.generateMipmaps = true; T.anisotropy = 4; T.needsUpdate = true; return T }
 // 地圖共用的 GLSL：夜光、接觸陰影、圖層色
 export const GLSL = `
-uniform float uSnow,uTime,uNight,uLayer,uPlots,uBound,uReach,uTiles; uniform vec4 uWx,uWind; uniform float uMon; uniform vec3 uSunDir,uSunCol,uSky; uniform sampler2D uNoise,uCtlA,uCtlB,uLM,uLayerTex,uReachTex,uTileTex;
+uniform float uSnow,uTime,uNight,uLayer,uPlots,uBound,uReach,uTiles; uniform vec4 uWx,uWind,uCar; uniform float uMon; uniform vec3 uSunDir,uSunCol,uSky; uniform sampler2D uNoise,uCtlA,uCtlB,uLM,uLayerTex,uReachTex,uTileTex;
 ${TURF}const float MAP=2048.; vec2 mapUv(vec3 p){ return p.xz/MAP+.5; }
 float snowK(vec2 p,float up){ float n=texture2D(uNoise,p/43.).g*.55+texture2D(uNoise,p/7.3).a*.45, s=uSnow*(1.-uLayer); return smoothstep(1.05-s*1.3,1.30-s*1.3,n+.12)*smoothstep(.30,.72,up); } // 積雪：先一塊一塊，再連成一片
 vec3 snowC(vec2 p){ return vec3(.78,.83,.90)*(.93+.12*texture2D(uNoise,p/5.).a); }
@@ -28,7 +28,7 @@ vec4 lightMap(vec2 u){ vec2 e=smoothstep(vec2(-.002),vec2(.0),u)*smoothstep(vec2
 #ifdef LUX
  t.rgb*=1.12*pow(min(max(t.r,max(t.g,t.b))/.75,1.),.8); // 燈下亮、兩盞燈之間暗，光圈才有層次
 #endif
- return vec4(t.rgb*k,mix(1.,t.a,k)); }
+ return vec4(t.rgb*k*(1.-.42*uCar.x),mix(1.,t.a,k)); } // 附身開車時貼著地面看，路燈下的地面收暗一點，才不會整片白
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 `;
 // 在內建材質裡插入程式：vWp＝世界座標
