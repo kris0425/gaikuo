@@ -1,4 +1,4 @@
-// 逛街時自己開車：node test/drive-ui.js 寬 高 touch|desk light|dark 存檔.json　檢查的內容在 drive-page.js（也可以直接在瀏覽器主控台跑）
+// 逛街時附身路上的車：node test/drive-ui.js 寬 高 touch|desk light|dark 存檔.json　檢查的內容在 drive-page.js（也可以直接在瀏覽器主控台跑）
 const { open } = require('./ui-lib.js'), fs = require('fs'), [W, H, tk = 'touch', th = 'light', city] = process.argv.slice(2), touch = tk == 'touch';
 (async () => {
   setTimeout(() => { console.log('STOP 太久'); process.exit(1) }, 172e3); const o = await open({ w: +W, h: +H, touch, dark: th == 'dark', s: 1, q: `hold=1&new=1&map=river&q=${process.env.QUAL || 'low'}&lux=0` });
