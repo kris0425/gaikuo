@@ -509,3 +509,5 @@ html.camera #view{width:calc(100% - var(--cr,0px));height:calc(100% - var(--cb,0
 @media(max-height:480px){.qs{grid-template-columns:repeat(3,minmax(0,1fr))}.qbar{min-height:2.75rem;padding-block:.25rem;min-width:0}
   .box:has(.qb){width:min(48rem,100%)!important}.qb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:0 1.25rem}.qb>div+div{margin:0}.qb .mg-ph{aspect-ratio:16/6}.qg li{min-height:2.125rem}
   .qwin .mg-ph{height:3.625rem;aspect-ratio:auto}.qwin>.qm{width:4rem;height:4rem;margin-top:-2.375rem}.party.qwin .title-sign{margin:.625rem 0 .375rem;padding:.75rem 1.5rem .5625rem}.party.qwin .title-sign b{font-size:1.5rem}}
+/* 開始畫面最多六個按鈕（繼續、新城市、挑戰、範例、讀檔、安裝）：矮的視窗縮一點才放得下 */
+@media(max-height:620px){.pc .start{gap:.75rem}.pc .start .title-sign b{font-size:4rem}.pc .start nav{gap:.375rem}.pc .start nav button{min-height:3rem;padding-block:.25rem}}
