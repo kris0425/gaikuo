@@ -27,7 +27,7 @@ export function createQuestUI(U, { S, api, audio, world, hud, go, toast, openPan
   const goalRows = q => el('ul.qg', 0, q.goals.map(g => { const m = METRIC[g.k]; return el('li', 0, icon(m.ico), el('span', 0, m.name), el('b', 0, want(g))) })), dayRows = q => el('ul.qd', { 'aria-label': '期限' }, q.days.map((v, i) => el('li', 0, medal(i + 1, 20), el('b', 0, `${v / 30} 個月`), el('small', 0, i < 2 ? `內拿${MEDAL[i + 1]}` : '是最後期限'))));
   function brief(id) {
     const q = QUEST[id], b = best()[id], mine = !S.away && !api.isDemo && !sim().quest && sim().stats.pop > 0;
-    const d = dialog({ title: q.name, width: 520, body: [el('div.mg-ph', 0, pic(id), el('span.mg-tag', 0, q.town, hard(q.lv))), el('p.say', 0, q.brief), el('h3.qh', 0, '目標'), goalRows(q), el('h3.qh', 0, '期限'), dayRows(q), b ? el('p.note', 0, `你的紀錄：${MEDAL[b[0]]}，${took(b[1])}`) : null, mine ? el('p.note', 0, '目前的城市會先自動存好。') : null],
+    const d = dialog({ title: q.name, width: 520, body: el('div.qb', 0, el('div', 0, el('div.mg-ph', 0, pic(id), el('span.mg-tag', 0, q.town, hard(q.lv))), el('p.say', 0, q.brief)), el('div', 0, el('h3.qh', 0, '目標'), goalRows(q), el('h3.qh', 0, '期限'), dayRows(q), b ? el('p.note', 0, `你的紀錄：${MEDAL[b[0]]}，${took(b[1])}`) : null, mine ? el('p.note', 0, '目前的城市會先自動存好。') : null)),
       foot: [el('button.btn#quest-back', { onclick: () => { audio.play('tock'); d.close(); list() } }, '看別關'), el('button.btn.main#quest-go', { onclick: () => begin(id, d) }, icon('play'), '開始')], focus: () => document.getElementById('quest-go') }) }
   async function begin(id, d) { d?.close(); audio.play('fanfare'); const ok = await api.startQuest(id); if (!ok) return toast({ level: 'warn', text: '這一關沒有載到，請再試一次', again: true }); if (!api.speed) toast({ level: 'info', ico: 'pause', text: '時間先停著，看完城市再按播放', ms: 9000, again: true }) }
 
@@ -35,7 +35,7 @@ export function createQuestUI(U, { S, api, audio, world, hud, go, toast, openPan
   const time = el('b'), bar = el('button.qbar.plate#quest-bar', { onclick: () => S.pane?.k == 'quest' ? closePane() : openPane('quest') }, el('span.qt', 0, el('small', 0, '還剩'), time)); let cells = [], of = null;
   function draw(now) {
     const q = sim().quest; if (!q || q.end || S.away) { if (bar.isConnected) bar.remove(); of = null; return } const t = performance.now(); if (!now && of === q && t - drawn < 450 && bar.isConnected) return; drawn = t; const v = sim().questView();
-    if (of !== q) { of = q; tips = 0; cells = v.goals.map(g => { const c = { ic: el('span.qi'), n: el('b'), t: el('small', 0, g.short), g: el('i') }; c.e = el('span.qc1', 0, el('span.ql', 0, c.ic, c.t), el('span.qn', 0, c.n, el('small', 0, ' / ' + g.need)), c.g); return c }); bar.replaceChildren(bar.firstChild, ...cells.map(c => c.e)); told = sim().day }
+    if (of !== q) { of = q; tips = 0; cells = v.goals.map(g => { const c = { ic: el('span.qi'), n: el('b'), t: el('small', 0, g.short), g: el('i') }; c.e = el('span.qc1', 0, el('span.ql', 0, c.ic, c.t), el('span.qn', 0, c.n, el('small', 0, ' / ' + g.need)), c.g); return c }); bar.replaceChildren(bar.firstChild, ...cells.map(c => c.e)); cls(bar, 'tri', cells.length > 2); told = sim().day }
     if (!bar.isConnected) hud.feed.prepend(bar);
     // 全部達成以後改成倒數：再穩住幾天
     const near = v.ok && v.hold; txt(bar.firstChild.firstChild, near ? '再穩住' : '還剩'); txt(time, near ? `${HOLD - v.hold} 天` : left(v.left)); cls(bar, 'win', near); cls(bar, 'late', !near && v.left < 60); attr(bar, 'aria-label', `挑戰「${v.Q.name}」，還剩 ${left(v.left)}，${v.goals.map(g => g.name + g.text + (g.ok ? '，達成' : '')).join('，')}`);
