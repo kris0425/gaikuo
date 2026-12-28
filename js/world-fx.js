@@ -17,7 +17,7 @@ export function createFx(W) {
       #ifdef FLAME
       m=mat2(1.,0.,0.,1.); mvPosition.xy+=vec2(position.x*s*.7,position.y*s*1.25);
       #else
-      mvPosition.xy+=m*position.xy*s; vC.a*=smoothstep(12.,85.,-mvPosition.z); /* 鏡頭穿過煙的時候淡掉，不蓋住整個畫面 */
+      mvPosition.xy+=m*position.xy*s; vC.a=vC.a>1.?(vC.a-1.)*smoothstep(1.2,7.,-mvPosition.z):vC.a*smoothstep(12.,85.,-mvPosition.z); /* 鏡頭穿過煙的時候淡掉，不蓋住整個畫面 */
       #endif
       gl_Position=projectionMatrix*mvPosition; #include <fog_vertex>
     }`.replace('#include <fog_vertex>', '\n#include <fog_vertex>\n');

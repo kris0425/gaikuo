@@ -42,10 +42,10 @@ export function patch(mat, W, { pars = '', vert = '', vpars = '', diffuse = '', 
 export class Geo {
   constructor(extra = 0) { this.p = []; this.n = []; this.c = []; this.i = []; this.e = extra ? [] : null; this.es = extra; this.col = [1, 1, 1]; this.ex = new Array(extra).fill(0); this.X = null }
   color(c) { this.col = Array.isArray(c) ? c : lin(c); return this }
-  v(x, y, z, nx, ny, nz) { if (this.X) { const m = this.X, a = x * m.c + z * m.s + m.x, b = -x * m.s + z * m.c + m.z, h = m.h ? m.h(a, b) : 0; const na = nx * m.c + nz * m.s, nb = -nx * m.s + nz * m.c; x = a; z = b; y += (m.y || 0) + h; nx = na; nz = nb } this.p.push(x, y, z); this.n.push(nx, ny, nz); this.c.push(...this.col); if (this.e) this.e.push(...this.ex); return this.p.length / 3 - 1 }
+  v(x, y, z, nx, ny, nz) { if (this.X) { const m = this.X, a = x * m.c + z * m.s + m.x, b = -x * m.s + z * m.c + m.z, h = m.h ? m.h(a, b) : 0; const na = nx * m.c + nz * m.s, nb = -nx * m.s + nz * m.c; x = a; z = b; y += (m.y || 0) + h; nx = na; nz = nb } const c = this.col; this.p.push(x, y, z); this.n.push(nx, ny, nz); this.c.push(c[0], c[1], c[2]); if (this.e) for (let i = 0; i < this.ex.length; i++) this.e.push(this.ex[i]); return this.p.length / 3 - 1 }
   at(x, z, rot = 0, y = 0, h = null) { this.X = { x, z, y, h, c: Math.cos(rot), s: Math.sin(rot) }; return this }
   tri(a, b, c) { this.i.push(a, b, c) }
-  quad(a, b, c, d, n) { const i = this.v(...a, ...n), j = this.v(...b, ...n), k = this.v(...c, ...n), l = this.v(...d, ...n); this.i.push(i, j, k, i, k, l) }
+  quad(a, b, c, d, n) { const [x, y, z] = n, i = this.v(a[0], a[1], a[2], x, y, z), j = this.v(b[0], b[1], b[2], x, y, z), k = this.v(c[0], c[1], c[2], x, y, z), l = this.v(d[0], d[1], d[2], x, y, z); this.i.push(i, j, k, i, k, l) }
   box(x, y, z, w, h, d, o = {}) { const a = x - w / 2, b = x + w / 2, e = z - d / 2, f = z + d / 2, t = y + h; // y 為底
     this.quad([a, t, f], [b, t, f], [b, t, e], [a, t, e], [0, 1, 0]); if (o.bottom) this.quad([a, y, e], [b, y, e], [b, y, f], [a, y, f], [0, -1, 0]);
     this.quad([a, y, f], [b, y, f], [b, t, f], [a, t, f], [0, 0, 1]); this.quad([b, y, e], [a, y, e], [a, t, e], [b, t, e], [0, 0, -1]); this.quad([b, y, f], [b, y, e], [b, t, e], [b, t, f], [1, 0, 0]); this.quad([a, y, e], [a, y, f], [a, t, f], [a, t, e], [-1, 0, 0]); return this }
