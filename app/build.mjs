@@ -1,7 +1,7 @@
 // 打包主畫面版：node app/build.mjs [輸出資料夾]
 // 遊戲本體（index.html、js、css、sfx、img、quest、demo.json）原封不動，只把上網抓的 3D 程式和字型換成包在裡面的，再加上外殼。
-import fs from 'fs'; import path from 'path'; import { listFiles, writeList } from './files.mjs';
-const R = new URL('..', import.meta.url).pathname, A = R + 'app/', OUT = path.resolve(process.argv[2] || R + 'dist') + '/', THREE = process.env.THREE || new URL('../.work/web/node_modules/three/', import.meta.url).pathname;
+import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; import { listFiles, writeList } from './files.mjs';
+const R = fileURLToPath(new URL('..', import.meta.url)), A = R + 'app/', OUT = path.resolve(process.argv[2] || R + 'dist') + '/', THREE = process.env.THREE || fileURLToPath(new URL('../.work/web/node_modules/three/', import.meta.url));
 const die = m => { console.error('✗ ' + m); process.exit(1) }, cp = (a, b = a, from = R) => { fs.mkdirSync(path.dirname(OUT + b), { recursive: true }); fs.copyFileSync(from + a, OUT + b) }, ls = d => fs.readdirSync(d).filter(f => fs.statSync(path.join(d, f)).isFile());
 if (!fs.existsSync(THREE + 'build/three.module.min.js')) die('找不到 three.js，先執行 bash setup.sh'); // 先確認東西齊了，才清空輸出資料夾
 const old = fs.existsSync(OUT) ? fs.readdirSync(OUT).filter(f => f != '.git') : []; if (old.length && !old.includes('app.webmanifest')) die(OUT + ' 裡面不是打包好的遊戲，不敢清掉。換一個空的資料夾');
