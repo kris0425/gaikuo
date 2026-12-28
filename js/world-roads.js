@@ -106,7 +106,7 @@ export function createRoads(W) {
       vec4 lm=lightMap(cu); diffuseColor.rgb*=mix(1.,lm.a,.7*(1.-smoothstep(1.5,4.5,vWp.y))); }`,
     emissive: `if(vX.z<-1.5){ float q=dot(vWp.xz,vec2(.021,.027)); vec3 c=mix(vec3(.26,.60,1.),vec3(.66,.34,1.),.5+.5*sin(q+uTime*.25)); c=mix(c,rHue(q*.45-uTime*.12),uShow.x); totalEmissiveRadiance+=c*uNight*1.7*(1.-uLayer); }
       totalEmissiveRadiance+=lampOn(diffuseColor.rgb)*lightMap(mapUv(vWp)).rgb*uNight*1.55*(1.-uLayer)*(1.-.42*wetK);
-      if(uCar.x>.003&&uNight>.02){ float g=-carQ.y-uCar.z, q=carQ.x/(uCar.w*.8+max(g,0.)*.45); totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.06,.03)*uCar.x*uNight*uCar.y*smoothstep(-.6,.5,g)*exp(-max(g,0.)*.55)*exp(-q*q)*3.; }
+      if(uCar.x>.003&&uNight>.02){ float g=-carQ.y-uCar.z, q=(abs(carQ.x)-uCar.w*.7*step(.8,uCar.w)*(1.-smoothstep(0.,5.,g)))/(.42+max(g,0.)*.42); totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.06,.03)*uCar.x*uNight*uCar.y*smoothstep(-.6,.5,g)*exp(-max(g,0.)*.6)*exp(-q*q)*1.8; }
       float wk=max(wetK,carK); if(wk>.005){ vec3 V=normalize(cameraPosition-vWp); float ds=length(vViewPosition); vec2 rp=uWx.y>.02&&ds<260.?ripple(vWp.xz*.85)*uWx.y*(1.-ds/260.):vec2(0.); vec3 wn=normalize(vec3(rp.x*.34,1.,rp.y*.34)+(carK>wetK?vec3(texture2D(uNoise,vWp.xz/2.3).r-.5,0.,texture2D(uNoise,vWp.zx/2.9).g-.5)*.05:vec3(0.))), rd=reflect(-V,wn); rd.y=abs(rd.y)+.01; float fr=.06+.74*pow(clamp(1.-dot(V,wn),0.,1.),2.6), k=wk*mix(.45,1.,wetP); vec3 sk=uSky*(1.+uWx.w*.5);
       #ifdef LUX_GLASS
       if(lxC.w>0.&&k>.1){ vec4 h=luxTrace(-vViewPosition,(viewMatrix*vec4(normalize(rd),0.)).xyz,170.); if(h.a>0.) sk=mix(sk,min(textureLod(lxH,h.xy,0.).rgb*1.25,vec3(4.)),h.a); }
