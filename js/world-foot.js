@@ -16,13 +16,13 @@ const shut = b => b.progress < 1 || !!(b.flags & FLAG.FIRE); // 施工中、失�
 const cellAt = v => Math.floor((v + HALF) / CELL);
 
 // 沿著三角形的表面一點一點走過去：put(x, y, z, f)，f 1＝朝上的面、2＝水面、0＝其他。每隔一段停一下，讓畫面先跑
-function* dots(geo, list, tx, ty, tz, cs, sn, put, top = 8) {
+function* dots(geo, list, tx, ty, tz, cs, sn, put, top = 8, gap = GAP) {
   const P = geo.attributes.position.array, I = geo.index.array, M = geo.attributes.aMat?.array, wet = META.water?.i ?? -1, n = list ? list.length : I.length / 3; let left = 6000;
   for (let q = 0; q < n; q++) {
     const t = (list ? list[q] : q) * 3; let a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3; const lay = M ? M[a / 3 * 4] : -9; if (Math.min(P[a + 1], P[b + 1], P[c + 1]) + ty > top) continue;
     const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], ny = uz * vx - ux * vz, nl = Math.hypot(uy * vz - uz * vy, ny, ux * vy - uy * vx); if (nl < 1e-6) continue; const f = ny > .6 * nl ? lay === wet ? 2 : 1 : lay === wet ? -1 : 0; if (f < 0) continue;
     const ab = ux * ux + uy * uy + uz * uz, ac = vx * vx + vy * vy + vz * vz, bc = (vx - ux) ** 2 + (vy - uy) ** 2 + (vz - uz) ** 2; if (bc < ab && bc < ac) { const o = a; a = b; b = c; c = o } else if (ac < ab) { const o = b; b = c; c = o } // 短的那一邊當第一個方向，細長的三角形才不會點太密
-    const ax = P[a], ay = P[a + 1], az = P[a + 2], ex = P[b] - ax, ey = P[b + 1] - ay, ez = P[b + 2] - az, gx = P[c] - ax, gy = P[c + 1] - ay, gz = P[c + 2] - az, nu = Math.max(1, Math.ceil(Math.hypot(ex, ey, ez) / GAP)), nv = Math.max(1, Math.ceil(Math.hypot(gx, gy, gz) / GAP));
+    const ax = P[a], ay = P[a + 1], az = P[a + 2], ex = P[b] - ax, ey = P[b + 1] - ay, ez = P[b + 2] - az, gx = P[c] - ax, gy = P[c + 1] - ay, gz = P[c + 2] - az, nu = Math.max(1, Math.ceil(Math.hypot(ex, ey, ez) / gap)), nv = Math.max(1, Math.ceil(Math.hypot(gx, gy, gz) / gap));
     for (let i = 0; i <= nu; i++) { const u = i / nu, m = 1 - u, k = Math.ceil(nv * m - 1e-6); for (let j = 0; j <= k; j++) { const v = j < k ? j / nv : m, x = ax + ex * u + gx * v, z = az + ez * u + gz * v; put(x * cs + z * sn + tx, ay + ey * u + gy * v + ty, z * cs - x * sn + tz, f) } left -= k + 1 }
     if (left < 0) { left = 6000; yield } } }
 
@@ -32,7 +32,7 @@ export function createFoot(W) {
   const dot = (g, x, y, z, f, thin) => { const a = (x - g.x0) / DU, b = (z - g.z0) / DU; if (a < 0 || b < 0 || a >= S || b >= S) return; const k = (b | 0) * S + (a | 0); if (g.base) y -= g.base(x, z); if (f == 2) { if (y > g.wa[k]) g.wa[k] = y; return } if (y >= 0 && y < 8) { const m = 1 << (y * 4 | 0); g.up[k] |= m; if (!thin) g.cm[k] |= m } if (f && !thin && y <= TOP && y > g.fl[k]) g.fl[k] = y }; // thin：路邊的小東西，只會擋路，不會踩上去
   // 一大塊合在一起的幾何（道路、步道、田埂）：先分好每一格有哪幾個三角形
   function* sorted(geo, ox, oz) { let m = index.get(geo); if (m) return m; m = new Map; const P = geo.attributes.position.array, I = geo.index.array; for (let t = 0, n = I.length / 3; t < n; t++) { const a = I[t * 3] * 3, b = I[t * 3 + 1] * 3, c = I[t * 3 + 2] * 3, x0 = cellAt(Math.min(P[a], P[b], P[c]) + ox + .01), x1 = cellAt(Math.max(P[a], P[b], P[c]) + ox - .01), z0 = cellAt(Math.min(P[a + 2], P[b + 2], P[c + 2]) + oz + .01), z1 = cellAt(Math.max(P[a + 2], P[b + 2], P[c + 2]) + oz - .01); for (let z = z0; z <= Math.max(z0, z1); z++) for (let x = x0; x <= Math.max(x0, x1); x++) { const i = z * N + x; let l = m.get(i); if (!l) m.set(i, l = []); l.push(t) } if (t % 20000 == 19999) yield } index.set(geo, m); return m }
-  function* part(geo, i, g, ox = 0, oz = 0, oy = 0) { if (!geo?.index) return; const l = (yield* sorted(geo, ox, oz)).get(i); if (l) yield* dots(geo, l, ox, oy, oz, 1, 0, (x, y, z, f) => dot(g, x, y, z, f), 1e3) }
+  function* part(geo, i, g, ox = 0, oz = 0, oy = 0, gap = GAP) { if (!geo?.index) return; const l = (yield* sorted(geo, ox, oz)).get(i); if (l) yield* dots(geo, l, ox, oy, oz, 1, 0, (x, y, z, f) => dot(g, x, y, z, f), 1e3, gap) }
   // 路燈、長椅、停著的機車：每一種先點好，擺幾個就抄幾次
   const cloud = geo => { let c = clouds.get(geo); if (c) return c; const o = []; if (geo.index) for (const _ of dots(geo, null, 0, 0, 0, 1, 0, (x, y, z, f) => { if (y < 4.6) o.push(x, y, z, f) }, 4.6)); clouds.set(geo, c = Float32Array.from(o)); return c };
   function* things(g, x, z) {
@@ -58,7 +58,7 @@ export function createFoot(W) {
     let in0 = null; if (b) { const L = (yield* lot(b))?.get(i); if (!L) return { key, solid: true }; g.fl.set(L.fl); g.wa.set(L.wa); g.up.set(L.up); g.cm.set(L.cm); in0 = L.no }
     if (s.road[i] || s.elev?.[i] || s.rl?.[i]) yield* part(W.roads.chunks.get(k)?.mesh?.geometry, i, g); const bk = !b && W.mega?.bank.C.get(k); if (bk) { yield* part(bk.a?.geometry, i, g, bk.ox, bk.oz); yield* part(bk.b?.geometry, i, g, bk.ox, bk.oz) }
     if (f) { const e = W.farm?.C.get(k); if (e) { yield* part(e.bank?.geometry, i, g, e.ox, e.oz); yield* part(e.tea?.geometry, i, g) } } if (f == 5) g.step = .75; /* 魚塭的水泥堤岸高一點，還是跨得上去 */
-    for (const [q, ox, oy, oz] of way1) yield* part(q, i, g, ox, oz, oy);
+    for (const [q, ox, oy, oz] of way1) yield* part(q, i, g, ox, oz, oy, .12); /* 步道斜斜的，點密一點才不會漏掉一塊踏板 */
     yield* things(g, x, z); g.no = in0 ? Uint8Array.from(in0) : new Uint8Array(S * S); const way = !b && s.road[i] > 0; g.shut = !!b && !walkIn(b);
     for (let q = 0, c = 0; c < S; c++) for (let a = 0; a < S; a++, q++) { const X = g.x0 + (a + .5) * DU, Z = g.z0 + (c + .5) * DU; if (g.wa[q] > NONE && g.fl[q] < g.wa[q] + .02) { g.no[q] = 1; continue } if (g.fl[q] > NONE) { if (way && g.fl[q] > .3) g.no[q] = 1; /* 花圃、護欄上面不站人；矮的分隔島可以跨過去 */ continue } if (b) continue; if (wet && W.groundY(X, Z) < DRY) g.no[q] = 1; else if (f == 1 || f == 2) g.no[q] = ridge(f, X, Z) ? 0 : 1; else if (f == 5) g.no[q] = 1 } g.wa = null; return g }
   // 水田和菜園：只走田埂和菜畦的邊
