@@ -64,5 +64,5 @@ if (process.argv[1].endsWith('quest.mjs')) {
     const c = run(Q.id, 1, 9999, null); if (V0) say(c.s); ok(`放著不動：${c.d} 天 ${c.s.quest.end} ${c.s.quest.why || ''}`, c.s.quest.end === 'lose');
     const e = [1, 2].map(k => run(Q.id, 1, 9999, mess(k))); ok(`亂蓋：${e.map(q => q.d + ' 天 ' + q.s.quest.end + ' ' + (q.s.quest.why || '')).join('、')}`, e.every(q => q.s.quest.end === 'lose'), e.map(q => q.s.questView().goals.map(g => g.text)));
     { // 玩到一半存檔、讀檔，接著玩，和一口氣玩下去完全一樣；期限不會因為讀檔重算
-      const n = Math.min(60, a.d - 5), x = run(Q.id, 1, n), f = PLAY[Q.id], j = JSON.stringify(x.s.serialize()), y = Sim.load(j); for (const s of [x.s, y]) for (let d = 0; d < 40; d++) s.step(); const p = JSON.stringify(x.s.quest), q = JSON.stringify(y.quest); ok('存檔讀檔後進度一樣', p === q && JSON.stringify(x.s.serialize()) === JSON.stringify(y.serialize()), p + q) }
+      const n = Math.min(45, a.d - 5), x = run(Q.id, 1, n), f = PLAY[Q.id], j = JSON.stringify(x.s.serialize()), y = Sim.load(j); for (const s of [x.s, y]) for (let d = 0; d < 40; d++) s.step(); const p = JSON.stringify(x.s.quest), q = JSON.stringify(y.quest); ok('存檔讀檔後進度一樣', p === q && JSON.stringify(x.s.serialize()) === JSON.stringify(y.serialize()), p + q) }
   } console.log(bad ? bad + ' 項不對' : '全部正確'); process.exit(bad ? 1 : 0) }

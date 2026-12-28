@@ -4,6 +4,7 @@ import * as saves from './saves.js';
 import { createWorld } from './world.js';
 import { createUI } from './ui.js';
 import { settings } from './ui-kit.js';
+import { QUEST } from './sim-quest.js';
 const mouse = matchMedia('(hover:hover) and (pointer:fine)').matches, lux = import('./world-lux.js').then(m => W => m.createLux(W, !mouse)).catch(() => null); // 進階光影：電腦和手機各有份量
 const Q = new URLSearchParams(location.search), { Sim } = await import(Q.has('mock') ? './mock.js' : './sim.js');
 const canvas = document.getElementById('view'), hot = window.claude?.hot, demo = () => fetch('./demo.json').then(r => r.ok ? r.json() : null).catch(() => null);
@@ -27,6 +28,11 @@ export const api = {
   isDemo: false, pace: 'mid', get playing() { return playing }, start() { playing = true }, pauseGame(v) { playing = !v },
   get speed() { return speed }, set speed(v) { speed = Math.max(0, Math.min(3, v | 0)) }, get cityName() { return cityName }, set cityName(v) { cityName = String(v).trim().slice(0, 24) || '新城市' },
   async newGame(o = {}) { if (moving) return; cityName = title(o.name); slot = null; api.isDemo = false; const p = change(new Sim({ map: o.map || 'river', mapNo: o.mapNo, level: o.level, seed: o.seed ?? Math.random(), sandbox: !!o.sandbox, own: o.own ?? true })); if (!moving) playing = true; await p; playing = true; speed = 1; world.intro?.() },
+  // 挑戰：先把手上的城市存好，再載入那一關的起始城市。挑戰自動存在另一份（autoq），不會蓋掉自己的城市
+  async startQuest(id) {
+    const Q = QUEST[id]; if (!Q || moving) return false; let s; try { s = Q.file ? Sim.load(await fetch(`./quest/${id}.json`).then(r => r.ok ? r.json() : Promise.reject(r.status))) : new Sim({ own: true, ...Q.new }) } catch (e) { console.warn('關卡讀不到', e); return false }
+    auto(true); s.beginQuest(id); cityName = title(Q.town); slot = null; api.isDemo = false; const p = change(s, Q.cam ? { cam: Q.cam, hour: 8.5 } : null); if (!moving) playing = true; await p; playing = true; speed = Q.file ? 0 : 1; world.intro?.(); return true },
+  medals: m => saves.medals(m),
   async save(asNew) { if (!slot || asNew) { if (await saves.full()) return { ok: false, reason: '最多 8 份存檔，請先刪掉一份。' }; slot = newId() } const r = await saves.save(meta(slot), JSON.stringify(pack())); return { ...r, reason: r.ok ? '' : '這個瀏覽器不讓網頁存檔。' } },
   // 開始畫面背後已經是這一份：直接開始，不用再蓋一次
   async load(id, when) { if (fresh && fresh == id + '@' + when) { world.look(view); return playing = true } const d = await saves.load(id); return !!d && enter(d, d.demo) }, listSaves: () => saves.list(), deleteSave: id => { if (slot == id) slot = null; return saves.remove(id) }, get cloud() { return saves.hasCloud() },
@@ -42,7 +48,7 @@ api.film = {
   after(f) { if (film) film.after = f }, // 每格畫完之後要做的事（錄影）
   async end() { if (!film) return; const v = film.view; moving = true; from = 0; window.cityVeil?.(true); try { await blink(); world.setMonth(null); await world.load(sim, step); world.look(eye(v)) } finally { film = null; moving = false; last = performance.now(); window.cityVeil?.(false) } } };
 async function blink() { await new Promise(r => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 120) }); beat = performance.now() } // 讓開場那塊布先蓋上
-function auto(sync) { if (!sim || !playing || api.isDemo || sim.stats.pop < 1 && sim.day < 5) return; lastAuto = performance.now(); const m = meta('auto', true), t = JSON.stringify(pack()); sync ? saves.saveLocal(m, t) : saves.save(m, t) }
+function auto(sync) { if (!sim || !playing || api.isDemo || sim.stats.pop < 1 && sim.day < 5) return; lastAuto = performance.now(); const m = meta(sim.quest ? 'autoq' : 'auto', true), t = JSON.stringify(pack()); sync ? saves.saveLocal(m, t) : saves.save(m, t) }
 function hook(s) { s.on('month', () => { if (performance.now() - lastAuto > 60000) auto() }) }
 function swap(s) { sim = s; acc = 0; fresh = null; hook(s); world.setSim(s); ui.setSim(s); window.city.sim = s }
 function guess() {
