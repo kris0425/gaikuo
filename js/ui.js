@@ -19,6 +19,7 @@ import { createMegaUI, megaNew } from './ui-mega.js';
 import { createPhoto } from './ui-photo.js';
 import { createWalkUI } from './ui-walk.js';
 import { createReplay } from './ui-replay.js';
+import { createQuestUI } from './ui-quest.js';
 
 const TOOLS = [['road', '道路'], ['zone', '分區'], 0, ['power', '電力'], ['water', '水'], ['garbage', '垃圾'], ['health', '醫療'], ['fire', '消防'], ['police', '警政'], ['edu', '教育'], ['park', '休閒'], ['transit', '運輸'], ['farm', '農漁'], ['land', '地標'], 0, ['doze', '拆除'], ['layers', '圖層'], ['plot', '土地']];
 const CATLAYER = { zone: 'zone', power: 'power', water: 'water', garbage: 'garbage', health: 'health', fire: 'fire', police: 'police', edu: 'edu', park: 'value', transit: 'transit' };
@@ -29,7 +30,7 @@ const UTIL = { power: [['power', '用電']], water: [['water', '供水'], ['sewa
 export function createUI({ sim, world, api }) {
   const root = document.getElementById('ui') || document.body.appendChild(el('div#ui')), canvas = document.getElementById('view');
   const S = { tool: null, tray: null, layer: null, pin: false, drag: null, pend: null, hover: null, pane: null, touch: matchMedia('(pointer:coarse)').matches, kb: false, px: innerWidth / 2, py: innerHeight / 2, over: false, canUndo: 0, away: false, pc: false, bare: false };
-  const U = { S, api, world, settings, root, get sim() { return sim }, toast, dialog, openPane, closePane, setTool, openTray, setUserLayer, go, act, applySettings, startMove: b => startMove(b), cutAt: p => cutAt(p), startCoach: () => coach.start(true), coachStep: () => coach.step, book: k => openBook(U, k), newCity: () => panels.newCity(), beginPlay };
+  const U = { S, api, world, settings, root, get sim() { return sim }, toast, dialog, openPane, closePane, setTool, openTray, setUserLayer, go, act, applySettings, startMove: b => startMove(b), cutAt: p => cutAt(p), startCoach: () => coach.start(true), coachStep: () => coach.step, book: k => openBook(U, k), newCity: () => panels.newCity(), quests: () => quest.list(), beginPlay };
   const audio = U.audio = api.sound = createAudio(settings); api.settings = settings;
 
   /* ================= 骨架 ================= */
@@ -70,9 +71,10 @@ export function createUI({ sim, world, api }) {
   function setTouch(v) { if (S.touch === v) return; S.touch = v; cls(root, 'touch', v); if (S.pend) S.pend = null, world.showPreview?.(null); if (S.tool) drawStrip() }
   const panels = U.panels = makePanels(U), office = U.office = createOffice(U, { S, api, audio, hud, world, go, toast, openPane, closePane, dialog, press: k => press(k), setSpeed }), coach = createCoach(U, hud.feed); quick.insertBefore(office.button, hud.adv);
   const mega = U.mega = createMegaUI(U, { S, audio, world, go, toast, openPane, closePane, dialog, applySettings: k => applySettings(k) });
+  const quest = U.quest = createQuestUI(U, { S, api, audio, world, hud, go, toast, openPane, closePane, dialog });
   const deck = U.deck = createDeck(U, { S, audio, toast, world, hud, get sim() { return sim } });
   const later = [], photo = U.photo = createPhoto(U, U.mode = { toast: t => toast(t), S, api, audio, world, root, layerTop, get sim() { return sim }, setUserLayer: k => setUserLayer(k), applySettings: k => applySettings(k), quiet() { H.close(); setTool(null); openTray(null); openMore(false); markTools(); closePane(true); tip._hold = false; hideTip(); clearTimeout(peekT); peekId = 0; if (canvas) canvas.dataset.cur = '' },
-    back() { drawHud(); if (S.wait) { const i = S.wait; S.wait = 0; party(i) } mega.back(); for (const t of later.splice(0)) toast({ ...t, again: true }) } });
+    back() { drawHud(); if (S.wait) { const i = S.wait; S.wait = 0; party(i) } mega.back(); quest.back(); for (const t of later.splice(0)) toast({ ...t, again: true }) } });
   if (world.shot) quick.insertBefore(btn('.board.only-pc#q-photo', '拍照', () => photo.open(), icon('cam'), el('span.t', 0, '拍照')), hud.adv);
   const walk = U.walk = createWalkUI(U, U.mode), film = U.film = createReplay(U, U.mode), full = () => film.on ? film : walk.on ? walk : photo; if (world.walk) { const p = quick.querySelector('#q-photo'), duo = el('div.duo.only-pc'); p.before(duo); duo.append(btn('.board#q-walk', '逛街', () => walk.open(), icon('walk'), el('span.t', 0, '逛街')), p) }
   const pc = U.pc = createPC({ U, S, root, world, api, audio, top, tools, quick, zoom: T.zoom, mini, toast, press, openPane, go, setTool, openTray, closePane, save: () => save(), redraw: () => redraw() });
@@ -89,7 +91,7 @@ export function createUI({ sim, world, api }) {
     css(hud.prog, '--p', String(nx ? Math.round(clamp(nx.progress ?? s.pop / nx.pop, 0, 1) * 100) : 100)); txt(hud.pop, num(s.pop)); txt(hud.money, sim.sandbox ? '不限' : cash(s.money)); cls(hud.money, 'dn', s.money < 0);
     txt(hud.net, plus(s.net) + '/月'); cls(hud.net, 'up', s.net > 0); cls(hud.net, 'dn', s.net < 0); txt(hud.happy, pct(s.happy)); const f = s.happy > .62 ? 'face3' : s.happy > .4 ? 'face2' : 'face1'; if (hud.face._f !== f) { hud.face._f = f; hud.face.innerHTML = ico(f) } cls(hud.hp, 'bad', s.happy <= .4 && s.pop > 0);
     for (const e of hud.dem.children) css(e.lastChild, '--v', (Math.round(clamp(s.demand[e.dataset.k] || 0, -1, 1) * 20) / 20).toString());
-    const [y, mo, d] = ymd(sim.day), h = world.hour; txt(hud.date, `${mo} 月 ${d} 日`); txt(hud.clock, innerWidth > 699 ? `第 ${y} 年` : ''); office.hudSky(hud.wxi, hud.wxt); office.draw();
+    const [y, mo, d] = ymd(sim.day), h = world.hour; txt(hud.date, `${mo} 月 ${d} 日`); txt(hud.clock, innerWidth > 699 ? `第 ${y} 年` : ''); office.hudSky(hud.wxi, hud.wxt); office.draw(); quest.draw();
     const sp = pauseHold ? pauseHold.speed : api.speed; for (const b of hud.speed.children) { const on = +b.dataset.s === sp; cls(b, 'on', on); attr(b, 'aria-pressed', on ? 'true' : 'false') }
     if (hud.undo.hidden !== !S.canUndo) hud.undo.hidden = !S.canUndo }
   let advT = 0; function drawAdvice() { let a = []; try { a = sim.advice() || [] } catch { } if (S.pc) pc.advice(a); const n = a.filter(x => x.level != 'good').length; hud.advN.hidden = !n; txt(hud.advN, n > 9 ? '9+' : n); cls(hud.adv, 'hot', a.some(x => x.level == 'bad')) }
@@ -338,12 +340,12 @@ export function createUI({ sim, world, api }) {
   /* ================= 開始畫面 ================= */
   let startEl = null; async function showStart() {
     photo.close(); walk.close(); S.away = true; skyNow(); root.classList.add('away'); setTool(null); openTray(null); closePane(true); const nav = el('nav', { 'aria-label': '開始' }), B = (id, c, i, t, sub, fn) => el('button' + c + '#' + id, { onclick: fn }, icon(i), el('span', 0, t, sub && el('small', 0, sub)));
-    const fresh = B('start-new', '.main', 'plus', '新城市', '選一張地圖，從第一條路開始', () => panels.newCity()), demo = B('start-demo', '', 'city', '逛範例城市', '已經蓋好的城市，隨意改', async () => { demo.disabled = true; let ok = false; try { ok = await api.loadDemo() } catch { } if (!ok) { demo.remove(); toast({ level: 'warn', text: '範例城市沒有載到' }) } }), load = B('start-load', '', 'load', '讀取存檔', '', () => panels.saves(true));
-    nav.append(fresh, demo, load); if (S.bare) pc.bare(false); startEl = el('div.start', 0, el('div.title-sign', 0, el('b', 0, '街廓'), el('span', 0, '從小鎮蓋到國際都會')), nav); pc.start(startEl, nav); root.insertBefore(startEl, layerTop); demo.hidden = !api.loadDemo;
+    const fresh = B('start-new', '.main', 'plus', '新城市', '選一張地圖，從第一條路開始', () => panels.newCity()), chal = B('start-quest', '', 'medal', '挑戰', '接手有難題的城市，看你多久能解決', () => quest.list()), demo = B('start-demo', '', 'city', '逛範例城市', '已經蓋好的城市，隨意改', async () => { demo.disabled = true; let ok = false; try { ok = await api.loadDemo() } catch { } if (!ok) { demo.remove(); toast({ level: 'warn', text: '範例城市沒有載到' }) } }), load = B('start-load', '', 'load', '讀取存檔', '', () => panels.saves(true));
+    nav.append(fresh, chal, demo, load); if (S.bare) pc.bare(false); startEl = el('div.start', 0, el('div.title-sign', 0, el('b', 0, '街廓'), el('span', 0, '從小鎮蓋到國際都會')), nav); pc.start(startEl, nav); root.insertBefore(startEl, layerTop); demo.hidden = !api.loadDemo;
     let last = null, all = []; try { all = await api.listSaves() || []; last = await api.last?.() } catch { } load.hidden = !all.length && !window.cityApp; if (last && startEl) { fresh.classList.remove('main'); nav.prepend(B('start-last', '.main', 'play', '繼續上次', `${last.name}・人口 ${num(last.pop)}・${dateText(last.day)}`, async e => { e.currentTarget.disabled = true; const ok = await api.load(last.id, last.when); if (!ok) { document.getElementById('start-last')?.remove(); toast({ level: 'warn', text: '這份存檔讀不出來' }) } })) } }
   function beginPlay() { S.away = false; skyNow(); root.classList.remove('away'); startEl?.remove(); startEl = null; while (dialogs.length) dialogs.at(-1).close(); drawHud(); lockTools(); demoNote(); coach.begin(); whatsNew() }
   // 換了新版第一次打開舊城市：說一聲多了什麼。每次加大功能就把 NEWS 加一、改那句話
-  const NEWS = 1; function whatsNew() { if (settings.news === NEWS || api.isDemo) return; settings.news = NEWS; keep(); if (sim.stats.pop < 1) return; setTimeout(() => { if (!S.away && !S.cam && !dialogs.length) toast({ level: 'good', ico: 'star', text: '這版新增：農漁村、渡輪、逛街、繞境、回放', act: ['看看', () => openPane('menu')], ms: 12000, again: true }) }, 2500) }
+  const NEWS = 1; function whatsNew() { if (settings.news === NEWS || api.isDemo || sim.quest) return; /* 玩挑戰的時候不插話 */ settings.news = NEWS; keep(); if (sim.stats.pop < 1) return; setTimeout(() => { if (!S.away && !S.cam && !dialogs.length) toast({ level: 'good', ico: 'star', text: '這版新增：農漁村、渡輪、逛街、繞境、回放', act: ['看看', () => openPane('menu')], ms: 12000, again: true }) }, 2500) }
   let note = null; function demoNote() { note?.remove(); note = null; if (api.isDemo) hud.feed.prepend(note = el('div.demo.board', 0, el('span', 0, '範例城市'), el('button.go#demo-new', { onclick: () => panels.newCity() }, '建自己的城市'))) }
 
   /* ================= 模擬事件 ================= */
@@ -351,10 +353,10 @@ export function createUI({ sim, world, api }) {
     s.on('notice', q(d => { if (S.away) return; if (d.level == 'bad' && d.x != null) { const i = S.fires.findIndex(f => Math.hypot(f.x - d.x, f.z - d.z) < 4); if (i >= 0) S.fires.splice(i, 1) } toast(d) })); s.on('milestone', q(d => { lockTools(); trayFresh?.(); if (!S.away) party(d.index ?? sim.milestone) }));
     s.on('fire', q(({ b }) => { if (S.away || !b) return; const f = { x: b.x + b.w / 2, z: b.z + b.d / 2 }; S.fires.push(f); /* 模擬通常會接著自己報這場火；沒報才由這裡說 */ setTimeout(() => { const i = S.fires.indexOf(f); if (i < 0) return; S.fires.splice(i, 1); toast({ level: 'bad', text: `失火了：${CAT[b.type]?.name || ZKEY[b.type]?.name || '房屋'}`, x: f.x, z: f.z }) }, 60) }));
     s.on('land', q(() => { if (S.tool?.kind == 'land') { drawLots(); drawStrip() } })); s.on('month', q(() => lockTools())); s.on('remove', q(({ b }) => { if (S.pane?.k == 'inspect' && S.pane.b === b) closePane(); if (S.tool?.kind == 'move' && S.tool.b === b) setTool(null) }));
-    for (const e of ['road', 'zone', 'add', 'remove']) s.on(e, q(d => coach.saw(e, d))); office.bind(s, q); mega.bind(s, q) }
+    for (const e of ['road', 'zone', 'add', 'remove']) s.on(e, q(d => coach.saw(e, d))); office.bind(s, q); mega.bind(s, q); quest.bind(s, q) }
 
   let tH = 0, tS = 0, tA = 0, tV = 0, first = true;
-  const ui = { S, U, setTool, press, openPane, closePane, openTray, toast, party, setSim(s) { photo.close(); walk.close(); later.length = S.wait = 0; sim = s; setTool(null); H.close(); openTray(null); closePane(true); S.layer = null; S.canUndo = 0; tS = 9; applyLayer(); bind(s); seen.clear(); hud.feed.replaceChildren(); office.reset(); mega.reset(); deck.reset(); coach.reset(); drawHud(); lockTools(); drawMini(); if (!S.away) { while (dialogs.length) dialogs.at(-1).close(); demoNote(); coach.begin(); whatsNew() } },
+  const ui = { S, U, setTool, press, openPane, closePane, openTray, toast, party, setSim(s) { photo.close(); walk.close(); later.length = S.wait = 0; sim = s; setTool(null); H.close(); openTray(null); closePane(true); S.layer = null; S.canUndo = 0; tS = 9; applyLayer(); bind(s); seen.clear(); hud.feed.replaceChildren(); office.reset(); mega.reset(); quest.reset(); deck.reset(); coach.reset(); drawHud(); lockTools(); drawMini(); if (!S.away) { while (dialogs.length) dialogs.at(-1).close(); demoNote(); coach.begin(); whatsNew() } },
     update(dt) {
       if (first) { first = false; window.cityUp?.() } if (S.away && startEl && !calm() && !dialogs.length) world.rotate?.(Math.min(.1, dt) * .012); if (S.away && api.playing) beginPlay(); else if (!S.away && api.playing === false && !startEl) showStart();
       tH += dt; tS += dt; tA += dt; tV += dt; if (tV > .1) { audio.cars(S.away ? null : world.hear?.(), tV, api.speed); tV = 0 } if (S.away) { if (tA > .5) { audio.env(sim, world, .5, 1); tA = 0 } return thumbTick(4) } if (S.cam) { full().update(dt); if (tA > .5) { tA = 0; audio.env(sim, world, .5, api.speed) } return thumbTick(5) } if (api.speed) S.lastSpeed = api.speed;

@@ -29,4 +29,7 @@ export async function load(id) {
 export function recent() { if (read(K + 'try', 0)) { del(K + 'try'); return null } const m = read(IDX, []).sort((a, b) => b.when - a.when)[0], d = m && m.pop >= 200 && read(K + 's.' + m.id, null); if (!d || !write(K + 'try', '1')) return null; return { key: m.id + '@' + m.when, data: d } }
 export const opened = () => del(K + 'try');
 export async function remove(id) { write(IDX, read(IDX, []).filter(s => s.id != id)); del(K + 's.' + id); delete mem[id]; if (cloud) try { const d = cloud.doc(id), m = (await limit(d.get())).data?.(); await limit(d.delete()); if (m) for (let k = 0; k < m.parts; k++) d.collection('parts').doc(m.rev + '-' + k).delete().catch(() => { }) } catch { return false } return true }
+// 挑戰的獎牌：雲端多放一份（沒有 parts，存檔清單會略過它），和手上的合起來取好的那一面。[第幾面, 幾天]
+export async function medals(mine) {
+  if (!cloud) return mine; try { const d = cloud.doc('quest'), old = (await limit(d.get())).data?.()?.m || {}, m = { ...old }; for (const k in mine) { const a = mine[k], b = m[k]; if (!b || a[0] < b[0] || a[0] == b[0] && a[1] < b[1]) m[k] = a } if (JSON.stringify(m) != JSON.stringify(old)) await limit(d.set({ m })); return m } catch { return mine } }
 export const full = async () => (await list()).filter(s => !s.auto).length >= MAX;
