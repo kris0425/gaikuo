@@ -31,7 +31,7 @@ export function createMyCar(W, foot, P, I) {
   /* ---- 畫：和路上的車同一種材質，多了車身傾斜 ---- */
   function body() { const id = C.id; if (mesh[id]) return mesh[id]; const geo = getVehicle(id).geo, q = new THREE.BufferGeometry; for (const a in geo.attributes) q.setAttribute(a, geo.attributes[a]); q.setIndex(geo.index); const r = new THREE.InstancedBufferAttribute(new Float32Array(3), 3); r.setUsage(THREE.DynamicDrawUsage); q.setAttribute('aRoll', r); const m = new THREE.InstancedMesh(q, materials.vehicle, 1); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array([1, 1, 1]), 3); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.customDepthMaterial = materials.propDepth; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; W.scene.add(m); return mesh[id] = m }
   function hide() { for (const k in mesh) mesh[k].visible = false }
-  function draw(v = 0) { hide(); if (!C.on) return; const m = body(); E.set(-C.tip0 + C.tip, C.yaw, C.lean); M.makeRotationFromEuler(E).setPosition(C.x, C.y, C.z); m.instanceMatrix.array.set(M.elements); m.instanceMatrix.needsUpdate = true; m.instanceColor.array.set(C.v?.col || [1, 1, 1]); m.instanceColor.needsUpdate = true; const r = m.geometry.attributes.aRoll; r.array[0] = C.roll; r.array[1] = C.R === RIDES.scooter ? 0 : C.st * .72; r.array[2] = ss(9, 19, Math.abs(v)) * .7; r.needsUpdate = true; m.visible = true }
+  function draw(v = 0) { hide(); if (!C.on) return; const m = body(), sn = Math.sin(C.yaw), cs = Math.cos(C.yaw); W.u.uCarP.value.set(C.x + sn * C.mz, C.z + cs * C.mz, sn, cs); E.set(-C.tip0 + C.tip, C.yaw, C.lean); M.makeRotationFromEuler(E).setPosition(C.x, C.y, C.z); m.instanceMatrix.array.set(M.elements); m.instanceMatrix.needsUpdate = true; m.instanceColor.array.set(C.v?.col || [1, 1, 1]); m.instanceColor.needsUpdate = true; const r = m.geometry.attributes.aRoll; r.array[0] = C.roll; r.array[1] = C.R === RIDES.scooter ? 0 : C.st * .72; r.array[2] = ss(9, 19, Math.abs(v)) * .7; r.needsUpdate = true; m.visible = true }
 
   /* ---- 開車：前推油門，後拉先煞車、停住了才倒車 ---- */
   function drive(dt, near) {
@@ -52,6 +52,8 @@ export function createMyCar(W, foot, P, I) {
     // 前進後退都試過還是出不來（車頭頂著別人、車尾卡著路緣）：讓他從車縫擠過去。只踩油門排隊不算
     if (Math.hypot(P.x - J.x, P.z - J.z) > 1.5) Object.assign(J, { x: P.x, z: P.z, f: 0, b: 0 }); if (hit) { if (gas > .1) J.f += dt; if (back) J.b += dt } if (J.f > .5 && J.b > .5) { free = 2.5; J.f = J.b = 0 }
     return hit }
+  // 附身的程度慢慢變（上車、下車都不會突然換一種畫面）；車子的位置給路面畫影子和煞車燈
+  let lv = 0, red = 0; function mood(dt) { const c = W.u.uCar.value; lv = clamp(lv + (C.on ? 1 : -1) * dt * 2.6, 0, 1); c.x = lv * lv * (3 - 2 * lv); if (!lv) return; if (C.on) { red += ((I.brake || I.y < -.15 && P.v > -.2 || Math.abs(P.v) < .4 ? 1 : .38) - red) * (1 - Math.exp(-dt * 14)); c.y = red; c.z = C.hl; c.w = C.hw } else { c.y = 0; c.z = c.w = -1e3 } }
   // 剛剛開進路口時是不是紅燈
   function signal() { const a = cellAt(P.x), b = cellAt(P.z), c = b * N + a; if (c == cell) return; const had = cell; cell = c; if (had < 0 || P.v < 2 || !W.signalAt(a, b) || W.signalAt(had % N, had / N | 0)) return; /* 大路口佔好幾格：只看開進去的那一下 */ if (W.sigState(a, b, Math.abs(Math.sin(P.yaw)) > .7 ? 1 : 0) == 2) api.red++ }
   // 正前方的馬路上有沒有人：回傳離車頭幾公尺（人行道上的不算）
@@ -59,6 +61,6 @@ export function createMyCar(W, foot, P, I) {
 
   // 我的車在別台車的眼裡：前後、左右各佔多少
   function size(yaw) { const c = Math.abs(Math.cos(P.yaw - yaw)), s = Math.sqrt(Math.max(0, 1 - c * c)); return [c * C.hl + s * C.hw, s * C.hl + c * C.hw] }
-  function lamp(Q, A, n, lit, eye) { if (!lit) return n; const s = Math.sin(C.yaw), k = Math.cos(C.yaw), f = C.mz + C.hl - .02, g = C.mz - C.hl + .02, big = C.hw > 1.3 || C.R === RIDES.scooter, br = I.brake || I.y < -.15 && P.v > -.2 || Math.abs(P.v) < .4 ? 1.7 : .8, y = C.y + (big ? 1.1 : .82); for (const w of C.hw < 1 ? [0] : [-.72 * C.hw, .72 * C.hw]) { if (!eye) Q.add(C.x + s * f + k * w, y, C.z + k * f - s * w, .75, 1.1, 0, 0, 1.5, 1.4, 1.15); Q.add(C.x + s * g + k * w, y + .1, C.z + k * g - s * w, .6, .9, 0, 0, br, .07, .04) } if (n < 1000) A.set([C.x + s * f, C.y, C.z + k * f, C.yaw], n++ * 4); return n }
-  const api = { C, live: false, bump: 0, red: 0, grab, drop, drive, draw, hide, size, lamp, touch, get spec() { return C.R }, get name() { return C.R[0] } };
+  function lamp(Q, A, n, lit, eye) { if (!lit) return n; const s = Math.sin(C.yaw), k = Math.cos(C.yaw), f = C.mz + C.hl - .02, g = C.mz - C.hl + .02, big = C.hw > 1.3 || C.R === RIDES.scooter, br = I.brake || I.y < -.15 && P.v > -.2 || Math.abs(P.v) < .4 ? 1.35 : .6, y = C.y + (big ? 1.1 : .82); for (const w of C.hw < 1 ? [0] : [-.72 * C.hw, .72 * C.hw]) { if (!eye) Q.add(C.x + s * f + k * w, y, C.z + k * f - s * w, .75, 1.1, 0, 0, 1.5, 1.4, 1.15); Q.add(C.x + s * g + k * w, y + .1, C.z + k * g - s * w, .5, .7, 0, 0, br, .05, .025) } if (n < 1000) A.set([C.x + s * f, C.y, C.z + k * f, C.yaw], n++ * 4); return n }
+  const api = { C, M, mood, get pv() { return P.v }, get box() { const b = getVehicle(C.id).geo.boundingBox; return [C.hw + .35, b.max.y + .12, Math.max(b.max.z, -b.min.z) + .12] }, live: false, bump: 0, red: 0, grab, drop, drive, draw, hide, size, lamp, touch, get spec() { return C.R }, get name() { return C.R[0] } };
   return api }

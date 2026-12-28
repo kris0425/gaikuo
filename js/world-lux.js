@@ -156,7 +156,7 @@ export function createLux(W, phone) {
     light(L) { const n = L.night, s = L.sky.material.uniforms, k = (1 - W.u.uLayer.value) * fade, low = k * L.sunUp * (1 - ss(.22, .62, L.dir.y)); L.sun.intensity *= lerp(1, lerp(lerp(P.sunD, P.sunL, low), P.sunN, n), k); L.hemi.intensity *= lerp(1, lerp(lerp(P.hemiD, P.hemiL, low), P.hemiN, n), k); if (low > 0) { L.hemi.color.lerp(tc.set('#9dbbe6'), low * P.cool).lerp(s.uHor.value, low * P.warm); L.hemi.groundColor.lerp(tc.set('#d08a58'), low * P.warm) } }, // 陰雨天接著由 world-sky.js 壓暗
     before(cam) {
       if (tick++ % 20 == 0) scan(); cam.updateMatrixWorld(); const L = W.light, S = L.sun.shadow, sz = S.mapSize.x, ly = (1 - W.u.uLayer.value) * fade, n = L.night, t = W.u.uReal.value, ok = has && cut < 2;
-      U.lxS.value.set(L.rad, 1 / sz, S.camera.far - S.camera.near, cut < 2 ? P.pen * Math.max(fade, .05) : 0); U.lxK.value.set(ok && cut < 1 ? ly * P.gi : 0, ok ? ly : 0, n * ly * P.wash, n * ly); U.lxC.value.set(t * 5, t * 2.2, (1 - n) * ly * L.sunUp * P.cloud * (1 - (W.wx?.gloom || 0)), cut < 1 ? 1 : 0);
+      U.lxS.value.set(L.rad, 1 / sz, S.camera.far - S.camera.near, cut < 2 ? P.pen * Math.max(fade, .05) : 0); U.lxK.value.set(ok && cut < 1 ? ly * P.gi : 0, ok ? ly : 0, n * ly * P.wash * (1 - .3 * W.u.uCar.value.x), n * ly); U.lxC.value.set(t * 5, t * 2.2, (1 - n) * ly * L.sunUp * P.cloud * (1 - (W.wx?.gloom || 0)), cut < 1 ? 1 : 0);
       U.lxD.value.copy(L.dir); L.axes(U.lxX.value, U.lxY.value); for (const [a, b] of [[U.lxX, U.lxX.value], [U.lxY, U.lxY.value], [U.lxZ, L.dir]]) a.value.copy(b).transformDirection(cam.matrixWorldInverse);
       const s = L.sky.material.uniforms, M = materials.uniforms; U.lxT.value.copy(s.uTop.value); U.lxO.value.copy(s.uHor.value); U.lxQ.value.copy(W.u.uSunCol.value); M.uSkyTop.value.copy(s.uTop.value); M.uSkyHor.value.copy(s.uHor.value); U.lxW.value.copy(cam.matrixWorld); U.lxP.value.multiplyMatrices(pvp, cam.matrixWorld) },
     after(main, cam) {
@@ -166,11 +166,11 @@ export function createLux(W, phone) {
       if (cut < 1 && ly > .01) { const u = gi.uniforms; u.tN.value = N; u.tH.value = B.h.texture; u.uR.value = clamp(d * .09, 14, 60); pass(gi, B.g[0]); blur(B.g[0], B.g[1]) }
       if (cut < 2) { // 越接近日出日落，空氣裡的光越濃
         const u = air.uniforms, low = L.sunUp * (1 - ss(14, 42, el)), S = L.sun.shadow; u.tN.value = N; u.tS.value = S.map?.texture || null; u.uM.value.copy(S.matrix); u.uW.value.copy(cam.matrixWorld); u.uZ.value = .6 / (S.camera.far - S.camera.near); u.uG.value = P.g;
-        u.uQ.value.copy(W.u.uSunCol.value); u.uA.value.copy(L.sky.material.uniforms.uHor.value).multiplyScalar(P.amb); u.uR.value.set(lerp(lerp(P.airD, P.airL, low), P.airN, n) * clamp(Math.pow(520 / d, P.near), .7, 3) * ly * (1 + (W.wx?.rain || 0) * 1.2), P.airH, n * P.lamp * clamp(1.25 - d / 480, .22, 1) * ly, P.ext); pass(air, B.v[0]); blur(B.v[0], B.v[1]) }
+        u.uQ.value.copy(W.u.uSunCol.value); u.uA.value.copy(L.sky.material.uniforms.uHor.value).multiplyScalar(P.amb); u.uR.value.set(lerp(lerp(P.airD, P.airL, low), P.airN, n) * clamp(Math.pow(520 / d, P.near), .7, 3) * ly * (1 + (W.wx?.rain || 0) * 1.2), P.airH, n * P.lamp * clamp(1.25 - d / 480, .22, 1) * ly * (1 - .72 * W.u.uCar.value.x), P.ext); pass(air, B.v[0]); blur(B.v[0], B.v[1]) }
       const b = B.b, g = B.u; pick.uniforms.t.value = B.h.texture; px(pick.uniforms.px, B.h); pick.uniforms.k.value = lerp(1.2, .70, n); pass(pick, b[0]);
       for (let i = 1; i < 5; i++) { down.uniforms.t.value = b[i - 1].texture; px(down.uniforms.px, b[i - 1]); pass(down, b[i]) }
       for (let i = 3; i >= 0; i--) { const s = i == 3 ? b[4] : g[i + 1]; up.uniforms.t.value = s.texture; up.uniforms.a.value = b[i].texture; up.uniforms.k.value = .82; px(up.uniforms.px, s, .5); pass(up, g[i]) }
-      api.glow = lerp(P.glowD, P.glowN, n) * lerp(.35, 1, ly);
+      api.glow = lerp(P.glowD, P.glowN, n) * lerp(.35, 1, ly) * (1 - .3 * n * W.u.uCar.value.x);
       pvp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); U.lxN.value = N; U.lxG.value = B.g[0].texture; U.lxH.value = B.h.texture; has = true },
     lost() { has = false; arm = null }, dispose() { free(); black.dispose(); q.geometry.dispose(); mats.forEach(m => m.dispose()); around.before = around.after = null; R.debug.onShaderError = fail } };
   return api }
