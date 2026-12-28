@@ -26,7 +26,7 @@ Android 和電腦用 Chrome 打開後，按開始畫面上的「安裝成 App」
 
 - 3D：three.js（MIT，`lib/three-LICENSE.txt`）
 - 字型：粉圓 Huninn、Noto Sans TC（SIL Open Font License 1.1，授權在 `font/`）
-- 車輛模型：OpenX Assets、3dcity-assets、Asia 3D Assets、Gazebo Models（CC BY 等，作者與授權在 `img/VEHICLES.txt`）
+- 車輛模型：OpenX Assets、3dcity-assets、Asia 3D Assets、Gazebo Models、Sketchfab 上 Ddiaz Design／ItsDiyor／Alex Murias 的車（CC BY 等，作者與授權在 `img/VEHICLES.txt`；Ddiaz Design 的兩台是 CC BY-NC-SA，不能商用）
 - 聲音與音樂：清單和授權在 `sfx/README.txt`
 
 地名、店名和建築都是虛構的。

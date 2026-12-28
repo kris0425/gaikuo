@@ -23,5 +23,19 @@ Gazebo Models（github.com/osrf/gazebo_models），授權 CC BY 3.0，作者 Nat
   Low Poly Cars (Free)（Unity 素材包）：老派轎跑、老式警車。授權未附
   美式肌肉車、另一款超級跑車、紅色遊覽車：壓縮檔內未附作者與授權，公開發佈前要先確認
 
+玩家提供的四台（Sketchfab 下載的原檔，資料在 js/models-vehdata3.js）
+修改：放大約 1.18 倍、減面、丟掉內裝與廠牌標誌、貼圖換成單色、換車色；Lexus 兩台另把車輪放大、車身抬高
+  "2025 Lexus NX 350h Sports Luxury" by Ddiaz Design（sketchfab.com/ddiaz-design），授權 CC BY-NC-SA 4.0：遊戲裡的都會休旅車
+    sketchfab.com/3d-models/2025-lexus-nx-350h-sports-luxury-6ec3585436b8434a89e0023d30b877d1
+  "2025 Lexus LC 500" by Ddiaz Design（sketchfab.com/ddiaz-design）：遊戲裡的豪華跑車
+    原檔內的路徑寫著 Ddiaz Design。沒找到這一台的頁面；同作者找得到的 Lexus 都是 CC BY-NC-SA 4.0，這裡照同樣條件標示，請以下載頁為準
+  "honda civic" by ItsDiyor，授權 CC BY 4.0：遊戲裡的運動房車
+    sketchfab.com/3d-models/honda-civic-81317a396a1947d48fa17d1c1cb20108
+    檔案裡沒有作者資料，是依名稱與上傳日期（2026-12-11，檔案為前一晚匯出）對到的，請以下載頁為準。原檔帶有網頁展示間的場景，模型可能不是上傳者自己做的
+  "FREE // Honda E (Detailed Interior) 2021" by Alex Murias（sketchfab.com/Xlay3D），授權 CC BY 4.0：遊戲裡的電動小車
+    sketchfab.com/3d-models/free-honda-e-detailed-interior-2021-814cf3f8cfd64594b1c4f96e873c3cef
+  CC BY-NC-SA 的意思：要標示作者、不能商用，改過的版本要用同樣的授權分享。所以這兩台轉出來的資料也是 CC BY-NC-SA 4.0；遊戲要收費或放廣告，得先拿掉
+
 授權全文
+  CC BY-NC-SA 4.0：creativecommons.org/licenses/by-nc-sa/4.0
   CC BY 4.0：creativecommons.org/licenses/by/4.0　CC BY 3.0：creativecommons.org/licenses/by/3.0　MPL 2.0：mozilla.org/MPL/2.0

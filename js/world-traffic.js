@@ -13,9 +13,9 @@ const inst = (geo, mat, n, scene) => { const m = new THREE.InstancedMesh(geo, ma
 export function createTraffic(W) {
   const { sim, scene, u } = W, own = [], G = {}, V = []; let vcap = 0, pool = [], pT = 9, fill = 1, tgT = 0, target = 0, cx = 1e9, cz = 1e9, cd = 0;
   // 每種車有近、遠兩版，自用車與機車各三款；每台依自己離鏡頭的距離選一版
-  // 自用車六十個籤：常見的多放幾張，超跑、賽車、老車各一張；5 號以後是午夜追緝的車
+  // 自用車六十個籤：常見的多放幾張，超跑、賽車、老車各一張；5～22 號是午夜追緝的車、23～26 號是玩家提供的四台
   const deal = (t, n = 23) => { const L = t.trim().split(/\s+/).flatMap(e => { const [k, c] = e.split('*'); return Array(+c || 1).fill(k) }); return L.map((_, i) => L[i * n % L.length]) };
-  const LOOK = { car: deal('car*8 car2*6 car3*6 car4*3 sport*2 car5*5 car6*4 car7*3 car8*2 car9*2 car10*3 car11*3 car12*2 car13 car14 car15 car16 car17 car18 car19 car20 car21 car22 car10'), taxi: ['taxi', 'taxi', 'taxi2'], police: ['police', 'police2'], scooter: ['scooter', 'scooter', 'scooter2', 'scooter', 'scooter3'], bus: ['bus', 'bus', 'bus2', 'bus', 'bus3'] }, SH = {};
+  const LOOK = { car: deal('car*7 car2*5 car3*5 car4*3 sport car5*4 car6*3 car7*3 car8*2 car9*2 car10*3 car11*3 car12*2 car13 car14 car15 car16 car17 car18 car19 car20 car21 car22 car23 car24*2 car25*2 car26*2'), taxi: ['taxi', 'taxi', 'taxi2'], police: ['police', 'police2'], scooter: ['scooter', 'scooter', 'scooter2', 'scooter', 'scooter3'], bus: ['bus', 'bus', 'bus2', 'bus', 'bus3'] }, SH = {};
   // 每台的車輪資料（滾動角、前輪方向、模糊）跟著實例走；外形共用
   const wheelGeo = (g, n) => { const o = new THREE.BufferGeometry; for (const a in g.attributes) o.setAttribute(a, g.attributes[a]); o.setIndex(g.index); o.boundingBox = g.boundingBox; o.boundingSphere = g.boundingSphere; const r = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); r.setUsage(THREE.DynamicDrawUsage); o.setAttribute('aRoll', r); return o };
   function shape(l, k) { const v = getVehicle(l), n = k == 'car' || k == 'scooter' ? vcap : k == 'taxi' || k == 'truck' ? vcap >> 1 : 90; return SH[l] = { wr: v.wr, lamps: v.lamps, m: [v.geo, v.mid, v.lod].map(q => ({ mesh: inst(wheelGeo(q, n), materials.vehicle, n, scene), n: 0, cap: n })) } }

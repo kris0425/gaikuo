@@ -2,10 +2,10 @@
 // 每台三、四版：0 貼近看（約九千面）、1 街上（約一千八百面）、2 遠景（約六百面）、3 停在建築旁邊、寫進建築模型的（大車一千面、機車三百多；小車直接用遠景版）
 import { META, FX, col } from './models-kit.js';
 const D = { M: {} }, wait = {};
-const load = n => wait[n] ||= (n ? import('./models-vehdata2.js') : import('./models-vehdata.js')).then(async m => {
+const load = n => wait[n] ||= (n == 2 ? import('./models-vehdata3.js') : n ? import('./models-vehdata2.js') : import('./models-vehdata.js')).then(async m => {
   const s = atob(m.DATA), z = new Uint8Array(s.length); for (let i = 0; i < z.length; i++) z[i] = s.charCodeAt(i); const B = new Uint8Array(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()); for (const id in m.VEHM) D.M[id] = Object.assign(m.VEHM[id], { P: m.PAL, B }) });
-// all：連午夜追緝那一批也要（只有路上的車流用；幫手做建築用不到）
-export const loadVehicles = all => Promise.all(all ? [load(0), load(1)] : [load(0)]);
+// all：連午夜追緝、玩家提供的那兩批也要（只有路上的車流用；幫手做建築用不到）
+export const loadVehicles = all => Promise.all(all ? [load(0), load(1), load(2)] : [load(0)]);
 export const vehInfo = id => D.M[id];
 // 解開一版：把各欄的差值加回來，轉成著色器認得的格式。輪子的 aUv＝[輪心 z, ±(輪心 x 公分＋半徑)]
 function open(id, l) {
