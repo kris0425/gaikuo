@@ -58,6 +58,7 @@ export function createSpots() {
       if (q.at) { const [k, g, r] = q.at; if (d < r * 5.2) { const v = amp(d, r); if (v > .05 && v > (T[k]?.v || 0)) T[k] = { v, p, y: q.at } } }
       if (SOON[q.t] && d < (q.t == 'amuse' ? 360 : 1100)) R.soon.push(...SOON[q.t]) }
     if (sim.stops) for (const s of sim.stops) if (Math.hypot((s.i % N + .5) * CELL - HALF - e.ear.x, ((s.i / N | 0) + .5) * CELL - HALF - e.ear.z) < 420) { R.soon.push('train'); break } // 附近有自己蓋的車站
+    if (e.ear.fest) { const { d, p } = to(e.ear, { x: e.ear.fest.x, z: e.ear.fest.z, w: 5, d: 5 }), v = .62 * amp(d, 40) * dry(.6); if (v > .01) put('market', v, p) } // 繞境隊伍旁邊的人聲
     if (e.shore > .02) put('gull', Math.min(.42, e.shore * 1.3) * gate(h, 5.2, 18.8) * dry(.8) / (1 + (e.ear.y / 90) ** 2), 0);
     const still = e.speed ? 1 : .5; for (const k in S) { const s = S[k], v = Math.min(1.15, Math.sqrt(s.q)) * LV[k] * still; if (v > .008) R.beds[k] = { v, p: s.p / s.q, f: tone(s.m) } }
     const name = k => { if (!TAKES[k]) return k; turn[k] = ((turn[k] ?? (Math.random() * TAKES[k] | 0)) + 1) % TAKES[k]; return `${k}-${turn[k] + 1}` }, say = (k, g, c, rate = 1) => R.shots.push([name(k), g * c.v ** .8, c.p, tone(c.v), rate]);

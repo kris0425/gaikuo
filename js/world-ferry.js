@@ -125,7 +125,7 @@ export function createFerry(W) {
     // 這裡是不是渡輪會經過的水面（漁船、天鵝船讓開）
     near(x, z, r = 15) { const a = (x + HALF) / 8 | 0, b = (z + HALF) / 8 | 0; return a >= 0 && b >= 0 && a < BG && b < BG && band[b * BG + a] < r + 3 },
     map(g, sz) { const k = sz / N / CELL; for (const l of P2) { g.beginPath(); l.P.forEach(([x, z], i) => i ? g.lineTo((x + HALF) * k, (z + HALF) * k) : g.moveTo((x + HALF) * k, (z + HALF) * k)); g.lineJoin = g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,.92)'; g.lineWidth = Math.max(2.6, sz / 62); g.stroke(); g.strokeStyle = l.col; g.lineWidth = Math.max(1.5, sz / 105); g.stroke() } },
-    warm: () => [husk(wakeM), husk(materials.prop, { inst: 1, color: 1, depth: materials.propDepth })],
+    warm: () => [husk(wakeM, { now: [...W.sim.buildings.values()].filter(b => b._c?.boat && b.progress >= 1).length > 1 }) /* 一開場就有船：第一張畫面要用 */, husk(materials.prop, { inst: 1, color: 1, depth: materials.propDepth })],
     // 跟拍：座位往後數 i 段（一段 4.5 公尺）；第 0 段在駕駛艙前面
     list: () => V.map(t => ({ id: t.id, x: t.x, z: t.z, i: 0, name: t.l.r.name })), shut: id => !V.some(t => t.id === id),
     seat(id, i = 0, o = {}) { const t = V.find(t => t.id === id); if (!t) return null; let x, z, fx, fz; if (i > 1.6 || i < -1.6) { const m = ((Math.floor(t.s - i * 4.5) % t.l.M) + t.l.M) % t.l.M; x = t.l.x[m]; z = t.l.z[m]; fx = t.l.fx[m]; fz = t.l.fz[m] } else { fx = t.fx; fz = t.fz; x = t.x + fx * (2.3 - i * 4.5); z = t.z + fz * (2.3 - i * 4.5) } return Object.assign(o, { x, z, y: WATER_Y + 2.7 + lift(t), fx, fy: 0, fz, ux: 0, uy: 1, uz: 0, v: t.v }) },
