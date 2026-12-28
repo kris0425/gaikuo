@@ -12,7 +12,7 @@ export const CH = 16, NC = N / CH;
 const PARK = new Set(['pocket', 'park', 'sport', 'temple', 'elem', 'high', 'univ', 'solar', 'wind']);
 
 export function createGround(W) {
-  const { sim, u, scene } = W, map = sim.map, own = [];
+  const { sim, u, scene } = W, map = sim.map, own = [], qi = new Map;
   // —— 高度 ——
   const { G, high, ext, flat: Y } = relief(map, sim.terrain); W.G = G; W.ext = ext; W.groundY = Y;
   // —— 網格：平地一格一片、岸邊與山地半格一片、圖外漸疏 ——
@@ -21,7 +21,7 @@ export function createGround(W) {
   const wv = (i, j) => { const k = j * M + i; if (wid[k] >= 0) return wid[k]; wp.push(i * 8 - HALF, WATER_Y, j * 8 - HALF); wd.push(WATER_Y - G[k]); return wid[k] = wd.length - 1 };
   for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
     let flat = true, lo = 99, hi = -99; for (let b = -1; b < 4; b++) for (let a = -1; a < 4; a++) { const i = x * 2 + a, j = z * 2 + b; if (i < 0 || j < 0 || i >= M || j >= M) continue; const h = G[j * M + i]; if (h) flat = false; if (a >= 0 && b >= 0 && a < 3 && b < 3) { lo = Math.min(lo, h); hi = Math.max(hi, h) } }
-    const s = flat ? 2 : 1; for (let b = 0; b < 2; b += s) for (let a = 0; a < 2; a += s) { const i = x * 2 + a, j = z * 2 + b, p = gv(i, j), q = gv(i + s, j), r = gv(i + s, j + s), t = gv(i, j + s); (i / s + j / s) & 1 ? idx.push(p, t, q, q, t, r) : idx.push(p, t, r, p, r, q) }
+    const s = flat ? 2 : 1; for (let b = 0; b < 2; b += s) for (let a = 0; a < 2; a += s) { const i = x * 2 + a, j = z * 2 + b, p = gv(i, j), q = gv(i + s, j), r = gv(i + s, j + s), t = gv(i, j + s); if (s == 1) qi.set(j * M + i, idx.length); (i / s + j / s) & 1 ? idx.push(p, t, q, q, t, r) : idx.push(p, t, r, p, r, q) }
     if (lo < WATER_Y + .15) { const s = hi < -8.6 ? 2 : 1; for (let b = 0; b < 2; b += s) for (let a = 0; a < 2; a += s) { const i = x * 2 + a, j = z * 2 + b; wi.push(wv(i, j), wv(i, j + s), wv(i + s, j + s), wv(i, j), wv(i + s, j + s), wv(i + s, j)) } } }
   { const ax = []; let s = 16, p = -HALF; while (p > -FAR) { ax.unshift(p); p -= s; s *= 1.16 } ax.unshift(-FAR); const lo = ax.length - 1; for (let k = 1; k < N; k++) ax.push(k * CELL - HALF); const hi = ax.length; p = HALF; s = 16; while (p < FAR) { ax.push(p); p += s; s *= 1.16 } ax.push(FAR);
     const K = ax.length, id = new Int32Array(K * K).fill(-1), wd2 = new Int32Array(K * K).fill(-1), hh = new Map, hg = (i, j) => { i = clamp(i, 0, K - 1); j = clamp(j, 0, K - 1); const k = j * K + i; if (!hh.has(k)) { const x = ax[i], z = ax[j]; hh.set(k, Math.abs(x) <= HALF && Math.abs(z) <= HALF ? Y(clamp(x, -HALF, HALF - .01), clamp(z, -HALF, HALF - .01)) : high(x, z)) } return hh.get(k) };
@@ -47,7 +47,7 @@ export function createGround(W) {
   const dirty = new Set, acc = new Float32Array(LC * LC * 3), aoA = new Float32Array(LC * LC), stage = new THREE.DataTexture(new Uint8Array(LC * LC * 4), LC, LC, THREE.RGBAFormat), dp = new THREE.Vector2; own.push(stage); let lmReady = false;
   function light(ci, cj) {
     acc.fill(0); aoA.fill(1); const x0 = ci * CH, z0 = cj * CH, ox = x0 * 8, oz = z0 * 8, add = (wx, wz, r, c, k) => { const px = (wx + HALF) / 2 - ox, pz = (wz + HALF) / 2 - oz, R = r / 2; for (let q = Math.max(0, Math.ceil(pz - R)); q <= Math.min(LC - 1, pz + R); q++) for (let p = Math.max(0, Math.ceil(px - R)); p <= Math.min(LC - 1, px + R); p++) { const d = Math.hypot(p + .5 - px, q + .5 - pz) / R; if (d >= 1) continue; const f = (1 - d * d) * (1 - d * d) * k, i = (q * LC + p) * 3; acc[i] += c[0] * f; acc[i + 1] += c[1] * f; acc[i + 2] += c[2] * f } };
-    for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { for (const l of [W.roads?.lamps(ci + a, cj + b), W.mega?.bank.lamps((cj + b) * NC + ci + a)]) if (l) for (const q of l) add(q.x, q.z, q.r, q.c, q.k) }
+    for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { for (const l of [W.roads?.lamps(ci + a, cj + b), W.mega?.bank.lamps((cj + b) * NC + ci + a), W.hills?.lamps((cj + b) * NC + ci + a)]) if (l) for (const q of l) add(q.x, q.z, q.r, q.c, q.k) }
     for (const b of sim.buildings.values()) { if (b.x + b.w < x0 - 2 || b.z + b.d < z0 - 2 || b.x > x0 + CH + 2 || b.z > z0 + CH + 2) continue; const wx = b.x * CELL - HALF, wz = b.z * CELL - HALF, ww = b.w * CELL, dd = b.d * CELL, m = W.build?.info(b), big = m ? Math.min(1, m.h / 14) : .6;
       if (!PARK.has(b.type) && !b._c?.open) { const x1 = (wx + HALF) / 2 - ox + .6, z1 = (wz + HALF) / 2 - oz + .6, x2 = x1 + ww / 2 - 1.2, z2 = z1 + dd / 2 - 1.2; for (let q = Math.max(0, z1 - 5 | 0); q < Math.min(LC, z2 + 5); q++) for (let p = Math.max(0, x1 - 5 | 0); p < Math.min(LC, x2 + 5); p++) { const d = Math.hypot(Math.max(x1 - p - .5, 0, p + .5 - x2), Math.max(z1 - q - .5, 0, q + .5 - z2)), i = q * LC + p; aoA[i] *= 1 - .4 * big * Math.exp(-d * .75) } }
       const lit = !(b.flags & 129) && b.progress >= 1; if (!lit) continue; const cx = wx + ww / 2, cz = wz + dd / 2, r = b.rot * Math.PI / 2, c = Math.cos(r), s = Math.sin(r);
@@ -158,7 +158,8 @@ export function createGround(W) {
     setReach(cells) { rch.fill(0); if (cells) for (const [i, v] of cells) { rch[i * 4] = 255; rch[i * 4 + 1] = v * 255; rch[i * 4 + 3] = 255 } tR.needsUpdate = true },
     setLayer(k) { key = k; tick = 0; if (k && k != 'zone') rampOf(k); const f = k == 'zone' || k == 'traffic' ? THREE.NearestFilter : THREE.LinearFilter; if (tL.magFilter != f) { tL.magFilter = tL.minFilter = f; tL.dispose() } layer() }, refreshLayer: layer,
     tint(i, out) { const k = i * 4, a = lay[k + 3]; if (!a) return false; out[0] = lay[k] / a; out[1] = lay[k + 1] / a; out[2] = lay[k + 2] / a; return true },
-    dirtyCells() { ctl = true }, dirtyLight(x, z) { if (x === undefined) { for (let i = 0; i < NC * NC; i++) dirty.add(i); return } const a = clamp(x >> 4, 0, NC - 1), b = clamp(z >> 4, 0, NC - 1); dirty.add(b * NC + a); const fx = x & 15, fz = z & 15; if (fx < 2 && a) dirty.add(b * NC + a - 1); if (fx > 13 && a < NC - 1) dirty.add(b * NC + a + 1); if (fz < 2 && b) dirty.add((b - 1) * NC + a); if (fz > 13 && b < NC - 1) dirty.add((b + 1) * NC + a) },
+    // 山上的平台：L 是要拿掉的方塊（半格一片，第幾列×M＋第幾行），沒列到的補回來
+    hole(L) { const I = tg.index, S = new Set(L), hs = this.holes ||= new Map; I.clearUpdateRanges(); for (const [k, v] of hs) if (!S.has(k)) { const o = qi.get(k); I.array.set(v, o); I.addUpdateRange(o, 6); hs.delete(k) } for (const k of S) { const o = qi.get(k); if (o === undefined || hs.has(k)) continue; hs.set(k, I.array.slice(o, o + 6)); I.array.fill(I.array[o], o, o + 6); I.addUpdateRange(o, 6) } I.needsUpdate = true }, dirtyCells() { ctl = true }, dirtyLight(x, z) { if (x === undefined) { for (let i = 0; i < NC * NC; i++) dirty.add(i); return } const a = clamp(x >> 4, 0, NC - 1), b = clamp(z >> 4, 0, NC - 1); dirty.add(b * NC + a); const fx = x & 15, fz = z & 15; if (fx < 2 && a) dirty.add(b * NC + a - 1); if (fx > 13 && a < NC - 1) dirty.add(b * NC + a + 1); if (fz < 2 && b) dirty.add((b - 1) * NC + a); if (fz > 13 && b < NC - 1) dirty.add((b + 1) * NC + a) },
     bakeAll() { for (let b = 0; b < NC; b++) for (let a = 0; a < NC; a++) light(a, b); dirty.clear(); tM.needsUpdate = true; lmReady = false },
     update(dt, speed) {
       if (ctl) { ctl = false; control() } if (!lmReady && W.frames > 2) lmReady = true; lmT -= dt; if (dirty.size && lmReady && lmT <= 0) { lmT = .05; for (const c of dirty) { dirty.delete(c); light(c % NC, c / NC | 0); break } }
