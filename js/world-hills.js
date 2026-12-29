@@ -3,19 +3,19 @@
 import * as THREE from 'three';
 import { N, CELL, HALF, inMap } from './data.js';
 import { M } from './relief.js';
-import { PADS, inside } from './sim-hills.js';
+import { inside } from './sim-hills.js';
 import { WAY } from './hills-way.js';
 import { Kit, materials } from './models.js';
 import { logRail, summitTop, hut } from './models-hills.js';
 import { clamp, lerp, lin, hash } from './world-util.js';
-import { CH, NC } from './world-ground.js';
+import { NC } from './world-ground.js';
 import { createGondola } from './world-gondola.js';
 const PI = Math.PI, PL = 'plain', cellAt = v => Math.floor((v + HALF) / CELL), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), W8 = i => i * 8 - HALF, HW = WAY.w, PLANK = ['#b9cad6', '#afc0cd', '#c5d3da'], SIDE = '#a08e78', LAMP = '#ffd89a';
 
 // 前面要空出來的地方：[往下坡幾公尺, 左右, 半徑]
 const OUT = [[16, -5, 8], [16, 5, 8], [27, -8, 9], [27, 8, 9], [38, 0, 11]], VIEWS = { spring: OUT.slice(0, 4), skywalk: [[8, 0, 10], [20, -7, 9], [20, 7, 9], [33, 0, 12]], swing: [[14, 0, 8], [23, 0, 8], [33, 0, 9]], glide: [...OUT, [3, 18, 8], [6, 31, 8], [50, 0, 11]], hotair: OUT.slice(0, 4), starhut: OUT.slice(0, 4), pagoda: OUT.slice(0, 2) };
 export function createHills(W) {
-  const { sim, scene } = W, tri = (x, z) => sim.rel.tri(x, z), flat = W.groundY; let net = null, sig = null, wait = 0, rev = 0, pads = [], ways = [], patch = null, B = new Map, holes = 0, Y = new Map, G = null;
+  const { sim, scene } = W, tri = (x, z) => sim.rel.tri(x, z), flat = W.groundY; let net = null, wait = 0, rev = 0, pads = [], ways = [], patch = null, B = new Map, holes = 0, Y = new Map;
   const idle = !sim.hillNet;
 
   /* ── 靜止的東西：合成一個大模型，一次畫完 ── */
@@ -33,7 +33,7 @@ export function createHills(W) {
       const ha = a.h, hb = b.h, up = Math.max(ha, hb) > y + .12, dn = Math.min(ha, hb) < y + .12; if (up) { /* 挖進去的那一面：石砌的擋土牆，牆頂留一道矮邊 */ const ta = Math.max(ha, y) + .32, tb = Math.max(hb, y) + .32; wall(a, q, y - .1, y - .1, ta, tb, 0, .12, 'stone', '#cfc8ba', false, { ...u, nv: (Math.max(ta, tb) - y) / 6 }); top(a, q, ta, tb, .12, .55, 'conc', '#e2ddd1'); wall(a, q, Math.min(ha, ta) - .5, Math.min(hb, tb) - .5, ta, tb, .55, .55, 'conc', '#d2ccbf', true) }
       if (dn) { const ga = Math.min(ha, y) - .7, gb = Math.min(hb, y) - .7, t = y - .28; if (Math.min(ha, hb) < y - .25) wall(a, q, ga, gb, t, t, .32, 0, 'stone', '#c6bfb1', true, { ...u, nv: (t - Math.min(ga, gb)) / 6 }); wall(a, q, y - .36, y - .36, y + .09, y + .09, .1, .1, 'conc', '#ded8ca', true); if (!up) top(a, q, y + .09, y + .09, -.35, .1, 'conc', '#e8e3d7') } }
     if (p.stilt) { // 架高：樓板底下的樑、一根根落到坡上的柱子、斜撐
-      const P = p.poly, S = PADS[p.key].poly, loc = [[-5, -5], [0, -5.6], [5, -5], [-5.6, 0], [0, 0], [5.6, 0], [-5, 5], [0, 5.6], [5, 5]]; k.at(0, 0, 0, p.a, () => { for (const z of [-5, 0, 5]) k.box(0, -.72, z, 11.6, .4, .34, 'wood', '#8f7a62', { skip: '' }); for (const x of [-5, 0, 5]) k.box(x, -.98, 0, .3, .3, 11.8, 'wood', '#84705a', { skip: '' }) });
+      const loc = [[-5, -5], [0, -5.6], [5, -5], [-5.6, 0], [0, 0], [5.6, 0], [-5, 5], [0, 5.6], [5, 5]]; k.at(0, 0, 0, p.a, () => { for (const z of [-5, 0, 5]) k.box(0, -.72, z, 11.6, .4, .34, 'wood', '#8f7a62', { skip: '' }); for (const x of [-5, 0, 5]) k.box(x, -.98, 0, .3, .3, 11.8, 'wood', '#84705a', { skip: '' }) });
       const F = loc.map(([lx, lz]) => { const [x, z] = p.at(lx, lz); return { x: x - ox, z: z - oz, h: tri(x, z) - y } }); F.forEach(f => { k.cyl(f.x, f.h - .9, f.z, .55, .5, 1.15, 8, 'conc', '#cfcabe'); k.cyl(f.x, f.h, f.z, .19, .17, -.7 - f.h, 7, 'wood', '#8f7a62', { cap: '' }) }); const brace = (i, j) => { const a = F[i], b = F[j], m = Math.max(a.h, b.h) + .35; if (-1 - m < 1.5) return; k.tube([a.x, a.h + .35, a.z], [b.x, -.9, b.z], .075, 4, 'wood', '#7c6853'); k.tube([b.x, b.h + .35, b.z], [a.x, -.9, a.z], .075, 4, 'wood', '#7c6853') }; for (const [i, j] of [[6, 7], [7, 8], [3, 6], [5, 8], [3, 4], [4, 5], [0, 3], [2, 5]]) brace(i, j) }
     // 欄杆：下面是懸空的地方都要有，步道上來的門口空出來；觀景台前面三邊模型自己有
     const own = p.key === 'view' ? [6, 7, 0] : []; let run = null; const flush = () => { if (run) logRail(k, at(run[0], y + .09, -.22), at(run[1], y + .09, -.22), 1.02, 1.8, '#b39a7c'); run = null }; for (let i = 0; i < n; i++) { const a = R[i], b = R[(i + 1) % n], q = { ...b, nx: a.nx, nz: a.nz }, m = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, low = Math.min(tri(a.x + a.nx * 1.2, a.z + a.nz * 1.2), tri(b.x + a.nx * 1.2, b.z + a.nz * 1.2)); if (own.includes(a.e) || low > y - .45 || Math.max(a.h, b.h) > y + .5 || open(m)) { flush(); continue } if (run && run[2] === a.e) run[1] = q; else { flush(); run = [a, q, a.e] } } flush();
@@ -57,7 +57,7 @@ export function createHills(W) {
     const P = w.pts, L = P[P.length - 1].s, m = P[P.length >> 1], ox = m.x, oz = m.z, k = new Kit(false, .4), f = new Kit(false, .7), far = new Kit(false, .4), T = treads(P), tops = new Float32Array(Math.ceil(L / .25) + 2), at = (q, o, y) => [q.x + q.nx * o - ox, y, q.z + q.nz * o - oz], seed = w.id;
     // 別的小路從這裡接出去、涼亭在這一側：欄杆空一段
     const gaps = others.filter(o => o !== w).flatMap(o => [o.pts[0], ...(o.join === w ? [o.pts[o.pts.length - 1]] : [])]).filter(e => P.some(p => Math.hypot(p.x - e.x, p.z - e.z) < 2.2)).map(e => { let b = 0, bd = 99; for (const p of P) { const d = Math.hypot(p.x - e.x, p.z - e.z); if (d < bd) { bd = d; b = p.s } } return b }), shut = (s, e) => s < 1.2 || s > L - 1.2 || gaps.some(g => Math.abs(g - s) < 2.4) || w.hut && w.hut.e === e && Math.abs(P[w.hut.i].s - s) < 2.1;
-    let last = null; for (let i = 0; i < T.length; i++) { const [s0, s1, y0, y1, st] = T[i], a = spot(P, s0), b = spot(P, s1), c = PLANK[(i * 7 + seed) % 5 % 3], un = { u0: s0 / 3 * 1.9, nu: Math.max(.34, (s1 - s0) / 3 * 1.9), nv: HW * 2 / 3 }, th = st ? .16 : .13; for (let q = Math.floor(s0 / .25); q * .25 <= s1; q++) if (q >= 0) tops[q] = lerp(y0, y1, clamp((q * .25 - s0) / (s1 - s0), 0, 1));
+    let last = null; for (let i = 0; i < T.length; i++) { const [s0, s1, y0, y1, st] = T[i], a = spot(P, s0), b = spot(P, s1), c = PLANK[(i * 7 + seed) % 5 % 3], un = { u0: s0 / 3 * 1.9, nu: Math.max(.34, (s1 - s0) / 3 * 1.9), nv: HW * 2 / 3 }; for (let q = Math.floor(s0 / .25); q * .25 <= s1; q++) if (q >= 0) tops[q] = lerp(y0, y1, clamp((q * .25 - s0) / (s1 - s0), 0, 1));
       k.q(at(a, -HW, y0), at(b, -HW, y1), at(b, HW, y1), at(a, HW, y0), 'wood', c, un); /* 兩側的側板 */ k.q(at(a, -HW, y0 - .3), at(b, -HW, y1 - .3), at(b, -HW, y1), at(a, -HW, y0), PL, SIDE); k.q(at(b, HW, y1 - .3), at(a, HW, y0 - .3), at(a, HW, y0), at(b, HW, y1), PL, SIDE);
       const py = last ? last[3] : null, d = py === null ? 0 : y0 - py; if (d > .02) k.q(at(a, HW, py - .05), at(a, -HW, py - .05), at(a, -HW, y0), at(a, HW, y0), 'wood', '#9a876f', { nu: .7, nv: .06 }); else if (d < -.02) k.q(at(a, -HW, y0 - .05), at(a, HW, y0 - .05), at(a, HW, py), at(a, -HW, py), 'wood', '#9a876f', { nu: .7, nv: .06 }); if (st && s1 - s0 > .3) f.q(at(a, -HW, y0 + .006), at(spot(P, s0 + .07), -HW, y0 + .006), at(spot(P, s0 + .07), HW, y0 + .006), at(a, HW, y0 + .006), PL, '#e9dcc0', { n: [0, 1, 0] }); last = T[i] }
     { const a = spot(P, 0), b = spot(P, L), t = T[0], e = T[T.length - 1]; k.q(at(a, HW, t[2] - .3), at(a, -HW, t[2] - .3), at(a, -HW, t[2]), at(a, HW, t[2]), PL, SIDE); k.q(at(b, -HW, e[3] - .3), at(b, HW, e[3] - .3), at(b, HW, e[3]), at(b, -HW, e[3]), PL, SIDE) }
@@ -84,7 +84,7 @@ export function createHills(W) {
 
   const padSig = p => [p.key, p.x, p.z, p.rot].join(), waySig = w => [w.id, +!!w.spur, w.pts.length, w.pts[0].x, w.pts[0].z, w.len, w.y].join();
   function sync(n) {
-    const old = area(); net = n; rev++; pads = n.pads; ways = n.ways; Y = new Map; for (const b of sim.buildings.values()) if (b._c?.mt) { const p = sim.padOf(b); if (p && !p.flat) Y.set(b.id, p) } G = null;
+    const old = area(); net = n; rev++; pads = n.pads; ways = n.ways; Y = new Map; for (const b of sim.buildings.values()) if (b._c?.mt) { const p = sim.padOf(b); if (p && !p.flat) Y.set(b.id, p) }
     // 平台：門口變了也要重做（欄杆的缺口）
     const doors = new Map; for (const w of ways) if (w.spur) { for (const [id, g] of [[w.id, w.g], [w.from.id, w.g0]]) if (g) (doors.get(id) || doors.set(id, []).get(id)).push(g) } const keep = new Set; for (const b of sim.buildings.values()) { const p = Y.get(b.id); if (!p) continue; keep.add(b.id); const D = doors.get(b.id) || [], s = padSig(p) + '|' + D.map(d => d.x + ',' + d.z).join(), e = B.get(b.id); if (e?.s === s) continue; free(e?.m); B.set(b.id, { s, m: build(p, b, D) }) } for (const [id, e] of B) if (!keep.has(id)) { free(e.m); B.delete(id) } dig();
     // 步道
@@ -117,7 +117,7 @@ export function createHills(W) {
   W.baseY = b => { if (!b?._c?.mt) return 0; const p = sim.padOf(b); return p ? p.y : 0 };
   W.groundY = (x, z) => { if (Y.size) for (const p of Y.values()) if (Math.abs(p.cx - x) < 14 && Math.abs(p.cz - z) < 14 && inside(p.poly, x, z)) return p.y; return flat(x, z) };
   const api = {
-    gd, hit, people, hint, heads, get rev() { return rev }, get net() { return net }, get R() { return R }, get pads() { return pads }, get count() { return folk.length }, folk, lamps: c => LM.get(c), quiet: b => b._c?.mt && !!net && !net.reach.has(b.id), near: (x, z) => { if (!net) return false; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (near.has((z + j) * N + x + i)) return true; const X = (x + .5) * CELL - HALF, Z = (z + .5) * CELL - HALF; return pads.some(p => Math.abs(p.cx - X) < 26 && Math.abs(p.cz - Z) < 26) }, padIn: (x, z) => { for (const p of Y.values()) if (Math.abs(p.cx - x) < 14 && Math.abs(p.cz - z) < 14 && inside(p.poly, x, z)) return p; return null },
+    gd, hit, people, hint, heads, get rev() { return rev }, get net() { return net }, get R() { return R }, get pads() { return pads }, get count() { return folk.length }, folk, lamps: c => LM.get(c), quiet: b => b._c?.mt && !!net && !net.reach.has(b.id), near: (x, z) => { if (!net) return false; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (near.has((z + j) * N + x + i)) return true; const X = (x + .5) * CELL - HALF, Z = (z + .5) * CELL - HALF; return pads.some(p => Math.abs(p.cx - X) < 26 && Math.abs(p.cz - Z) < 26) },
     // 逛街：這附近有哪幾條步道的木板踩得到
     geos(x, z) { const o = []; for (const r of R) if (Math.abs(r.ox - x) < r.r + 12 && Math.abs(r.oz - z) < r.r + 12) o.push([r.a.geometry, r.ox, 0, r.oz]); for (const [id, e] of B) { const p = Y.get(id); if (p && e.m && Math.abs(p.cx - x) < 26 && Math.abs(p.cz - z) < 26) o.push([e.m.geometry, p.cx, p.y, p.cz]) } return o },
     // 逛街：從步道上最近的地方出發；在山頂、涼亭、步道上；纜車停在哪一站，從哪裡走出去

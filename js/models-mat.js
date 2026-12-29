@@ -59,7 +59,7 @@ const FPARS = /* glsl */`
 precision highp sampler2DArray;
 uniform sampler2DArray uAtlas; uniform float uNight,uLayer,uLit,uGlow,uShop,uTime,uSnow; uniform vec4 uWx; uniform vec3 uSkyTop,uSkyHor,uSunDir,uSunCol;
 varying vec2 vTuv; varying vec4 vCl; flat varying vec4 vMt; varying vec4 vSt; varying vec4 vTi; varying vec3 vWp; varying vec3 vWn; varying vec3 vLy; varying float vOy;
-${TURF}float mFxW(vec4 m){ return m.z>0.&&(m.y==0.||m.y==1.)?1.:0.; }
+${TURF}
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+1.),f.x),f.y); }
 #ifdef M_STATE
@@ -80,7 +80,6 @@ uniform sampler2D uRel; float hB(vec2 p){ return texture2D(uRel,(p/2048.+.5)*(25
 #ifndef M_STATE
 uniform sampler2D uLM; uniform vec4 uCar;
 #endif
-vec3 mSky(vec3 d){ float y=d.y; vec3 g=mix(uSkyHor*.42,uSkyHor*.9,smoothstep(-.25,.02,y)); vec3 s=mix(uSkyHor,uSkyTop,smoothstep(0.,.62,y)); return mix(g,s,smoothstep(-.02,.05,y+.03*sin(atan(d.z,d.x)*17.)*sin(atan(d.z,d.x)*7.))); }
 `;
 const FMAP = /* glsl */`
  vec3 lfE=vec3(0.); float mFx=vMt.y; vec2 tuv=vTuv; if(mFx==14.) tuv.y-=fract(uTime*.05)*4.; if(vMt.z>0.) tuv.y+=(vWp.y-vLy.y)/(vMt.z*.1)*vLy.z;

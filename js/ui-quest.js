@@ -10,7 +10,7 @@ const want = g => { const m = METRIC[g.k]; return m.t(g.v) + (m.down ? '' : ' �
 // 沒過關的說法：先說發生什麼事，不怪人
 const SORRY = { time: ['時間到了', '這次還差一點，不過城市已經比你接手的時候好了。', '沒關係，多試幾次就熟了。先看看差在哪裡。'], debt: ['市庫撐不下去了', `市庫透支了 ${BROKE} 天，縣府先把帳接過去管。`], gale: ['颱風夜，很多人家裡沒電', '颱風走了，大家都平安，只是點了好幾天蠟燭。'] };
 
-export function createQuestUI(U, { S, api, audio, world, hud, go, toast, openPane, closePane, dialog }) {
+export function createQuestUI(U, { S, api, audio, world, hud, toast, openPane, closePane, dialog }) {
   const sim = () => U.sim, best = () => settings.quest ||= {}; let told = 0, tips = 0, wait = null, drawn = 0;
 
   /* ---- 獎牌：記在設定裡，有雲端就多放一份 ---- */

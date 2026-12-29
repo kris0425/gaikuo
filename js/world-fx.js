@@ -1,7 +1,7 @@
 // 特效：煙、火、塵土（全在頂點程式算，CPU 只管發射點）；燈光點；問題圖示。
 import * as THREE from 'three';
 import { FLAG, fw, fd, CELL, HALF } from './data.js';
-import { clamp, lerp, ss, hash, lin, canvas2d } from './world-util.js';
+import { clamp, lerp, ss, hash, canvas2d } from './world-util.js';
 import { centerOf } from './world-build.js';
 import { createPetals } from './world-petals.js';
 const quad = () => { const g = new THREE.InstancedBufferGeometry; g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = 0; return g };
@@ -73,12 +73,12 @@ export function createFx(W) {
   // 火箭的白煙：自己一組、一直輪著寫，不必每次把全城的煙重排
   const PLN = 340; let pl = null, pi = 0, pend = 0; const puff = (x, y, z, vx, vy, vz, life, s0, s1, r, g, b, a, drift = .5) => { if (!pl) { pl = mk(false, PLN); pl.g.instanceCount = PLN; pl.a[0].array.fill(-1e6) } const now = u.uTime.value, i = pi++ % PLN * 4; pl.a[0].array.set([x, y, z, now], i); pl.a[1].array.set([vx, vy, vz, drift], i); pl.a[2].array.set([-life, s0, s1, Math.random()], i); pl.a[3].array.set([r, g, b, a], i); for (const q of pl.a) q.needsUpdate = true; pend = Math.max(pend, now + life); pl.mesh.visible = true };
   let eT = 9; const petals = createPetals(W, uL), api = { puff, petals,
-    icons, fires, dyn, still, sceneTop: icons, get particles() { return [smoke.n, flame.n] },
+    icons, fires, dyn, still, sceneTop: icons,
     burst(b, up, h = 0) { if (W.frames < 5) return; const [x, z] = centerOf(b), y0 = W.baseY?.(b) || 0, now = u.uTime.value, w = b.w * CELL / 2 - 1, d = b.d * CELL / 2 - 1; for (let i = 0; i < (h ? 8 : 16); i++) { const a = i / (h ? 8 : 16) * 6.283, c = Math.cos(a), s = Math.sin(a), k = Math.random(), e = Math.min(w / Math.max(.01, Math.abs(c)), d / Math.max(.01, Math.abs(s))); shots.push([[x + c * e, .8 + y0 + h, z + s * e, now], [c * 3.4, 1.2 + k, s * 3.4, .1], [-1.5 - k * .5, 1.6, 4.4 + k * 2, k], up ? [1, .93, .72, .55] : [.80, .72, .60, .62]]) } if (shots.length > 500) shots.splice(0, shots.length - 500); eT = 9 },
     splash(x, y, z, tx, ty, tz) { const now = u.uTime.value; for (let i = 0; i < 3; i++) shots.push([[x, y, z, now + i * .05], [(tx - x) * .9, (ty - y) * .9 + 4, (tz - z) * .9, 0], [-1.1, .3, 1.6, Math.random()], [.85, .93, 1, .7]]); eT = Math.max(eT, .8) },
     update(dt) {
       if (pl && pl.mesh.visible && u.uTime.value > pend) pl.mesh.visible = false; const L = W.light, k = L.hemi.intensity * .34; uL.value.copy(L.sun.color).multiplyScalar(L.sun.intensity * .17).add(new THREE.Color().copy(L.hemi.color).multiplyScalar(k)); pMat.uniforms.uH.value = W.pxH; pMat.uniforms.uPx.value = W.pr; im.uniforms.uRes.value.set(W.pxW, W.pxH); im.uniforms.uPx.value = W.pr; if (W.build.emit) { W.build.emit = false; eT = Math.max(eT, 2.4) } if ((eT += dt) > 2.5) { eT = 0; emitters() } const lv = W.roads.ver * 1e4 + W.mega.bank.ver + (W.deco?.ver || 0) * 1e8 + (W.hills?.rev || 0) / 1e3; if (rv != lv) { rv = lv; lamps() } if ((iT += dt) > .12 || W.cam.moving) { iT = 0; drawIcons() }
-      const mt = W.materials.uniforms; },
+      },
     dispose() { petals.dispose(); for (const m of [smoke.mesh, flame.mesh, still.m, dyn.m, icons, ...(pl ? [pl.mesh] : [])]) scene.remove(m); own.forEach(o => o.dispose()) } };
   return api }
 

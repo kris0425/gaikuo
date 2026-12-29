@@ -2,7 +2,7 @@
 // 路燈上的掛飾以燈桿為原點、+z 朝馬路；跨街的燈串沿 x 橫過去；夜裡會亮的都用 FX.HEAD。
 import { FX, SPR, shade } from './models-kit.js';
 import { loft, lathe } from './models-parts.js';
-import { def, spr, R, text, disc, line } from './models-atlas.js';
+import { def, spr, R, text, disc } from './models-atlas.js';
 const PL = 'plain', GOLD = '#f6c343', RED = '#d61f1c', PINE = '#1f6b3a', PINE2 = '#2f8a4c', SNOW = '#f3f7fb', BULB = ['#ff4a3a', '#ffd23a', '#38d06a', '#3aa0ff', '#ff7ad0'];
 // 布條與牌匾的字：一張貼圖放全部
 def('deco', 4, 4, () => {

@@ -40,7 +40,6 @@ function satin(g, x, y, w, h, c) { g.fillStyle = c; g.fillRect(x, y, w, h); cons
 const dots = (g, x, y, w, h, n, c = 'rgba(255,248,214,.95)', r = .75) => { let s = 7; const f = () => (s = s * 16807 % 2147483647) / 2147483647; g.fillStyle = c; for (let i = 0; i < n; i++) { g.beginPath(); g.arc(x + f() * w, y + f() * h, r * (.6 + f() * .8), 0, TAU); g.fill() } }; // 亮片
 
 /* —— 整張 —— */
-export function paint(g, k) { for (const _ of painting(g, k)); }
 // 一塊一塊畫，中間停一下讓畫面先跑
 export function* painting(g, k) {
   g.save(); g.scale(k, k); g.clearRect(0, 0, SIZE, TALL); const at = (n, f) => { const [x, y, w, h] = R[n]; g.save(); g.beginPath(); g.rect(x - 1, y - 1, w + 2, h + 2); g.clip(); g.translate(x, y); f(w, h); g.restore() }, full = (c, w, h) => { g.fillStyle = c; g.fillRect(-2, -2, w + 4, h + 4) };

@@ -1,6 +1,6 @@
 // 山上的路和纜車線：找一條坡度剛好的步道、把它磨圓、算每一段的木棧道多高；算纜車的支柱要立在哪裡、鋼索怎麼垂。
 // 純計算，不碰畫面也不碰存檔。規則（sim-hills.js）算一次，畫面照著畫，所以看到的和算的是同一條。
-import { N, CELL, HALF } from './data.js';
+import { HALF } from './data.js';
 import { M } from './relief.js';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, W8 = i => i * 8 - HALF, MM = M * M;
 // 步道的路網：地形網格的點，一點 8 公尺，往 16 個方向走

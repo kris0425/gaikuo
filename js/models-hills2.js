@@ -3,7 +3,7 @@
 import { tree, bush, signH, planter, FX, SPR, shade } from './models-parts.js';
 import { people, lantern, benches } from './models-svc.js';
 import { glow } from './models-town.js';
-import { skin, sph, halo } from './models-mark.js';
+import { skin, sph } from './models-mark.js';
 import { logRail } from './models-hills.js';
 import { PADS } from './sim-hills.js';
 
@@ -85,7 +85,6 @@ const PALE = [['#d8322a', '#f7f1e2', '#f2b134'], ['#2a6fb8', '#f2d23c', '#fff6e0
   const w = .95; k.part(() => { for (const s of [-1, 1]) { k.box(s * w, 0, 0, .12, 1.1, w * 2, 'wood', '#b07a45', { skip: '' }); k.box(0, 0, s * w, w * 2, 1.1, .12, 'wood', '#b07a45', { skip: '' }) } k.box(0, 0, 0, w * 2, .1, w * 2, 'wood', '#7a5230', { skip: '' }) }); k.d(() => { for (const s of [-1, 1]) { k.box(s * w, 1.08, 0, .2, .12, w * 2 + .2, PL, '#6b3f2a', { skip: '' }); k.box(0, 1.08, s * w, w * 2 + .2, .12, .2, PL, '#6b3f2a', { skip: '' }) } }); for (const [x, z, c] of [[-.5, -.5, '#3f7f96'], [.5, -.45, '#e9b23a']]) k.at(x, .52, z, 0, () => doll(k, 0, 0, 0, c)) };
 
 /* ── 山頂天文台：白色大圓頂打開一條縫，望遠鏡伸出來 ── */
-export const SCOPE = [0, 9.9, 3.2];
 function starhut(k) {
   base(k, 'starhut', 'pave', '#e6e2d6'); const n = k.lod ? 10 : 24, R = 5.6, z0 = -2.4, WH = '#f7f9fa', Q = ring(n, R, .5, 0, z0); k.keep(() => k.poly(Q, .08, 5.6, 'conc', '#eef0ee')); k.as(FX.WIN, () => k.d(() => { for (let i = 0; i < 12; i++) { const a = (i + .5) / 12 * TAU, x = S(a) * (R + .03), z = z0 + C(a) * (R + .03); if (C(a) > .9) continue; k.at(x, 0, z, a, () => k.wall(-.55, 0, .55, 0, 2.6, 4.4, 'emit', '#ffe6b0')) } })); k.keep(() => k.cyl(0, 5.6, z0, R + .35, R + .35, .5, 24, PL, '#c9d1d4', { cap: 'td' }));
   // 圓頂：正面留一道縫；縫裡是暗的，晚上透出紅光

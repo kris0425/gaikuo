@@ -20,11 +20,11 @@ export function createElev(W) {
   const slim = e => sim.elv[e] < 4 && sim.road[e] > 0; // 大道正上方的匝道：兩線，夾在中間
   // 橋下能不能立墩：0 不行、1 單柱、2 大道中間的單柱、3 跨在路兩旁的門架
   function pier(e) {
-    const v = sim.elv[e], a = arms(e), t = sim.road[e]; if (!on(e) || v < 3) return 0; const n = cnt(a), ax = a[0] && a[2] && !a[1] && !a[3] ? 0 : a[1] && a[3] && !a[0] && !a[2] ? 1 : -1; if (!t) return 1; if (ax < 0) return 0; const g = W.arms0(e % N, e / N | 0); if (!g[ax] || !g[ax + 2] || g[ax + 1] || g[(ax + 3) & 3]) return 0; return v < 4 || t == 2 ? 2 : 3 }
+    const v = sim.elv[e], a = arms(e), t = sim.road[e]; if (!on(e) || v < 3) return 0; const ax = a[0] && a[2] && !a[1] && !a[3] ? 0 : a[1] && a[3] && !a[0] && !a[2] ? 1 : -1; if (!t) return 1; if (ax < 0) return 0; const g = W.arms0(e % N, e / N | 0); if (!g[ax] || !g[ax + 2] || g[ax + 1] || g[(ax + 3) & 3]) return 0; return v < 4 || t == 2 ? 2 : 3 }
   const stands = e => { const p = pier(e); if (!p) return 0; const x = e % N, z = e / N | 0; if (!((x + z) & 1)) return p; for (let k = 0; k < 4; k++) { const j = nb(e, k); if (on(j) && sim.elv[j] > 2 && !pier(j)) return p } return 0 };
 
   // —— 一個區塊裡的高架；g 是道路的幾何，全部接在後面 ——
-  function deck(X0, Z0, S, { g, r, tileOf, prop, lamp }) {
+  function deck(X0, Z0, S, { g, tileOf, prop, lamp }) {
     let any = false; const solid = (c, n = 1) => { g.ex = [0, 0, -1, n]; g.color(c) };
     for (let z = Z0; z < Z0 + S; z++) for (let x = X0; x < X0 + S; x++) {
       const e = ix(x, z); if (!on(e)) continue; any = true;

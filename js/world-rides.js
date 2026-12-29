@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import { CELL, HALF } from './data.js';
 import { getProp, materials } from './models.js';
 import { COAST, ZOOLAP, track } from './models-fun.js';
-import { clamp } from './world-util.js';
 
 // 一條封閉的軌道：每 step 公尺一格，記位置、前方、上方、側邊
 function lap(P, step) {

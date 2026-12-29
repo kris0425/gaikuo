@@ -2,7 +2,7 @@
 import { fireThumb } from './world-fire.js';
 import * as models from './models.js';
 import { CAT, ZKEY } from './data.js';
-import { ico, CATICO, ZICO } from './ui-icons.js';
+import { ico, CATICO } from './ui-icons.js';
 
 // el('button.big#ok', {onclick, 'aria-label':…}, 子元素或文字…)。文字一律走 text node，存檔裡的名字不會變成標記
 export function el(sel, at, ...kids) {
@@ -58,4 +58,4 @@ export function blockArt(key) {
   return `<svg viewBox="0 0 100 100">${face([p(0, 0), p(w, 0), p(w, d), p(0, d)], '#c9d2da')}${face([p(a, e), p(b, e), p(b, e, h), p(a, e, h)], shade(col, .82))}${face([p(a, e), p(a, f), p(a, f, h), p(a, e, h)], shade(col, 1.04))}${face([p(a, e, h), p(b, e, h), p(b, f, h), p(a, f, h)], shade(col, 1.2))}</svg>` }
 export const CATCOL = { power: '#e2a92b', water: '#3b8fd4', garbage: '#8d9a4a', health: '#e0e6ea', fire: '#cf4a35', police: '#3e62b8', edu: '#c98b3c', park: '#57a35c', transit: '#2f9d8c', farm: '#8fae3c', land: '#9a86b8' };
 function shade(c, k) { const n = parseInt(c.slice(1), 16), f = v => clamp(Math.round(k > 1 ? v + (255 - v) * (k - 1) : v * k), 0, 255); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})` }
-export const catIcon = c => CATICO[c] || 'info', zoneIcon = k => ZICO[k] || 'zone';
+export const catIcon = c => CATICO[c] || 'info';

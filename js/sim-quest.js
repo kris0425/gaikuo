@@ -1,6 +1,6 @@
 // 挑戰：有起始城市、目標、期限的關卡。關卡表和規則都在這裡，介面在 ui-quest.js。
 // 只有玩挑戰的城市才有 sim.quest；其他城市不多算、不多存，結果一個數字都不差。這裡不用亂數。
-import { N, T, FLAG, CAT, ix } from './data.js';
+import { N, T, FLAG, ix } from './data.js';
 import { SKY } from './sim-sky.js';
 
 const NN = N * N, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, fmt = v => Math.round(v).toLocaleString('en-US'), pct = v => Math.floor(v * 100 + 1e-6) + '%', cash = v => (v < -.5 ? '−$' : '$') + fmt(Math.abs(v));

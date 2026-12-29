@@ -5,7 +5,7 @@ import { N, CELL, HALF, T, ix } from './data.js';
 import { getProp, materials } from './models.js';
 import { PYLON } from './models-props.js';
 import { trace } from './sim-lines.js';
-import { clamp, lin, ss } from './world-util.js';
+import { clamp, lin } from './world-util.js';
 const wx = i => (i % N + .5) * CELL - HALF, wz = i => ((i / N | 0) + .5) * CELL - HALF, D4 = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 const C = { live: lin('#ffd34a'), low: lin('#ff8a3c'), dead: lin('#8b93a0'), water: lin('#2f9dff'), dry: lin('#8fa3b5'), sew: lin('#a8c23a'), nosew: lin('#8f9488'), steel: lin('#33393f'), pot: lin('#7a5a49'), new: lin('#5cc4ff'), bad: lin('#ff4a30'), cut: lin('#ff6a3c') };
 // 每一小段是一片永遠面向鏡頭的帶子：aB 另一頭、aS＝[偏向哪邊, 寬度(公尺), 帶子內的位置 -1..1, 最少幾個像素]、aF＝[沿線距離, 流速]
@@ -64,7 +64,7 @@ export function createLines(W) {
   function waterMap() {
     const g = strip(), L = [], G = sim._grid, own = sim.own, pipe = i => sim.pipe[i], S = [], O = []; for (const b of sim.buildings.values()) if (b._c && (b._c.water || b._c.sewage) && b.progress === 1 && b.on) for (let z = b.z - 1; z <= b.z + b.d; z++) for (let x = b.x - 1; x <= b.x + b.w; x++) if (x >= 0 && z >= 0 && x < N && z < N && pipe(ix(x, z))) (b._c.water ? S : O).push(ix(x, z));
     const nx = i => { const o = [], x = i % N, z = i / N | 0; for (const [a, b] of D4) { const X = x + a, Z = z + b; if (X >= 0 && Z >= 0 && X < N && Z < N && pipe(ix(X, Z))) o.push(ix(X, Z)) } return o }, DS = flowD(S, nx), DO = flowD(O, nx);
-    for (let i = 0; i < N * N; i++) { if (!pipe(i)) continue; const x = i % N, z = i / N | 0, k = own ? sim.pid[i] : -2, wet = k === -2 ? sim.stats.water.cap : G.wc[k] || 0, use = k === -2 ? sim.stats.water.use : G.wu[k] || 0, sw = k === -2 ? sim.stats.sewage.cap : G.sc[k] || 0, su = k === -2 ? sim.stats.sewage.use : G.su[k] || 0, cw = wet > 0 ? use > wet ? C.low : C.water : C.dry, cs = sw > 0 ? su > sw ? C.low : C.sew : C.nosew, n = nx(i), y = q => sim.terrain[q] === T.HILL ? W.groundY(wx(q), wz(q)) + .4 : .4;
+    for (let i = 0; i < N * N; i++) { if (!pipe(i)) continue; const k = own ? sim.pid[i] : -2, wet = k === -2 ? sim.stats.water.cap : G.wc[k] || 0, use = k === -2 ? sim.stats.water.use : G.wu[k] || 0, sw = k === -2 ? sim.stats.sewage.cap : G.sc[k] || 0, su = k === -2 ? sim.stats.sewage.use : G.su[k] || 0, cw = wet > 0 ? use > wet ? C.low : C.water : C.dry, cs = sw > 0 ? su > sw ? C.low : C.sew : C.nosew, n = nx(i), y = q => sim.terrain[q] === T.HILL ? W.groundY(wx(q), wz(q)) + .4 : .4;
       for (const j of n) { if (j < i) continue; const a = [wx(i), y(i), wz(i)], b = [wx(j), y(j), wz(j)], F = (D, r) => { const p = D.get(i), q = D.get(j); if (p === undefined || q === undefined) return [0, 2, 0]; const s = (q > p) === !r ? 1 : -1; return s > 0 ? [0, 2, .9] : [2, 0, .9] }, f = F(DS, 0), h = F(DO, 1); seg(g, a, b, 5.4, cw, 8, { lo: -1, hi: .12, f0: f[0], f1: f[1], v: wet > 0 ? f[2] : 0 }); seg(g, a, b, 5.4, cs, 8, { lo: .2, hi: 1, f0: h[0], f1: h[1], v: sw > 0 ? h[2] : 0 }) }
       const line = n.length === 2 && Math.abs(n[0] - n[1]) === (Math.abs(n[0] - i) === 1 ? 2 : 2 * N); if (!line) L.push([wx(i), y(i), wz(i), n.length > 2 ? 1.1 : 1, cw]) }
     swap('glow', mesh(g, gm, 24)); swap('dots', dots(L, dm, 25)) }

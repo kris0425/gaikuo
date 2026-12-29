@@ -14,7 +14,7 @@ const MAC = /Mac/.test(navigator.platform || ''); export const MOD = MAC ? '⌘'
 export const keys = (...k) => k.map(q => el('kbd', 0, q));
 
 export function createPC(C) {
-  const { U, S, root, world, api, audio, top, tools, quick, zoom, mini, toast, press, openPane, go } = C, doc = document.documentElement, icon = (n, s = 24) => el('span', { html: ico(n, s), style: 'display:contents' });
+  const { U, S, root, world, audio, top, tools, quick, zoom, mini, toast, press, openPane, go } = C, doc = document.documentElement, icon = (n, s = 24) => el('span', { html: ico(n, s), style: 'display:contents' });
 
   /* ---- 大小：以 1440×810 為 1 倍，視窗越大介面跟著放大 ---- */
   const mouse = matchMedia('(hover:hover) and (pointer:fine)'); let K = 1;

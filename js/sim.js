@@ -35,7 +35,7 @@ const REQN = { v: '地價', s: '周邊服務', e: '教育', c: '客人' };
 const HL = ['電力', '供水', '污水', '垃圾', '健康', '治安', '醫療', '消防', '教育', '公園', '地價', '污染', '噪音', '通勤', '就業', '稅率', '購物', '火災', '對外道路', '市政'];
 const WL = ['電力', '供水', '污水', '垃圾', '治安', '消防', '客人', '貨源', '員工', '人才', '塞車', '稅率', '地價', '污染', '火災', '對外道路'];
 const PROB = [[FLAG.FIRE, '失火了'], [FLAG.ABANDON, '已經廢棄'], [FLAG.NOROAD, '沒有接到對外道路'], [FLAG.POWER, '停電'], [FLAG.WATER, '停水'], [FLAG.SEWAGE, '污水排不掉'], [FLAG.GARBAGE, '垃圾堆積'], [FLAG.SICK, '有人生病'], [FLAG.CRIME, '有竊案'], [FLAG.NOWORK, '找不到員工'], [FLAG.NOGOODS, '缺貨']];
-const BITS = PROB.map(p => p[0]), GI = { r: 0, c: 1, i: 2, o: 3 };
+const BITS = PROB.map(p => p[0]);
 
 // ── 壓縮：RLE＋base64 ──────────────────────────────────
 const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(s) };
@@ -234,7 +234,7 @@ export class Sim {
 
   _live() { // 所有建築的每日更新＋六分之一的細算
     const g = this._grid, own = this.own, S = this.stats, K = this.k, day = this.day, cnt = this._cnt, exa = this._exa, gcov = this.cov.gar, vac = this._vac; cnt.fill(0); exa.fill(null); vac.length = 0;
-    let pop = 0, popMax = 0, jobs = 0, jobsMax = 0, jobsO = 0, build = 0, hs = 0, es = 0, vs = 0, vn = 0, cj = 0, ij = 0, oj = 0, shop = 0, tour = 0, cb = 0, ib = 0, ob = 0; const tax = this._tx = { rl: 0, rh: 0, cl: 0, ch: 0, in: 0, of: 0 }, free = this._gc > 0 ? 0 : 1, gfree = clamp(this._gr);
+    let pop = 0, popMax = 0, jobs = 0, jobsMax = 0, build = 0, hs = 0, es = 0, vs = 0, vn = 0, cj = 0, ij = 0, oj = 0, shop = 0, cb = 0, ib = 0, ob = 0; const tax = this._tx = { rl: 0, rh: 0, cl: 0, ch: 0, in: 0, of: 0 }, free = this._gc > 0 ? 0 : 1, gfree = clamp(this._gr);
     const bit = (b, f, C, U, k) => { const cap = k < 0 ? 0 : C[k], use = k < 0 ? 0 : U[k], r = use > 0 ? cap / use : cap > 0 ? 9 : 0; return cap <= 0 || b._r >= r - (b.flags & f ? .03 : 0) ? f : 0 };
     for (const b of this._L) {
       const Z = b._Z, gr = Z ? Z.grp : ''; if (b.progress < 1) { b.progress = Math.min(1, b.progress + 1 / b._t); if (b.progress > .999) { b.progress = 1; b._fix = 0; if (b._c) this._dirty(b) } if (gr === 'r') build += b.popMax; else if (gr === 'c') cb += b.jobsMax; else if (gr === 'i') ib += b.jobsMax; else if (gr === 'o') ob += b.jobsMax; pop += b.pop; popMax += b.popMax; jobs += b.jobs; jobsMax += b.jobsMax; this.emit('change', { b }); continue }
@@ -251,7 +251,7 @@ export class Sim {
       if (f & ~FLAG.UPGRADE) for (let i = 0; i < BITS.length; i++) if (f & BITS[i]) { cnt[i]++; if (!exa[i] || b._a > exa[i]._a) exa[i] = b }
       pop += b.pop; popMax += b.popMax; jobs += b.jobs; if (!ab) { jobsMax += b.jobsMax; const lv = 1 + .12 * (b.level - 1);
         if (Z) { tax[b.type] += (gr === 'r' ? b.pop : b.jobs * (gr === 'c' ? .4 + .6 * b._cus : 1)) * lv; vs += this.val[ix(b.x, b.z)]; vn++; if (gr === 'r') { hs += b.happy * b.pop; es += b._edu * b.pop; const cap = f & (FLAG.POWER | FLAG.WATER) ? b.popMax * .55 | 0 : b.popMax; if (b.pop < cap && !(f & (FLAG.NOROAD | FLAG.FIRE))) vac.push(b) } else if (gr === 'c') cj += b.jobsMax; else if (gr === 'i') ij += b.jobsMax; else { oj += b.jobsMax } }
-        else if (b._c.shop && b.on) { const v = b._c.shop * this._swim(b); shop += v; tour += v } } }
+        else if (b._c.shop && b.on) { const v = b._c.shop * this._swim(b); shop += v } } }
     let v0 = 0; for (const b of vac) v0 += b.popMax - b.pop; this._v0 = v0; this._build = build; this._cj = cj + cb; this._ij = ij + ib; this._oj = oj + ob; this._cjL = cj; this._ijL = ij; this._shop = shop;
     S.pop = pop; S.popMax = popMax; S.jobs = jobs; S.jobsMax = jobsMax; K.hp = (hs + 45) / (pop + 75); if (!pop) S.happy = .6; else { S.happy = hs / pop; S.edu = clamp(es / pop + this._lib()) } if (vn) S.landValue = vs / vn; K.edu = S.edu; }
   _lib() { let v = 0; for (const b of this._st.park) if (b._c.edu) v += b._c.edu * this._eff(b); return Math.min(.25, v) } // 圖書館、天文館、博物院這些地方，全城的人都會去
@@ -352,7 +352,7 @@ export class Sim {
 
   // ── 車流：每天算幾個街區的旅次，一輪算完更新目標流量 ──
   _prep() {
-    const L = this._L, bk = this._bk, bn = this._bn, { comp, cellNode, road, flow, nodeCell, cT } = this; bk.fill(-1); let ne = 0, j = 0, s = 0; this._SB.length = 0;
+    const L = this._L, bk = this._bk, bn = this._bn, { comp, cellNode, flow, nodeCell, cT } = this; bk.fill(-1); let ne = 0, j = 0, s = 0; this._SB.length = 0;
     for (let i = 0; i < L.length; i++) { const b = L[i]; bn[i] = -1; if (b.progress < 1 || b._n < 0 || b.flags & FLAG.ABANDON || !b.on) continue; const n = cellNode[b._n]; if (n < 0 || comp[n] !== this.ec) continue; if (b.jobs) { this._JN[j] = n; this._JW[j++] = b.jobs } const sh = b._Z ? (b._Z.grp === 'c' ? b.jobs : 0) : (b._c.shop || 0) * .4; if (sh) { this._SN[s] = n; this._SW[s] = sh; this._SB[s++] = b } const q = (b._n / N >> 2) * 32 + (b._n % N >> 2); if (bk[q] < 0) ne++; bn[i] = bk[q]; bk[q] = i }
     this._jn = j; this._sn = s; const rb = 1 / (.4 + .6 * this._bud('road')), c = this._cc = this._cc || new Uint8Array(NN2); for (let n = 0; n < this.R; n++) { const i = nodeCell[n], f = flow[i] * rb; c[n] = Math.min(240, cT[n] * (1 + .9 * f * f * f)) } return ne }
   _pick(C, n, r) { r *= C[n - 1]; let a = 0, b = n - 1; while (a < b) { const m = a + b >> 1; if (C[m] < r) a = m + 1; else b = m } return a }
@@ -401,7 +401,7 @@ export class Sim {
 
   // ── 圖層與查詢 ──
   layer(key) {
-    const a = this._ly[key] = this._ly[key] || new Float32Array(NN); a.fill(NaN); const { near, terrain, road, cellB } = this, each = f => { for (const b of this.buildings.values()) { const v = f(b); if (v === v) for (let z = b.z; z < b.z + b.d; z++) for (let x = b.x; x < b.x + b.w; x++) if (own(b, x, z)) a[ix(x, z)] = v } }; this._net(); this._nets();
+    const a = this._ly[key] = this._ly[key] || new Float32Array(NN); a.fill(NaN); const { near, terrain, road } = this, each = f => { for (const b of this.buildings.values()) { const v = f(b); if (v === v) for (let z = b.z; z < b.z + b.d; z++) for (let x = b.x; x < b.x + b.w; x++) if (own(b, x, z)) a[ix(x, z)] = v } }; this._net(); this._nets();
     if (this._cp.length) { this._lists(); while (this._cp.length) this._cov1(this._cp.shift()) }
     if (key === 'zone') { for (let i = 0; i < NN; i++) if (this.zone[i]) a[i] = this.zone[i] / 6 } else if (key === 'traffic') { for (let i = 0; i < NN; i++) if (road[i] || this.elev[i]) a[i] = Math.min(1, Math.max(road[i] ? this.flow[i] : 0, this.elev[i] ? this.flow[i + NN] : 0) / 1.3) }
     else if (key === 'power' || key === 'water') { const g = this._grid, c = key === 'power' ? g.pc : g.wc, u = key === 'power' ? g.pu : g.wu, F = key === 'power' ? FLAG.POWER : FLAG.WATER, R = key === 'power' ? this._rP : this._rW; if (this.own) { const net = key === 'power' ? this.pnet : this.wnet; for (let i = 0; i < NN; i++) { const k = net[i]; if (k >= 0 && terrain[i] !== T.WATER) a[i] = u[k] ? clamp(c[k] / u[k]) : c[k] ? 1 : 0 } } else for (let n = 0; n < this.RG; n++) { const k = R ? R(this.comp[n]) : this.comp[n]; a[this.nodeCell[n]] = u[k] ? clamp(c[k] / u[k]) : c[k] ? 1 : 0 } each(b => b.progress < 1 || b.flags & FLAG.ABANDON ? NaN : b.flags & (this.own ? F : F | FLAG.NOROAD) ? 0 : 1) }
@@ -428,7 +428,7 @@ export class Sim {
     const id = this.zone[i]; row('地價', word(this.val[i], lv)); row('污染', word(this.pol[i] * 1.3, ['乾淨', '輕微', '明顯', '嚴重'])); row('噪音', word(this.noi[i], ['安靜', '普通', '有點吵', '很吵'])); net(); if (id) { row('分區', ZONES[id].name); if (this.isOwned(x, z) && !this._hasFront(x, z)) problems.push('沒有臨路，會當成後院或併入前排大基地'); const hi = id === 2 || id === 4 || id === 6; if (hi && ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, c]) => this._front(x + a, z + c) === 2) && this._hasFront(x, z) && id !== 2) problems.push('這種建築要臨大道') } else if (!this.isOwned(x, z)) problems.push('這塊地還沒買'); return { title: id ? `${ZONES[id].short}用地` : this.trees[i] > 1 ? '樹林' : '空地', sub: id ? ZONES[id].name : '', b: null, rows, factors, problems } }
 
   advice() {
-    const o = [], S = this.stats, K = this.k, c = this.map.center, add = (p, id, level, text, x, z, act) => o.push({ p, id, level, text, x, z, ...(act ? { act } : {}) }); if (this._ld) this._lists(); this._cands(); const zc = new Int32Array(7); let own = 0; for (let i = 0; i < NN; i++) { if (this.zone[i]) zc[this.zone[i]]++; if (this.road[i] && !this.fixed[i]) own++ } const built = this._L.length, ex = f => this._exa[BITS.indexOf(f)], n = f => this._cnt[BITS.indexOf(f)], has = k => this._L.some(b => b._c && b._c.key === k), cat = k => this._L.some(b => b._c && b._c.cat === k), ce = built ? this._hub() : c, wat = () => this._shoreSpot() || c;
+    const o = [], S = this.stats, K = this.k, c = this.map.center, add = (p, id, level, text, x, z, act) => o.push({ p, id, level, text, x, z, ...(act ? { act } : {}) }); if (this._ld) this._lists(); this._cands(); const zc = new Int32Array(7); let own = 0; for (let i = 0; i < NN; i++) { if (this.zone[i]) zc[this.zone[i]]++; if (this.road[i] && !this.fixed[i]) own++ } const built = this._L.length, ex = f => this._exa[BITS.indexOf(f)], n = f => this._cnt[BITS.indexOf(f)], cat = k => this._L.some(b => b._c && b._c.cat === k), ce = built ? this._hub() : c, wat = () => this._shoreSpot() || c;
     const base = this.map.roads.filter(r => this.isOwned(r.x, r.z)).length; if (own <= base + 3) add(95, 'road', 'warn', '先畫幾條巷道，從對外道路的盡頭接出去', c.x, c.z); else if (!zc[1] && !zc[2]) add(94, 'zone', 'warn', '在巷道兩旁劃住宅區，才有人搬來', c.x, c.z);
     const pw = S.power, wa = S.water, se = S.sewage; if (own > base + 3 || built) { if (!cat('power')) add(92, 'power', S.pop ? 'bad' : 'warn', this.own ? '還沒有電。蓋風力機或火力電廠，再拉電線接到房子' : '還沒有電。蓋風力機或火力電廠，用道路接到城裡', ce.x, ce.z); else if (pw.use > pw.cap) add(91, 'power', 'bad', this._dim ? `${this.sky.name}時太陽能和風力發電變少（${fmt(pw.use)} / ${fmt(pw.cap)}），要有別的電廠備著` : `電不夠用（${fmt(pw.use)} / ${fmt(pw.cap)}），再蓋一座電廠`, ce.x, ce.z); else if (pw.use > pw.cap * .88 && pw.cap) add(60, 'power', 'warn', `用電快滿了（${fmt(pw.use)} / ${fmt(pw.cap)}），先準備下一座電廠`, ce.x, ce.z);
       const W = wat(); if (!this._L.some(b => b._c && b._c.water)) add(90, 'water', S.pop ? 'bad' : 'warn', this.own ? '還沒有自來水。蓋配水塔，或在水邊蓋抽水站，再拉水管' : '還沒有自來水。蓋配水塔，或在水邊蓋抽水站', ce.x, ce.z); else if (wa.use > wa.cap) add(89, 'water', 'bad', `水不夠用（${fmt(wa.use)} / ${fmt(wa.cap)}），再蓋配水塔或抽水站`, ce.x, ce.z); else if (wa.use > wa.cap * .88 && wa.cap) add(59, 'water', 'warn', `供水快滿了（${fmt(wa.use)} / ${fmt(wa.cap)}）`, ce.x, ce.z);

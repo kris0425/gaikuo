@@ -1,7 +1,7 @@
 // 不規則基地的房子：照格子的輪廓長出來，任何形狀都蓋得起來。S 是基地：cells 有哪幾格、P 輪廓、hub 最寬的那一格、big 最大的長方形
 import { patch, tank, stair, ac, planter, bush, tree, scooters, carP, CARC, signV, signH, billboard, SHOP, arcade, pergola, solar, antenna, flagpole, shed, wallB, TIN, FX, SPR, shade, mixc, rect, loft } from './models-parts.js';
 import { inset } from './models-kit.js';
-import { PAL, ACC, style, body } from './models-tower.js';
+import { ACC, style, body } from './models-tower.js';
 const W = '#ffffff', PL = 'plain', GL = ['gB', 'gW', 'gG', 'gC'], PI = Math.PI;
 
 /* ---------- 形狀 ---------- */

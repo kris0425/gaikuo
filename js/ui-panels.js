@@ -1,6 +1,6 @@
 // 面板內容。每個面板：{title, ico, low?, build(body, foot, pane, arg) → 重畫函式（每秒約 4 次，只改有變的地方）}
 import { PLAY } from './ui-photo.js';
-import { CATALOG, CATS, ZONES, ZKEY, ROADS, RAILS, LINES, MILESTONES, LAYER, LOANS, FARM, N, T, ix } from './data.js';
+import { CATALOG, CATS, ZONES, ROADS, RAILS, LINES, MILESTONES, LAYER, LOANS, FARM, ix } from './data.js';
 import { BANK } from './sim-bank.js';
 import { MAPS } from './map.js';
 import { newCity } from './ui-new.js';

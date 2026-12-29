@@ -1,7 +1,7 @@
 // 拍照與跟拍的鏡頭：跟著車子或行人走、街道高度、天際線、自動運鏡。平常完全不作用。
 import { N, CELL, HALF, CAT, ix, inMap } from './data.js';
 import { HW } from './world-roads.js';
-import { clamp, lerp, ss } from './world-util.js';
+import { clamp, lerp } from './world-util.js';
 import { BODY } from './models-people.js';
 import { SCENE } from './world-hillfun.js';
 const FUN = { glide: 1, hotair: 1, swing: 1, scenic: 1 }, SIT = { hotair: 1, swing: 1, scenic: 1, skylift: 1 }; // FUN：山上的（world-hillfun.js）；SIT：只有座位和空中兩種拍法
@@ -12,7 +12,7 @@ const NAME = { ...Object.fromEntries([...CAST, ...RIDES]), fire: '消防車', po
 export function createShot(W) {
   const cam = W.cam, { g, c } = cam, off = { yaw: 0, p: 0 }, S = { x: 0, y: 0, z: 0, yaw: 0, h: 1.7, n: 1, l: 1, v: 0, sin: 0, cos: 1 };
   let on = false, back = null, sub = null, kind = '', style = 'chase', trail = [], set = null, hy = 0, ay = 0, spot = null, tour = null, time = 0, fp = null, lost = 0, zm = 1; const Q = {}, Q1 = {}; const D = { ex: 0, ey: 0, ez: 0, ax: 0, ay: 0, az: 0 };
-  const tr = (k = kind) => TR[k] !== undefined, src = (k = kind) => tr(k) ? W.rail : k == 'ferry' ? W.ferry : k == 'gondola' ? W.hills.gd : k == 'parade' ? W.parade : FUN[k] ? W.hillfun : W.rides, list = k => tr(k) ? W.rail?.list(TR[k]) || [] : src(k).list(k); let turn = 0;
+  const tr = (k = kind) => TR[k] !== undefined, src = (k = kind) => tr(k) ? W.rail : k == 'ferry' ? W.ferry : k == 'gondola' ? W.hills.gd : k == 'parade' ? W.parade : FUN[k] ? W.hillfun : W.rides, list = k => tr(k) ? W.rail?.list(TR[k]) || [] : src(k).list(k); 
   // —— 主角：y 是腳下，h 身高，n 前緣離中心多遠，l 全長 ——
   function read(dt) {
     if (RIDE[kind]) { const q = src().seat(sub.id, sub.i, Q); if (!q) return; if (tr()) { const a = Math.atan2(q.fx, q.fz); if (dt > 0 && Math.abs(wrap(a - S.yaw)) > 2) { cam.blend(1.5); spot = null } /* 到終點站：換另一頭開 */ } const l = Math.hypot(q.x - S.x, q.y - S.y, q.z - S.z); if (dt > 0 && l < 12) S.v += (l / dt - S.v) * Math.min(1, dt * 5); S.x = q.x; S.y = q.y; S.z = q.z; S.yaw = Math.atan2(q.fx, q.fz); if (q.v !== undefined) S.v = q.v; S.h = 1.6; S.n = 1.6; S.l = 11 } else if (kind == 'ped') { const p = sub, k = p.who.s * BODY; S.x = p.px; S.z = p.pz; S.y = .17 + W.roadY(p.px, p.pz); S.yaw = p.yaw; S.h = 1.72 * k; S.n = .16 * k; S.l = .5; S.v = p.g > .3 ? p.sp : 0; S.ph = p.ph } else { const v = sub, G = W.traffic.G[v.k]; S.x = v.x; S.y = v.y; S.z = v.z; S.yaw = v.yaw || 0; S.h = G.h; S.n = G.z1; S.l = G.len; S.v = v.v }

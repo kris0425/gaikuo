@@ -1,14 +1,14 @@
 // 新的公共設施之三：動物園、遊樂園、植物園、觀景碼頭、海水浴場。函式都是 (k, 第幾款)，公尺，正面朝 +z，基地中心是原點
-import { ground, patch, tank, stair, planter, bush, tree, carP, CARC, signH, garden, solar, antenna, flagpole, fence, wallB, lathe, loft, spin, bigWheel, FX, SPR, shade, mixc, rect } from './models-parts.js';
-import { ngon, inset, col, META } from './models-kit.js';
-import { people, veh, lamps, trees, benches, loop, oval, blob2, lobby, block, hedge, pav } from './models-svc.js';
-import { hip, arches, pane, glow, sun, round } from './models-town.js';
-import { hw, gw, rim, rail, lob, cir, ferris } from './models-town2.js';
-import { ring, jet, wet } from './models-civic.js';
-import { vault, bow } from './models-big.js';
+import { ground, patch, bush, tree, carP, CARC, signH, antenna, flagpole, fence, lathe, spin, bigWheel, FX, SPR, shade, mixc } from './models-parts.js';
+import { ngon, col, META } from './models-kit.js';
+import { people, veh, lamps, trees, benches, loop, oval, blob2, hedge, pav } from './models-svc.js';
+import { hip, arches, glow, sun } from './models-town.js';
+import { rim, rail, lob, cir, ferris } from './models-town2.js';
+import { ring, jet } from './models-civic.js';
+import { vault } from './models-big.js';
 import { prism } from './models-props.js';
 import { elephant, giraffe, zebra, lion, penguin, flamingo, panda, bear, deer } from './models-zoo.js';
-const W = '#ffffff', PL = 'plain', CR = '#f4f2ec', DK = '#2a2f34', S = Math.sin, C = Math.cos, STRAW = '#d2a75c', WOOD = '#9a6a3c';
+const W = '#ffffff', PL = 'plain', DK = '#2a2f34', S = Math.sin, C = Math.cos, STRAW = '#d2a75c', WOOD = '#9a6a3c';
 // ==== 植物與地景 ====
 const bamboo = (k, x, z, h = 6, n = 4, r = 1) => k.d(() => { for (let i = 0; i < n; i++) { const a = i * 2.4 + x, X = x + S(a) * r * (.35 + i % 3 * .3), Z = z + C(a) * r * (.35 + i % 3 * .3), H = h * k.rnd(.8, 1.1), t = [X + S(a) * .7, .1 + H, Z + C(a) * .7]; k.tube([X, .1, Z], t, .08, 3, PL, i % 2 ? '#7fae4a' : '#5f9440', .04); for (const q of [.72, 1]) k.blob(X + (t[0] - X) * q + S(i * 3 + q * 9) * .3, .1 + H * q, Z + (t[2] - Z) * q + C(i * 3 + q * 9) * .3, .85, .8, .85, '#4f8a35', '#a9d568', 0) } });
 const acacia = (k, x, z, h = 6) => { k.d(() => { k.tube([x, .1, z], [x + .2, h * .55, z], .2, 5, PL, '#7a5a3a', .15); for (const [a, r] of [[.4, 1.7], [2.4, 1.6], [4.4, 1.8]]) k.tube([x + .2, h * .55, z], [x + S(a) * r, h * .9, z + C(a) * r], .12, 4, PL, '#7a5a3a', .06) }); for (const [a, b, r, q] of [[0, 0, 2.7, 0], [1.6, .9, 1.8, -.5], [-1.5, -.7, 2, -.35]]) k.blob(x + a, h * .96 + q, z + b, r, r * .32, r, '#5a7f2f', '#b9cc62', 0) };

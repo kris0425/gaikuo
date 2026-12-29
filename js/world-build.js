@@ -1,9 +1,9 @@
 // 建築：全部放進一個 BatchedMesh（一次繪製呼叫），自己做視錐剔除與遠近模型切換。
 import { createSite, stage, floorsOf, PIT, TOP } from './world-site.js';
 import * as THREE from 'three';
-import { own as has, N, CELL, HALF, T, FLAG, CAT, ZKEY, ix, inMap, fw, fd } from './data.js';
+import { own as has, CELL, HALF, FLAG, ix, fw, fd } from './data.js';
 import { getModel, variants, nameOf, materials, modelKey, modelState, nextModel } from './models.js';
-import { clamp, lerp, ss, Geo } from './world-util.js';
+import { clamp, lerp } from './world-util.js';
 import { yard } from './world-scatter.js';
 import { roofOf, roofPlants } from './world-roofs.js';
 const TXW = 128; // 狀態圖寬：每個建築佔兩點（狀態、著色）
@@ -24,11 +24,11 @@ export function adapt(m, W, st) {
 export const wishes = s => { const m = new Map; for (const b of s.buildings.values()) { const n = variants(b.type, fw(b), fd(b), b.level, b.cut), g = b.kind == 'grow'; let v = 0; if (g) { if (!(b.look >= 100 && (b.look / 100 | 0) == b.level && b.look % 100 < n)) continue; v = b.look % 100 } else if (n > 1) { if (b.look == null) continue; v = b.look } const o = { fw: fw(b), fd: fd(b), level: b.level, v, cut: b.cut }; m.set([b.type, o.fw, o.fd, o.level, v, b.cut || 0].join(), [b.type, o]) } return [...m.values()] };
 
 export function createBuild(W) {
-  const { sim, u, scene } = W; let cap = 1024, VC = 240000, IC = 480000;
+  const { sim, scene } = W; let cap = 1024, VC = 240000, IC = 480000;
   let sd = new Float32Array(TXW * Math.ceil(cap * 2 / TXW) * 4), st = null; const mkSt = () => { st?.dispose(); st = new THREE.DataTexture(sd, TXW, sd.length / TXW / 4, THREE.RGBAFormat, THREE.FloatType); st.needsUpdate = true }; mkSt();
   const mat = adapt(materials.building, W, st), dep = materials.depth ? adapt(materials.depth, W, st) : undefined, B = new THREE.BatchedMesh(cap, VC, IC, mat); if (dep) B.customDepthMaterial = dep; B.castShadow = B.receiveShadow = true; B.frustumCulled = false; B.perObjectFrustumCulled = false; B.sortObjects = false; B.matrixAutoUpdate = false; scene.add(B);
   // 每個實例：中心、半徑、近／遠模型的索引範圍
-  const geos = new Map, S = new Map, slots = []; let near = 0, far = 0, drawn = 0; const fr = new THREE.Frustum, pm = new THREE.Matrix4, m4 = new THREE.Matrix4, qt = new THREE.Quaternion, v3 = new THREE.Vector3, sc = new THREE.Vector3, UP = new THREE.Vector3(0, 1, 0);
+  const geos = new Map, S = new Map, slots = []; let near = 0, drawn = 0; const fr = new THREE.Frustum, pm = new THREE.Matrix4, m4 = new THREE.Matrix4, qt = new THREE.Quaternion, v3 = new THREE.Vector3, sc = new THREE.Vector3, UP = new THREE.Vector3(0, 1, 0);
   const reg = geo => { let g = geos.get(geo); if (g) return g; const nv = geo.attributes.position.count, ni = geo.index.count; if (B._geometryInitialized && B.unusedVertexCount < nv || B.unusedIndexCount < ni) { VC = Math.max(VC * 1.6 | 0, B._nextVertexStart + nv + 1000); IC = Math.max(IC * 1.6 | 0, B._nextIndexStart + ni + 2000); B.setGeometrySize(VC, IC) } const id = B.addGeometry(geo), r = B.getGeometryRangeAt(id); if (!geo.boundingSphere) geo.computeBoundingSphere(); g = { id, geo, start: r.start, count: r.count, s: geo.boundingSphere }; geos.set(geo, g); return g };
   function cull(cam, shadow) {
     if (!B.geometry.index) { B._multiDrawCount = 0; return } // 還沒有任何建築
@@ -72,15 +72,15 @@ export function createBuild(W) {
   // 庭院、陽台與屋頂上的樹：蓋好了才種
   function plant(o) { const m = o.m, ok = o.v >= 1 && !marks.has(o.b.id), g = ok && sd[o.slot * 8 + 7] & 1; let p = m.trees && ok ? yard(o.b, m.trees, o.c[0], o.c[1], o.y0) : null; if (g) p = roofPlants(o, p || {}); W.scatter.set('b' + o.b.id, p, o.c[0], o.c[1], Math.max(o.b.w, o.b.d) * 8 + 6, o) }
   function drop(id) { const o = S.get(id); if (!o) return; rise.delete(o); B.deleteInstance(o.slot); slots[o.slot] = null; S.delete(id); anim.delete(o); W.scatter.set('b' + id, null); emit = true }
-  const anim = new Set, rise = new Set; let emit = true, poll = 0, dirty = new Set, all = true, lastN = -1;
+  const anim = new Set, rise = new Set; let emit = true, poll = 0, dirty = new Set, all = true;
   function reconcile() { let puff = 0; for (const id of [...S.keys()]) { const b = sim.buildings.get(id); if (!b) { const o = S.get(id); W.ground.dirtyLight(o.b.x, o.b.z); if (puff++ < 12) W.fx.burst(o.b, 0); drop(id); pick.delete(id) } } for (const b of sim.buildings.values()) { const o = S.get(b.id); if (!o) { add(b, W.frames > 5 && b.progress >= 1 ? 2 : 0); W.ground.dirtyLight(b.x, b.z); W.ground.dirtyCells() } else if (o.b !== b || o.lvl != b.level || o.rot != b.rot || o.x != b.x || o.z != b.z || o.area != b._a) { const up = o.lvl < b.level, mv = o.x != b.x || o.z != b.z; if (mv) { W.ground.dirtyLight(o.x, o.z); W.ground.dirtyCells(); const q = pick.get(b.id); if (q) { q.x = b.x; q.z = b.z } } add(b, up ? 2 : 1); if (up) W.fx.burst(b, 1); else if (mv) W.fx.burst(b, 0); W.ground.dirtyLight(b.x, b.z) } } }
   const site = createSite(W);
-  const api = { mesh: B, map: S, get count() { return S.size }, get near() { return near }, get drawn() { return drawn }, get emit() { return emit }, set emit(v) { emit = v }, get geoms() { return geos.size }, get verts() { return B._nextVertexStart }, info: b => S.get(b.id)?.m || model(b), of: id => S.get(id), look,
+  const api = { mesh: B, map: S, get count() { return S.size }, get near() { return near }, get drawn() { return drawn }, get emit() { return emit }, set emit(v) { emit = v }, get geoms() { return geos.size }, info: b => S.get(b.id)?.m || model(b), of: id => S.get(id), look,
     // 這棟有幾款外觀、現在是哪一款；restyle 照 b.look 重畫
     styles: b => ({ n: variants(b.type, fw(b), fd(b), b.level, b.cut), v: pick.get(b.id)?.v ?? 0 }), restyle(b) { if (!S.has(b.id)) return; pick.delete(b.id); add(b, 1); W.fx.burst(b, 0); W.ground.dirtyLight(b.x, b.z) },
     dirty(b) { dirty.add(b.id) }, tint() { for (const o of S.values()) paint(o); st.needsUpdate = true },
     // 大建設往外推了一圈：該綠的綠、該亮的亮。樹一次種幾棟
-    green() { let n = 0; for (const o of S.values()) if (flag(o)) { turn.push(o); n++ } st.needsUpdate = true; return n }, get turning() { return turn.length },
+    green() { let n = 0; for (const o of S.values()) if (flag(o)) { turn.push(o); n++ } st.needsUpdate = true; return n },
     // 標出會被拆掉的建築；傳 null 就全部恢復
     mark(l) { const n = new Set(l || []); if (n.size === marks.size && [...n].every(i => marks.has(i))) return; const all = new Set([...marks, ...n]), old = marks; marks = n; for (const id of all) { const o = S.get(id); if (!o || old.has(id) === n.has(id)) continue; sink.add(o); paint(o); plant(o) } st.needsUpdate = true },
     // 開場時一次蓋完所有房子：每放一棟交出進度，外面決定要不要停下來喘口氣

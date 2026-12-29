@@ -1,10 +1,10 @@
 // 地面：地形網格、草地與水田、沙岸、山、水面與漁船、分區底色、圖層底圖、夜光與接觸陰影圖。
 import * as THREE from 'three';
-import { N, CELL, HALF, T, ZONE, ZONES, LAYER, CAT, ix, inMap } from './data.js';
+import { N, CELL, HALF, T, ZONES, LAYER, ix, inMap } from './data.js';
 import { WATER_Y, noise2 } from './map.js';
 import { relief } from './relief.js';
 import { getProp, materials } from './models.js';
-import { clamp, lerp, ss, hash, lin, glc, patch, Geo } from './world-util.js';
+import { clamp, lerp, hash, lin, glc, patch, Geo } from './world-util.js';
 import { WET } from './world-sky.js';
 import { CROPS } from './world-farm.js';
 const M = 257, LM = 1024, LC = 128, FAR = 7600; // M：每半格一個頂點；LM：夜光圖邊長（2 公尺一點）；LC：一個 16 格區塊的點數
@@ -16,7 +16,7 @@ export function createGround(W) {
   // —— 高度 ——
   const { G, high, ext, flat: Y } = relief(map, sim.terrain); W.G = G; W.ext = ext; W.groundY = Y;
   // —— 網格：平地一格一片、岸邊與山地半格一片、圖外漸疏 ——
-  const pos = [], nor = [], dep = [], idx = [], wp = [], wd = [], wi = [], vid = new Int32Array(M * M).fill(-1), wid = new Int32Array(M * M).fill(-1);
+  const pos = [], nor = [], idx = [], wp = [], wd = [], wi = [], vid = new Int32Array(M * M).fill(-1), wid = new Int32Array(M * M).fill(-1);
   const gv = (i, j) => { const k = j * M + i; if (vid[k] >= 0) return vid[k]; const a = i > 0 ? G[k - 1] : G[k], b = i < M - 1 ? G[k + 1] : G[k], c = j > 0 ? G[k - M] : G[k], d = j < M - 1 ? G[k + M] : G[k], L = Math.hypot((a - b) / 16, 1, (c - d) / 16); pos.push(i * 8 - HALF, G[k], j * 8 - HALF); nor.push((a - b) / 16 / L, 1 / L, (c - d) / 16 / L); return vid[k] = pos.length / 3 - 1 };
   const wv = (i, j) => { const k = j * M + i; if (wid[k] >= 0) return wid[k]; wp.push(i * 8 - HALF, WATER_Y, j * 8 - HALF); wd.push(WATER_Y - G[k]); return wid[k] = wd.length - 1 };
   for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
@@ -148,7 +148,7 @@ export function createGround(W) {
   function boatMesh() { let P = getProp('boat'), geo = P && P.geo, mt = materials.prop; if (!geo || geo.attributes.color) { const g = new Geo; g.color('#e9ecea').box(0, .1, -.6, 3, 1.3, 7.6).color('#2f6f9f').box(0, .1, -.6, 3.1, .45, 7.7).color('#e9ecea').box(0, .3, 3.9, 1.9, 1.35, 1.8).color('#dfe6e8').box(0, 1.4, -1.6, 2.1, 1.9, 2.6).color('#3f7f5a').box(0, 3.3, -1.6, 2.5, .18, 3).color('#666').cyl(0, 1.4, 1.6, .09, .07, 4.4, 5).color('#d8b13c').ball(.9, 1.7, 1.9, .5, .4, .5, 0); geo = g.build(); mt = new THREE.MeshLambertMaterial({ vertexColors: true }); own.push(geo, mt) } bm = new THREE.InstancedMesh(geo, mt, boats.length); bm.castShadow = true; bm.frustumCulled = false; scene.add(bm); own.push(bm) } W.craft = boats; if (boats.length) boatMesh();
   const m4 = new THREE.Matrix4, qt = new THREE.Quaternion, eu = new THREE.Euler, v3 = new THREE.Vector3, one = new THREE.Vector3(1, 1, 1);
   // —— 圖層 ——
-  let key = null, tick = 0, ramp = null; const cR = [];
+  let key = null, tick = 0; const cR = [];
   const rampOf = k => { const r = LAYER[k].ramp.map(lin); for (let i = 0; i < 256; i++) { const t = i / 255 * (r.length - 1), a = Math.min(r.length - 2, t | 0); cR[i] = r[a].map((v, j) => lerp(v, r[a + 1][j], t - a)) } };
   function layer() {
     if (!key) return; if (key == 'zone') { for (let i = 0; i < N * N; i++) { const z = sim.zone[i], c = z ? zc[z] : null, k = i * 4; if (c) { lay[k] = c.x * 255; lay[k + 1] = c.y * 255; lay[k + 2] = c.z * 255; lay[k + 3] = 255 } else if (!sim.cellB[i] && !sim.road[i] && !sim.terrain[i] && sim._zoneable?.(i % N, i / N | 0)) { const q = (i % N + (i / N | 0)) & 1; lay[k] = 96; lay[k + 1] = 106; lay[k + 2] = 96; lay[k + 3] = q ? 165 : 105 } /* 可以劃分區的空地：淺灰棋盤格 */ else lay[k] = lay[k + 1] = lay[k + 2] = lay[k + 3] = 0 } }

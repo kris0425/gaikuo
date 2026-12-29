@@ -1,6 +1,6 @@
 // 天氣與四季：晴、多雲、下雨、雷陣雨、颱風。掛在 Sim 上，不碰畫面。
 // 平常的天氣只由種子和日期決定，不用模擬的亂數，所以預報一定準，讀檔後也一模一樣。颱風會不會真的撲過來，要到當天才知道。
-import { N, T, FLAG, ix } from './data.js';
+import { N, FLAG } from './data.js';
 
 const NN = N * N, YEAR = 360, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, fmt = v => Math.round(v).toLocaleString('en-US');
 // solar、wind：太陽能與風力發電的倍數；fire：起火機率倍數；rain、gloom、gust、bolt 給畫面用（雨量、陰暗、風、打雷）

@@ -1,7 +1,7 @@
 // 農漁村的模型：三合院農家、農夫市集、農會、漁港、休閒農場，以及田裡的東西（水車、漁寮、稻草人、白鷺鷥、果子、插秧機、收割機）。
 // 漁港伸進水裡的部分和漁船在 models-water.js。
-import { ground, patch, tank, shed, tree, bush, scooter, carP, signH, awning, garden, pergola, solar, flagpole, fence, wallB, lathe, planter, arcade, spin, FX, SPR, shade, SCOOT } from './models-parts.js';
-import { people, veh, lamps, trees, benches, block, swallow, lantern } from './models-svc.js';
+import { ground, patch, tank, shed, tree, bush, scooter, carP, signH, awning, pergola, solar, flagpole, wallB, planter, arcade, spin, FX, SPR, shade, SCOOT } from './models-parts.js';
+import { people, veh, lamps, trees, benches, block, lantern } from './models-svc.js';
 import { pane, glow } from './models-town.js';
 import { heap, forkl } from './models-town3.js';
 const W = '#ffffff', PL = 'plain', S = Math.sin, C = Math.cos, PI = Math.PI, WOOD = '#b98655', DARK = '#2b2f33', CROP = ['#e2574c', '#f2b134', '#5fa84a', '#f08a2a', '#8f5fae', '#efe6c8', '#8fc25a'];

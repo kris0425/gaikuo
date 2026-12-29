@@ -1,10 +1,10 @@
 // 更多種房子之二：大樓、飯店、百貨與辦公樓。函式都是 (k, 等級, 款式, 基地寬, 基地深)，公尺，正面朝 +z
-import { ground, patch, tank, shed, stair, ac, planter, bush, tree, scooters, scooter, carP, CARC, signH, billboard, balcony, SHOP, SHUT, garden, pergola, solar, antenna, flagpole, fence, wallB, TIN, SCOOT, FX, SPR, shade, mixc, rect, loft, lathe, spin, bigWheel, gondola } from './models-parts.js';
+import { ground, patch, tank, shed, stair, ac, planter, bush, tree, scooters, carP, CARC, signH, billboard, balcony, SHOP, SHUT, garden, pergola, solar, antenna, flagpole, wallB, TIN, FX, SPR, shade, rect, loft, lathe, spin, bigWheel, gondola } from './models-parts.js';
 import { inset } from './models-kit.js';
 import { style, plan, body, top, podium } from './models-tower.js';
 import { wallSign, lotTrees as LT } from './models-grow.js';
 import { people } from './models-svc.js';
-import { hip, iri, plate, shape, arches, cells, pane, slats, pole, glow, sun, round, wash, toro, lamp } from './models-town.js';
+import { hip, iri, plate, shape, arches, cells, pane, slats, pole, glow, sun, wash, toro } from './models-town.js';
 const W = '#ffffff', PL = 'plain', CR = '#f4f2ec';
 // ==== 共用 ====
 // 有窗格的牆（一格約 u 公尺）；玻璃帷幕用 gw

@@ -27,7 +27,7 @@ function* dots(geo, list, tx, ty, tz, cs, sn, put, top = 8, gap = GAP) {
     if (left < 0) { left = 6000; yield } } }
 
 export function createFoot(W) {
-  const C = new Map, lots = new Map; let clouds = new WeakMap, index = new WeakMap, cur = null, wait = 0, scan = 0; const sim = () => W.sim;
+  const C = new Map, lots = new Map; let clouds = new WeakMap, index = new WeakMap, cur = null, scan = 0; const sim = () => W.sim;
   const grid = (x, z) => ({ x0: x * CELL - HALF, z0: z * CELL - HALF, fl: new Float32Array(S * S).fill(NONE), wa: new Float32Array(S * S).fill(NONE), up: new Uint32Array(S * S), cm: new Uint32Array(S * S), no: null, base: null, step: STEP });
   const dot = (g, x, y, z, f, thin) => { const a = (x - g.x0) / DU, b = (z - g.z0) / DU; if (a < 0 || b < 0 || a >= S || b >= S) return; const k = (b | 0) * S + (a | 0); if (g.base) y -= g.base(x, z); if (f == 2) { if (y > g.wa[k]) g.wa[k] = y; return } if (y >= 0 && y < 8) { const m = 1 << (y * 4 | 0); g.up[k] |= m; if (!thin) g.cm[k] |= m } if (f && !thin && y <= TOP && y > g.fl[k]) g.fl[k] = y }; // thin：路邊的小東西，只會擋路，不會踩上去
   // 一大塊合在一起的幾何（道路、步道、田埂）：先分好每一格有哪幾個三角形

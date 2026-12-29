@@ -1,5 +1,5 @@
 // 長按建築（電腦也可以按右鍵）：跳出小選單，移動、拆除、停用、看資料。按住不放直接拖，就是搬家
-import { CELL, HALF, LINES, ix, inMap } from './data.js';
+import { CELL, HALF, ix, inMap } from './data.js';
 import { el, cls, css, txt, clamp, cash } from './ui-kit.js';
 import { ico } from './ui-icons.js';
 export function createHold(C) {

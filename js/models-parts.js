@@ -8,7 +8,7 @@ export function ground(k, w, d, L, c, B, y = .08) {
   q([-X, Z], [X, Z], [e, f], [a, f], [C, C, D, D]); q([X, Z], [X, -Z], [e, b], [e, f], [C, C, D, D]); q([X, -Z], [-X, -Z], [a, b], [e, b], [C, C, D, D]); q([-X, -Z], [-X, Z], [a, f], [a, b], [C, C, D, D]); q([a, f], [e, f], [e, b], [a, b], [D, D, D, D]); return k
 }
 // 地面四邊形，貼圖用世界座標
-import { META, ICO } from './models-kit.js';
+import { META } from './models-kit.js';
 import { parkedCar, parkedMoto } from './models-veh.js';
 export function uvq(k, P, y, L, C) { const m = META[L], n = k.n, cs = Array.isArray(C) && typeof C[0] != 'number' ? C.map(col) : [C, C, C, C].map(col); P.forEach((p, i) => k.v(p[0], y, p[1], 0, 1, 0, p[0] / m.w, -p[1] / m.h, cs[i], m.i)); k.i.push(n, n + 1, n + 2, n, n + 2, n + 3); return k }
 export function patch(k, x, z, w, d, L, c, y = .12) { return k.flat(x - w / 2, z - d / 2, x + w / 2, z + d / 2, y, L, c) }

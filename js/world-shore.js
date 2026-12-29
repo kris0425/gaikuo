@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import { N, CELL, HALF, T, CAT, ix, inMap } from './data.js';
 import { Kit, materials } from './models.js';
 import { shore, shoreLive, shoreReach, WY } from './models-water.js';
-import { clamp } from './world-util.js';
 import { SEA } from './map.js';
 const HP = Math.PI / 2, wc = v => (v + .5) * CELL - HALF;
 export function createShore(W) {

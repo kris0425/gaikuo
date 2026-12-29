@@ -15,7 +15,7 @@ export function noise2(seed) { // 平滑亂數，0..1
 // 新地圖的形狀：k 是第幾次嘗試。回傳 {water, hill, west 路從西邊來, H 路在哪一列, dry 樹的疏密}
 function shape(kind, seed, k, f) {
   const r = rng((seed * 7.31 + k * .1379 + .013) % 1), u = (a, b) => a + (b - a) * r(), P = () => r() * 6.283, mir = r() < .5, some = (n, m) => n + (r() * (m - n + 1) | 0), H = kind == 'bay' ? 48 : 64, sin = Math.sin;
-  const wob = (a, l) => { const p = P(); return t => a * sin(t / l + p) }, sum = (...F) => t => { let s = 0; for (const g of F) s += g(t); return s }, blob = (n, f) => Array.from({ length: n }, f);
+  const wob = (a, l) => { const p = P(); return t => a * sin(t / l + p) }, sum = (...F) => t => { let s = 0; for (const g of F) s += g(t); return s };
   let wet, up, salt = () => 0, entryW = false; const bars = [], ponds = [], hills = [], runs = []; // bars 沙洲與小島、ponds 池塘、hills 小山、runs 小溪
   const far = (x, z, q) => Math.hypot(x - 64, z - H) > q && !((entryW ? x < 70 : x > 58) && Math.abs(z - H) < q - 8); // 離市中心和對外道路夠遠
   const spot = (q, x0, x1, z0, z1) => { for (let t = 0; t < 12; t++) { const x = u(x0, x1), z = u(z0, z1); if (far(x, z, q)) return [x, z] } return null };

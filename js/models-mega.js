@@ -1,7 +1,7 @@
 // 大建設用到的物件：新路燈、彩繪變電箱、挖馬路的工地、剛種的樹的支架、水岸步道的燈和望遠鏡、屋頂的太陽能板。
 import { FX, META, ICO, col, shade } from './models-kit.js';
 import { solar } from './models-parts.js';
-const G = '#ffffff', ST = '#35454c', WO = '#b98655', OR = '#f0622a', WH = '#f4f2ea';
+const G = '#ffffff', ST = '#35454c', OR = '#f0622a', WH = '#f4f2ea';
 const disc = (k, x, y, z, r, c, n = 8) => k.part(() => { for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832; k.t([x, y, z], [x + Math.cos(a) * r, y + Math.sin(a) * r, z], [x + Math.cos(b) * r, y + Math.sin(b) * r, z], 'plain', c) } });
 // 變電箱上的畫（1.5 × 1.2 公尺，左下角是 -.7, .2）：每一筆的最後一個數字是第幾層，大的在前面
 const pen = (k, z) => { const d = n => z + (n || 0) * .009; return { rect: (x0, y0, x1, y1, c, n) => k.wall(x0, d(n), x1, d(n), y0, y1, 'plain', c), tri: (a, b, c, q, n) => k.t([...a, d(n)], [...b, d(n)], [...c, d(n)], 'plain', q), disc: (x, y, r, c, n, s) => disc(k, x, y, d(n), r, c, s) } };

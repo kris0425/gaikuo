@@ -5,11 +5,11 @@ import { N, CELL, HALF, T, TREES, ix, inMap } from './data.js';
 import { lotGeo } from './world-lots.js';
 import { getProp, getVehicle, materials } from './models.js';
 import { getTree, farQuad, SPECIES, treeKey, season, BLOOM } from './models-tree.js';
-import { clamp, lerp, ss, hash, patch } from './world-util.js';
+import { clamp, lerp, hash, patch } from './world-util.js';
 import { CH, NC } from './world-ground.js';
 const RANGE = { pylon: 5200, pylonC: 5200, pylonE: 5200, wireball: 1800, pole: 1000, scooterpark: 560, bench: 420, signal: 1500, x_fence: 1500, x_pile: 900, x_pipe: 900, x_shed: 1200, 'v:car': 1100, 'v:scooter0': 420, lamp: 1700, lampm: 1500, lamp2: 1900, xtree: 2600, ytower: 2600, xarch: 1700, yarch: 1700, xline: 1300, yline: 1300, xlamp: 640, ylamp: 800, xflag: 640, yflag: 640, xbulb: 800, xbulbc: 800, xsnow: 460, rmast: 1300, rbuf: 700, fruit: 360, fcrate: 340, egret: 420, egret2: 420, pwheel: 900, fhut: 1600, scare: 620, weed: 330, wild: 400, bush: 800, bush1: 1000 }, SMALL = { bush: .42, bush1: .5, weed: 1, wild: 1 };
 export function createScatter(W) {
-  const { scene } = W, sets = new Map, M = new Map, own = [], fr = new THREE.Frustum, pm = new THREE.Matrix4, sp = new THREE.Sphere(new THREE.Vector3, 195), last = [1e9, 0, 0, 0, 0], m4 = new THREE.Matrix4, qt = new THREE.Quaternion, UP = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3, s3 = new THREE.Vector3; let plainMat = null, drawn = [0, 0, 0];
+  const { scene } = W, sets = new Map, M = new Map, own = [], fr = new THREE.Frustum, pm = new THREE.Matrix4, sp = new THREE.Sphere(new THREE.Vector3, 195), last = [1e9, 0, 0, 0, 0], m4 = new THREE.Matrix4, qt = new THREE.Quaternion, UP = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3, s3 = new THREE.Vector3; let plainMat = null;
   const layer = (geo, mt, dm, shadow = true) => ({ geo, mt, dm, shadow, mesh: null, cap: 0, n: 0, sn: 0, cn: 0, q: [] }), FAR = { ...layer(farQuad(), materials.treeFar, materials.treeFarDepth), far: true };
   const plain = () => { if (!plainMat) { plainMat = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), W, { key: 'plain2', diffuse: 'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.80,.77)*(.72+dot(diffuseColor.rgb,vec3(.33))*.9),uLayer);' }); own.push(plainMat) } return plainMat };
   const kind = n => {
@@ -41,7 +41,7 @@ export function createScatter(W) {
       // 在陰影範圍內的排前面，畫陰影時只畫那一段
       for (const l of use) { fit(l, l.n); const A = l.mesh.instanceMatrix.array, C = l.mesh.instanceColor.array, F = l.far && l.mesh.geometry.attributes.iA.array, Q = l.q; let n = 0; for (let s = 1; s >= 0; s--) { for (let j = 0; j < Q.length; j += 3) { if (Q[j + 2] != s) continue; const p = Q[j], i = Q[j + 1], cl = F ? p.fc : p.cl; if (i < 0) { A.set(p.mt, n * 16); C.set(cl, n * 3); if (F) F.set(p.ia, n * 4); n += p.n } else { const a = n * 16, b = i * 16; for (let q = 0; q < 16; q++) A[a + q] = p.mt[b + q]; for (let q = 0; q < 3; q++) C[n * 3 + q] = cl[i * 3 + q]; if (F) for (let q = 0; q < 4; q++) F[n * 4 + q] = p.ia[i * 4 + q]; n++ } } if (s) l.sn = n } l.cn = n; l.q = []; l.n = 0 }
       const all = new Set([FAR]); for (const k of M.values()) if (!k.none) for (const l of [k.near, k.mid, k.far]) if (l) all.add(l);
-      drawn = [0, 0, 0]; for (const l of all) if (l.mesh) { const m = l.mesh, on = use.has(l); m.visible = on; if (!on) continue; const n = m.count = l.cn; m.castShadow = l.shadow && c.d < (l.far ? 620 : 720); const up = (a, z) => { a.clearUpdateRanges(); a.addUpdateRange(0, n * z); a.needsUpdate = true }; up(m.instanceMatrix, 16); up(m.instanceColor, 3); if (l.far) up(m.geometry.attributes.iA, 4) } },
+      for (const l of all) if (l.mesh) { const m = l.mesh, on = use.has(l); m.visible = on; if (!on) continue; const n = m.count = l.cn; m.castShadow = l.shadow && c.d < (l.far ? 620 : 720); const up = (a, z) => { a.clearUpdateRanges(); a.addUpdateRange(0, n * z); a.needsUpdate = true }; up(m.instanceMatrix, 16); up(m.instanceColor, 3); if (l.far) up(m.geometry.attributes.iA, 4) } },
     counts() { const o = { far: FAR.mesh?.count || 0 }; for (const [n, k] of M) if (!k.none) o[n] = [k.near, k.mid, k.far == FAR ? null : k.far].filter(Boolean).map(l => [l.mesh?.visible ? l.mesh.count : 0, l.geo.index.count / 3]); return o },
     dispose() { const all = new Set([FAR]); for (const k of M.values()) if (!k.none) for (const l of [k.near, k.mid, k.far]) if (l) all.add(l); for (const l of all) if (l.mesh) { scene.remove(l.mesh); l.mesh.dispose(); if (l.far) l.mesh.geometry.dispose() } own.forEach(o => o.dispose()) } } }
 

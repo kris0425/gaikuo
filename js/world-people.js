@@ -5,7 +5,7 @@ import { N, CELL, HALF, FLAG, ix, inMap } from './data.js';
 import { figure, outfit, FIGS, BODY, J } from './models-people.js';
 import { WEAR, clothe, wearing } from './models-wear.js';
 import { HW } from './world-roads.js';
-import { clamp, ss, patch, lin } from './world-util.js';
+import { clamp, patch, lin } from './world-util.js';
 const D = [[0, 1], [1, 0], [0, -1], [-1, 0]], WD = [[1, 0], [0, -1], [-1, 0], [0, 1]], side = (x, z) => D.findIndex(d => d[0] == x && d[1] == z), dot = (a, b) => a[0] * b[0] + a[1] * b[1];
 const VP = /* glsl */`
 attribute vec4 aC; attribute vec4 aB; attribute vec4 iA; attribute vec4 iC; attribute vec4 iD; uniform float uTime; uniform vec4 uPar[6]; varying vec3 vPc, vPl;

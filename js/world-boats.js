@@ -19,7 +19,7 @@ export function course(sim) {
     if (best) return best } return null }
 
 export function createRegatta(W) {
-  const { scene, u, sim } = W, own = [], m4 = new THREE.Matrix4, q4 = new THREE.Quaternion, eu = new THREE.Euler, v3 = new THREE.Vector3, one = new THREE.Vector3(1, 1, 1), NIL = new THREE.Matrix4().makeScale(0, 0, 0), hid = v => (v.setMatrixAt(0, NIL), v); let R = null, day = false, sp0 = 1;
+  const { scene, u, sim } = W, own = [], m4 = new THREE.Matrix4, q4 = new THREE.Quaternion, eu = new THREE.Euler, v3 = new THREE.Vector3, one = new THREE.Vector3(1, 1, 1); let R = null, day = false, sp0 = 1;
   const low = () => W.quality == 'low';
   let cm = null; const men = () => cm ||= (own.push(cm = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), W, { key: 'crew', vpars: 'attribute vec3 aB,aC,iTeam; attribute vec2 aK; attribute vec4 iP; uniform float uTime;',
     /* iP：划槳的拍子 0..1、往前搶標、停槳、加油的力氣。拉槳慢、回槳快 */

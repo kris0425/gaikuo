@@ -2,10 +2,10 @@
 // 平台底下的擋土牆和架高的柱子、欄杆在 world-hills.js 照真正的地形做；這裡只畫平台上面的東西，而且不能超出 sim-hills.js 的 PADS。
 import { tree, bush, signH, planter, lathe, spin, FX, SPR, shade } from './models-parts.js';
 import { people, lantern, benches } from './models-svc.js';
-import { pane, glow } from './models-town.js';
+import { glow } from './models-town.js';
 import { PADS } from './sim-hills.js';
 import { ROPE } from './hills-way.js';
-const PL = 'plain', W = '#ffffff', S = Math.sin, C = Math.cos, PI = Math.PI, TAU = PI * 2, WOOD = '#b98655', DARK = '#33383b', LOG = '#8a6142', DECK = '#bccbd6' /* 日曬雨淋過的木板，不要太橘 */, STONE = '#c9c3b6', ring = (n, r, a0 = 0) => Array.from({ length: n }, (_, i) => [S((i + a0) / n * TAU) * r, C((i + a0) / n * TAU) * r]);
+const PL = 'plain', W = '#ffffff', S = Math.sin, C = Math.cos, PI = Math.PI, TAU = PI * 2, WOOD = '#b98655', LOG = '#8a6142', DECK = '#bccbd6' /* 日曬雨淋過的木板，不要太橘 */, STONE = '#c9c3b6', ring = (n, r, a0 = 0) => Array.from({ length: n }, (_, i) => [S((i + a0) / n * TAU) * r, C((i + a0) / n * TAU) * r]);
 const HIKE = ['man', 'man2', 'girl', 'elder2', 'kid', 'dad', 'lady'];
 
 // 圓木欄杆：柱子、兩道橫木。[x, y, z] 到 [x, y, z]
@@ -33,7 +33,7 @@ export const DK = 4.2; // 月台離平台多高
 function gondola(k) {
   const P0 = PADS.gondola.poly, R1 = 7.4, G = ring(16, R1, .5), E = ring(16, 10.7, .5); k.keep(() => { k.cap(P0, .1, 'pave', '#ece6da') }); k.part(() => k.flat(-2.4, 6.6, 2.4, 11.2, .13, 'stone', '#dcd6c8'));
   // 大廳：一圈落地玻璃，正面開門
-  const door = i => i === 15; k.keep(() => k.poly(G, .1, 3.75, 'glass', '#f2f6f6', { edge: (i, l, nx, nz) => nz > .97 ? 0 : i % 4 === 1 ? ['wood', '#d8c4a6', { nu: 1 }] : ['glass', W, { nu: 1, nv: 1 }] })); k.as(FX.LIT, () => k.wall(-1.47, 7.05, 1.47, 7.05, .1, 3.1, 'lobby', W, { nu: .5, nv: 1 }));
+  k.keep(() => k.poly(G, .1, 3.75, 'glass', '#f2f6f6', { edge: (i, l, nx, nz) => nz > .97 ? 0 : i % 4 === 1 ? ['wood', '#d8c4a6', { nu: 1 }] : ['glass', W, { nu: 1, nv: 1 }] })); k.as(FX.LIT, () => k.wall(-1.47, 7.05, 1.47, 7.05, .1, 3.1, 'lobby', W, { nu: .5, nv: 1 }));
   k.d(() => { for (const [x, z] of ring(16, R1 + .08, 0)) k.box(x, .1, z, .16, 3.65, .16, PL, '#59646a', { skip: 'td' }) }); for (const [x, z] of ring(k.lod ? 4 : 8, 9.4, .5)) k.cyl(x, .1, z, .26, .26, 3.6, k.lod ? 3 : 7, PL, '#e9edee', { cap: '' }); k.d(() => { for (const [x, z] of ring(8, 9.4, .5)) k.cyl(x, .1, z, .5, .44, .35, 8, 'stone', STONE) });
   // 樓板、月台
   const I0 = ring(16, 7.8, .5), up = i => i >= 8 && i < 12; k.as(FX.FLOOD, () => { if (k.lod) { k.cap(E, DK, 'wood', DECK); k.poly(E, 3.72, DK, PL, '#e4572e') } else k.keep(() => { k.cap(I0, DK, 'wood', DECK); k.cap(I0, 3.72, 'wood', '#a9a49a', 1); for (let i = 0; i < 16; i++) { const e = (i + 1) % 16, a = I0[i], b = I0[e], c = E[e], d = E[i], q = (p, y) => [p[0], y, p[1]]; if (up(i)) { k.q(q(a, 3.72), q(b, 3.72), q(b, DK), q(a, DK), PL, W); continue } k.q(q(d, DK), q(c, DK), q(b, DK), q(a, DK), 'wood', DECK); k.q(q(a, 3.72), q(b, 3.72), q(c, 3.72), q(d, 3.72), 'wood', '#a9a49a'); k.q(q(d, 3.72), q(c, 3.72), q(c, DK), q(d, DK), PL, '#e4572e'); if (up(i + 1)) k.q(q(c, 3.72), q(b, 3.72), q(b, DK), q(c, DK), PL, W); if (up(i - 1)) k.q(q(a, 3.72), q(d, 3.72), q(d, DK), q(a, DK), PL, W) } }) }); // FLOOD：晚上月台亮著燈
@@ -70,11 +70,11 @@ function head(k) {
 /* ── 車廂：原點是夾住鋼索的地方，往下掛。面向 +z；椅子前後相對 ── */
 export const CAB = { top: -1.95, bot: -ROPE.drop, w: 1.02, l: 1.12, seats: [[-.42, -.72, 0], [.42, -.72, 0], [-.42, .72, PI], [.42, .72, PI]] };
 function cabin(k) {
-  const { top: T, bot: B, w, l } = CAB, y1 = B + .92, y2 = T - .16, xs = [[w - .16, B], [w, B + .3], [w, y1], [w - .05, y2], [w - .2, T]], sl = (y) => y < y1 ? 0 : (y - y1) / (T - y1) * .16; // 前後微微往上收
+  const { top: T, bot: B, w, l } = CAB, y1 = B + .92, y2 = T - .16, sl = (y) => y < y1 ? 0 : (y - y1) / (T - y1) * .16; // 前後微微往上收
   // 吊臂
   k.as(FX.OFF, () => { k.d(() => { k.box(0, -.16, 0, .22, .34, .8, PL, '#4a555a', { skip: '' }); k.tube([0, -.1, 0], [.3, -.5, 0], .07, 6, PL, '#d9dfe0'); k.tube([.3, -.5, 0], [.3, -1.2, 0], .075, 6, PL, '#d9dfe0'); k.tube([.3, -1.2, 0], [0, T + .1, 0], .075, 6, PL, '#d9dfe0'); k.box(0, T - .02, 0, .5, .16, .7, PL, '#8d989c', { skip: 'd' }) }); if (k.lod) k.box(0, T, 0, .1, -T, .1, PL, '#c9d0d2', { skip: 'td' }) });
   if (k.lod) { k.box(0, B, 0, w * 2, .92, l * 2, PL, W, { skip: 't' }); k.as(FX.CABIN, () => k.box(0, y1, 0, w * 1.94, y2 - y1, l * 1.94, 'glass', '#a9c8d2', { skip: 'td' })); k.box(0, y2, 0, w * 1.9, T - y2 + .06, l * 1.9, PL, W, { skip: 'd' }); return }
-  const side = (y0, ya, fn) => fn(y0, ya), Q = (p, q, r, s, c, n) => k.q(p, q, r, s, PL, c, n);
+  const Q = (p, q, r, s, c, n) => k.q(p, q, r, s, PL, c, n);
   // 下半截：公司的顏色，外面一層、裡面一層
   const lx = [[w - .14, B], [w, B + .26], [w, y1]], lz = [[l - .14, B], [l, B + .26], [l, y1]]; k.part(() => { for (let i = 0; i < 2; i++) { const [x0, ya] = lx[i], [x1, yb] = lx[i + 1], [z0] = lz[i], [z1] = lz[i + 1]; for (const s of [-1, 1]) { s > 0 ? Q([x0, ya, z0], [x0, ya, -z0], [x1, yb, -z1], [x1, yb, z1], W) : Q([-x0, ya, -z0], [-x0, ya, z0], [-x1, yb, z1], [-x1, yb, -z1], W); s > 0 ? Q([-x0, ya, z0], [x0, ya, z0], [x1, yb, z1], [-x1, yb, z1], W) : Q([x0, ya, -z0], [-x0, ya, -z0], [-x1, yb, -z1], [x1, yb, -z1], W) } } });
   k.as(FX.OFF, () => { k.ceil(-w + .14, -l + .14, w - .14, l - .14, B, PL, '#4a555a'); k.flat(-w + .09, -l + .09, w - .09, l - .09, B + .12, PL, '#9aa5a6'); const e = .05, B1 = B + .3; /* 裡面那一層從外殼收進去的地方以上才有 */ for (const s of [-1, 1]) { s > 0 ? k.wall(w - e, -l + e, w - e, l - e, B1, y1, PL, '#e9edec') : k.wall(-w + e, l - e, -w + e, -l + e, B1, y1, PL, '#e9edec'); s > 0 ? k.wall(w - e, l - e, -w + e, l - e, B1, y1, PL, '#dfe4e3') : k.wall(-w + e, -l + e, w - e, -l + e, B1, y1, PL, '#dfe4e3') }

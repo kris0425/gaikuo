@@ -1,6 +1,6 @@
 // 市民來信、要市長拿主意的事、政策、城市徽章。掛在 Sim 上，不碰畫面。
 // 來信與議題用自己的亂數（種子＋第幾件），不動用模擬的亂數，所以有沒有拆信都不影響城市本來的發展。
-import { T, FLAG, CAT, CATALOG, MILESTONES, ix, inMap } from './data.js';
+import { FLAG, CATALOG, MILESTONES, ix } from './data.js';
 
 const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, fmt = v => Math.round(v).toLocaleString('en-US'), r100 = v => Math.round(v / 100) * 100;
 

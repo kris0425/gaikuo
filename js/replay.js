@@ -3,7 +3,7 @@
 // 重演用的是另一份假的城市（ghost），真正的城市一個數字都不會動。
 import { own, N, MILESTONES, CAT, ix, inMap, fw, fd, FARM } from './data.js';
 import { MG } from './sim-mega.js';
-const NN = N * N, D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], same = a => a, put = (a, t) => t.set(a);
+const NN = N * N, D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], put = (a, t) => t.set(a);
 export const ENOUGH = { n: 12, day: 180 }; // 至少要有這麼多棟、過了這麼多天，才有得看
 export const canReplay = s => s.buildings.size >= ENOUGH.n && s.day >= ENOUGH.day;
 
@@ -48,7 +48,7 @@ export function chronicle(s, Sim, { variants = () => 1, beat = 1 / 120 } = {}) {
   const pops = L.filter(b => b.pop), all = L.reduce((n, b) => n + b.pop, 0) || 1, frac = (b, t) => { const t0 = tau(b.born); return t < t0 ? 0 : b.level < 2 ? Math.min(1, (t - t0) / .02) : Math.min(1, .3 + .7 * (t - t0) / Math.min(.42, (.965 - t0) * .92)) };
   const popAt = t => t >= .975 ? s.stats.pop : pops.reduce((n, b) => n + b.pop * frac(b, t), 0) / all * s.stats.pop | 0;
   // —— 鏡頭要看哪裡：已經蓋好的房子的重心和散開多遠 ——
-  const track = Array.from({ length: 61 }, (_, k) => { const t = Math.max(k / 60, tau(born[Math.min(nB - 1, 3)])); let X = 0, Z = 0, S = 0; for (const b of L) { const q = tau(b.born); if (q > t) break; const w = b.w * b.d * (1 + 2.2 * Math.exp(-(t - q) * 14)); X += (b.x + b.w / 2) * w; Z += (b.z + b.d / 2) * w; S += w } X /= S; Z /= S; let r = 0, n = 0; const R = []; for (const b of L) { if (tau(b.born) > t) break; R.push(Math.hypot(b.x + b.w / 2 - X, b.z + b.d / 2 - Z)) } R.sort((a, b) => a - b); r = R[R.length * .88 | 0] || 4; return [X, Z, r] });
+  const track = Array.from({ length: 61 }, (_, k) => { const t = Math.max(k / 60, tau(born[Math.min(nB - 1, 3)])); let X = 0, Z = 0, S = 0; for (const b of L) { const q = tau(b.born); if (q > t) break; const w = b.w * b.d * (1 + 2.2 * Math.exp(-(t - q) * 14)); X += (b.x + b.w / 2) * w; Z += (b.z + b.d / 2) * w; S += w } X /= S; Z /= S; let r = 0; const R = []; for (const b of L) { if (tau(b.born) > t) break; R.push(Math.hypot(b.x + b.w / 2 - X, b.z + b.d / 2 - Z)) } R.sort((a, b) => a - b); r = R[R.length * .88 | 0] || 4; return [X, Z, r] });
   for (let k = 1; k < 61; k++) for (let j = 0; j < 3; j++) track[k][j] = track[k - 1][j] + (track[k][j] - track[k - 1][j]) * .34; const spot = t => { const q = Math.max(0, Math.min(1, t)) * 60, k = Math.min(59, q | 0), f = q - k; return [0, 1, 2].map(j => track[k][j] + (track[k + 1][j] - track[k][j]) * f) };
   // —— 字幕：升格，和第一座特別的設施。兩句之間至少隔 0.045 ——
   const say = []; { const ms = []; let m = 0; for (let k = 0; k <= 400; k++) { const p = popAt(k / 400); while (m + 1 < MILESTONES.length && p >= MILESTONES[m + 1].pop) { m++; ms.push([k / 400, m]) } } for (const [t, i] of ms) say.push({ t, up: MILESTONES[i].name }); const rate = c => /^(power|water|garbage|util)$/.test(c.cat) ? 0 : c.mega ? 9 : c.grand ? 9 : c.unique ? 7 : /^(high|univ|hospital|stadium|zoo|amuse|temple|hub|metro|harbor)/.test(c.key) ? 5 : c.cat === 'edu' || c.cat === 'health' ? 4 : c.cat === 'park' || c.cat === 'farm' ? 3 : 1; for (const [t, k, c] of notes.sort((a, b) => rate(b[2]) - rate(a[2]))) if (c.name && rate(c) && say.length < 22 && t > .05 && t < .95 && say.every(q => Math.abs(q.t - t) > .045)) say.push({ t, key: k, name: c.name, mega: !!c.mega }); say.sort((a, b) => a.t - b.t) }

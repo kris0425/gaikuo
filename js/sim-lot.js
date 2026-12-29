@@ -1,6 +1,6 @@
 // 不規則的基地：缺角地、岸邊、街廓中間沒臨路的死角。b.cut 是「外框裡哪幾格不是我的」，照正面朝前的樣子記，轉向時不用改
 // 位元：第 q 排（0＝臨路那排）第 p 格（0＝面對房子的左手邊）＝ q × 面寬 + p。0 就是完整的長方形。讀格子用 data.js 的 own()
-import { N, ZONES, ix, inMap, own, lotBit, FLAG } from './data.js';
+import { N, ZONES, ix, inMap, own, lotBit } from './data.js';
 const D4 = [[0, 1], [1, 0], [0, -1], [-1, 0]], SIZE = [[2, 2], [3, 2], [2, 3], [3, 3]], MAXN = { r: 6, c: 6, i: 8, o: 8 }, LOW = { rl: 5, cl: 5 };
 export const maxLot = Z => LOW[Z.key] || MAXN[Z.grp];
 // 形狀能不能蓋：每一排每一行都用到、不能只有角碰角、中間不能包一個洞

@@ -1,6 +1,6 @@
 // 高樓的隨機搭配：平面 × 立面 × 屋頂 × 配色，同一種用地也長不出兩棟一樣的。隨機數都走 k.r()，遠近兩版才會一致
-import { ground, carP, tank, ac, antenna, garden, pergola, tree, solar, loft, lathe, planter, shed, signV, arcade, SHOP, SPR, FX, STEEL, shade, mixc, rect, patch, billboard, TIN } from './models-parts.js';
-import { inset, ngon, META } from './models-kit.js';
+import { ground, carP, tank, ac, antenna, pergola, tree, solar, loft, lathe, shed, arcade, SHOP, SPR, FX, shade, mixc, rect, patch, billboard, TIN } from './models-parts.js';
+import { inset, META } from './models-kit.js';
 const scl = (P, s, cx = 0, cz = 0) => P.map(([x, z]) => [cx + (x - cx) * s, cz + (z - cz) * s]), bb = P => { const x = P.map(p => p[0]), z = P.map(p => p[1]); return [Math.min(...x), Math.max(...x), Math.min(...z), Math.max(...z)] };
 // 平面有缺角的樓：fit 把一點往中間挪到站得住（四周留 m），zAt／xAt 是這條線上樓的邊緣
 const inP = (P, x, z) => { let c = 0; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [e, f] = P[j]; if (b > z != f > z && x < (e - a) * (z - b) / (f - b) + a) c ^= 1 } return c }, okP = (P, x, z, m) => inP(P, x - m, z - m) && inP(P, x + m, z - m) && inP(P, x + m, z + m) && inP(P, x - m, z + m);
@@ -99,7 +99,7 @@ export function offi(k, w, d, lv, t) {
   k.d(() => { patch(k, 0, d / 2 - 2.4, 14, 3.6, 'stone', '#ffffff', .13); k.box(X - 5, .1, d / 2 - 3, 5, 1.6, .8, 'stone', '#8f8a80', { front: [SPR[k.pick(OFF)], '#ffffff'] }) }); LT(k, [[-X + 1, d / 2 - 2.2], [-X + 6.4, d / 2 - 2.2], [X - 9, d / 2 - 2.2], [X - 1, d / 2 - 2.2]], 5.4) }
 // 旅館：裙樓＋塔樓，樓頂大字
 export function inn2(k, w, d, n) {
-  const X = w / 2 - 1.6, zb = -d / 2 + 2.4, zf = d / 2 - 6, st = { ...style(k, 4), L: k.pick(['hot', 'tC', 'pre', 'hB', 'hot', 'univF']), two: 0 }, y0 = 6, zc = (zb + zf) / 2, nm = SPR[k.pick(HOT)], m = n + int(k, -1, 4); if (st.L == 'hB' || st.L == 'univF') st.w = mixc(st.w, '#ffffff', .7); ground(k, w, d, 'pave', '#ffffff', [-X, zb, X, zf]); podium(k, rect(-X, zb, X, zf), y0, st, 2 + (k.r() < .5)); const a = Math.min(17, X - 2.4), b = Math.min(9, (zf - zb) / 2 - 1.6), cz = zb + b + 1.4, P = plan(k, a, b); k.at(0, 0, cz, 0, () => { const [H, Q] = body(k, P, y0, m, st), q = bb(Q); /* 塔身和屋頂要一起往後挪，不然屋頂會飄在半空 */ top(k, Q, H, st, k.pick([1, 5, 6, 9, 4])); sign(k, 0, q[3] - .3, 0, a * 1.0, H + 1.4, a * .25, nm) });
+  const X = w / 2 - 1.6, zb = -d / 2 + 2.4, zf = d / 2 - 6, st = { ...style(k, 4), L: k.pick(['hot', 'tC', 'pre', 'hB', 'hot', 'univF']), two: 0 }, y0 = 6, nm = SPR[k.pick(HOT)], m = n + int(k, -1, 4); if (st.L == 'hB' || st.L == 'univF') st.w = mixc(st.w, '#ffffff', .7); ground(k, w, d, 'pave', '#ffffff', [-X, zb, X, zf]); podium(k, rect(-X, zb, X, zf), y0, st, 2 + (k.r() < .5)); const a = Math.min(17, X - 2.4), b = Math.min(9, (zf - zb) / 2 - 1.6), cz = zb + b + 1.4, P = plan(k, a, b); k.at(0, 0, cz, 0, () => { const [H, Q] = body(k, P, y0, m, st), q = bb(Q); /* 塔身和屋頂要一起往後挪，不然屋頂會飄在半空 */ top(k, Q, H, st, k.pick([1, 5, 6, 9, 4])); sign(k, 0, q[3] - .3, 0, a * 1.0, H + 1.4, a * .25, nm) });
   k.at(-X * .34, y0, zf - 3.4, 0, () => { k.d(() => { k.box(0, 0, 0, X * .9, .35, 4.2, 'plain', '#f4efe4'); k.as(FX.OFF, () => k.flat(-X * .42, -1.7, X * .42, 1.7, .4, 'water', '#ffffff')) }) }); for (const x of [X * .4, X * .62, X * .86]) tree(k, x, y0, zf - 3, 5, 2); LT(k, row(X, d / 2 - 2, 4), 6, 2); carP(k, 0, d / 2 - 2, Math.PI / 2, '#f2c22e'); (k.glow ||= []).push([0, d / 2 - 3, '#ffd9a0', 11]) }
 // 商場：量體、圓角、錯層與大螢幕隨機組合
 export function shop2(k, w, d, n) {

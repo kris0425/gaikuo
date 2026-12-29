@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { CELL, HALF } from './data.js';
 import { clamp, lerp, ss } from './world-util.js';
 import { husk } from './world-warm.js';
-import { TYPE, KIND, SHOW, SKY, GROUND, HUE, GLOW, STAR, GLIT, RISE, RAIN, BLINK, FORM, hue, mate, pick, glyph, face } from './world-fire.js';
+import { TYPE, KIND, SHOW, SKY, GROUND, HUE, GLOW, STAR, GLIT, RISE, RAIN, BLINK, hue, mate, pick, glyph, face } from './world-fire.js';
 
 const CAP = { low: 2400, mid: 4200, high: 6800, ultra: 9000 }, DEN = { low: .62, mid: 1, high: 1.3, ultra: 1.55 }, GOLD = HUE.gold, FIG = { heart: 1, star: 1, smile: 1, fly: 1, plum: 1, cat: 1 };
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches, R = Math.random, w = v => v * CELL - HALF;

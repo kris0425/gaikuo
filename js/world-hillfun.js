@@ -1,7 +1,7 @@
 // 山上可以自己坐上去的東西：高空鞦韆、飛行傘、熱氣球（會動），和幾個看風景的位子（泡湯、玻璃步道、天文台、塔頂、觀景台、露營、喝茶）。
 // 跟拍鏡頭用 list / seat / shut，和其他設施一樣；只是畫面，不影響模擬。
 import * as THREE from 'three';
-import { N, CELL, HALF, inMap, ix } from './data.js';
+import { CELL, HALF, inMap, ix } from './data.js';
 import { getProp, materials } from './models.js';
 import { SWING, POOLS, PAG } from './models-hills2.js';
 import { clamp, lerp, ss } from './world-util.js';

@@ -1,6 +1,6 @@
 // 五座機場：地方機場、水上機場、貨運機場、空軍基地、空中計程車站，還有各自會飛的東西。
 // 寫法同其他模型：公尺，正面朝 +z，基地中心是原點。跑道、停機位的數字（FLD…）飛機也要用，在 world-air.js。
-import { ground, tank, solar, antenna, flagpole, fence, spin, carP, CARC, FX, SPR, shade, rect } from './models-parts.js';
+import { ground, solar, antenna, flagpole, fence, spin, carP, CARC, FX, SPR, shade, rect } from './models-parts.js';
 import { people, veh, lamps, trees, benches, hedge } from './models-svc.js';
 import { glow } from './models-town.js';
 import { gw, hw, rim, lob, cir, crate } from './models-town2.js';
@@ -8,7 +8,7 @@ import { vault } from './models-big.js';
 import { skin, band, ringO } from './models-mark.js';
 import { fin, body, mast } from './models-grand.js';
 import { skirt, sign, WHO } from './models-cent.js';
-const W = '#ffffff', PL = 'plain', S = Math.sin, C = Math.cos, PI = Math.PI, TAU = PI * 2, WH = '#f5f8f9', DK = '#22282d', ST = '#4a5a64', YE = '#f2c230', BL = '#1f6fa8', LIN = c => shade(c, 1);
+const W = '#ffffff', PL = 'plain', S = Math.sin, C = Math.cos, PI = Math.PI, TAU = PI * 2, WH = '#f5f8f9', DK = '#22282d', ST = '#4a5a64', YE = '#f2c230', LIN = c => shade(c, 1);
 const box = (x, z, w, d) => rect(x - w / 2, z - d / 2, x + w / 2, z + d / 2);
 
 // k＝跑道長度的比例（國際機場是 1），v＝快慢的比例
@@ -39,7 +39,7 @@ function airfld(k) {
 
 // ==== 水上機場 9×4：背面靠水，木棧橋停三架水上飛機 ====
 function seapln(k) {
-  const WD = '#d8ac78', NV = '#2f6f8f'; skirt(k, 144, 64, '#b7a88e'); ground(k, 144, 64, 'grass', '#dff0c4'); k.flat(-72, 14, 72, 32, .11, 'pave', '#efe4cc'); k.keep(() => k.box(0, .1, -27, 144, .5, 10, PL, '#a98660', { skip: 'd', top: [PL, '#e3c69c'] })); k.d(() => { for (let i = 1; i < 48; i++) k.flat(-72 + i * 3, -31.9, -71.86 + i * 3, -22.1, .62, PL, '#b8946a'); k.flat(-72, -27.1, 72, -26.9, .625, PL, '#b8946a') });
+  const NV = '#2f6f8f'; skirt(k, 144, 64, '#b7a88e'); ground(k, 144, 64, 'grass', '#dff0c4'); k.flat(-72, 14, 72, 32, .11, 'pave', '#efe4cc'); k.keep(() => k.box(0, .1, -27, 144, .5, 10, PL, '#a98660', { skip: 'd', top: [PL, '#e3c69c'] })); k.d(() => { for (let i = 1; i < 48; i++) k.flat(-72 + i * 3, -31.9, -71.86 + i * 3, -22.1, .62, PL, '#b8946a'); k.flat(-72, -27.1, 72, -26.9, .625, PL, '#b8946a') });
   k.d(() => { for (let i = 0; i <= 24; i++) { const x = -71 + i * 5.9; if (SEA.x.some(q => Math.abs(x - q) < 4)) continue; k.tube([x, .5, -31.4], [x, 1.7, -31.4], .12, 4, PL, W) } for (let x = -70; x <= 70; x += 14) k.tube([x, -5, -31.7], [x, 1.1, -31.7], .4, 6, 'wood', '#8a6240'); for (const q of SEA.x) { k.box(q, .6, -28.6, 5, .12, 4, PL, '#e2574c', { skip: 'd' }); for (const s of [-1, 1]) k.tube([q + s * 3.4, .5, -31], [q + s * 3.4, 1.3, -31], .24, 6, PL, DK) } });
   // 船屋一樣的航廈：藍木牆、大斜屋頂、二樓露台
   k.keep(() => { hw(k, box(0, -3, 50, 20), .1, 5, 'wood', '#8fc0d4', 7); k.poly(box(0, -3, 34, 16), 5, 10, 'wood', '#a8d0e0'); k.box(0, 5, -3, 52, .5, 22, PL, WH, { skip: '' }) }); k.gable(0, 10, -3, 34, 16, 6.4, 'rtile', '#6fa8c8', { ov: 2.2, gc: ['gC', '#d6ecf6'], ax: 'x' }); k.as(FX.LIT, () => k.keep(() => { k.wall(-23, 7.06, 23, 7.06, .12, 4.6, 'lobby', '#fff2dc', { nv: 1 }); k.wall(23, -13.06, -23, -13.06, .12, 4.6, 'lobby', '#fff2dc', { nv: 1 }); k.wall(-15, 5.06, 15, 5.06, 5.7, 9.2, 'gC', '#d8ecf4', { nv: 1 }); k.wall(15, -11.06, -15, -11.06, 5.7, 9.2, 'gC', '#d8ecf4', { nv: 1 }) })); k.d(() => { for (const z of [7.8, -13.8]) { k.box(0, 6.5, z, 51, .14, .14, PL, WH, { skip: '' }); for (let i = 0; i <= 17; i++) k.tube([-25.4 + i * 3, 5.4, z], [-25.4 + i * 3, 6.5, z], .07, 3, PL, WH) } for (const s of [-1, 1]) for (let i = 0; i < 2; i++) { const x = s * (20 + i * 3); k.cyl(x, 7.4, 3 - i * 6, 1.9, .1, .9, 8, PL, i ? '#f2c230' : '#e2574c', { cap: '' }); k.tube([x, 5.4, 3 - i * 6], [x, 8, 3 - i * 6], .07, 3, PL, WH) } }); k.keep(() => k.box(0, 4.7, 9.4, 20, .4, 4.6, PL, WH, { skip: '' })); sign(k, 0, 5.4, 9.6, 15, 'nSea'); k.at(0, 0, -6, PI, () => { k.keep(() => k.box(0, 4.7, 9.4, 20, .4, 4.6, PL, WH, { skip: '' })); sign(k, 0, 5.4, 9.6, 17, 'nSea') });
@@ -77,7 +77,7 @@ function airbase(k) {
 
 // ==== 空中計程車站 6×5：像花一樣，三片平台一片比一片高 ====
 function vertipt(k) {
-  const TL = '#2fb0a4', GY = '#dfe6e8'; ground(k, 96, 80, 'pave', '#e8ebe8'); k.keep(() => { k.flat(-48, 14, -22, 38, .11, 'grass', '#d4e8b0'); k.flat(22, 14, 48, 38, .11, 'grass', '#d4e8b0') });
+  const TL = '#2fb0a4'; ground(k, 96, 80, 'pave', '#e8ebe8'); k.keep(() => { k.flat(-48, 14, -22, 38, .11, 'grass', '#d4e8b0'); k.flat(22, 14, 48, 38, .11, 'grass', '#d4e8b0') });
   // 中間的玻璃塔
   const P = (r, n = 18) => cir(0, 4, r, k.lod ? 9 : n); lob(k, P(14), .1, 6, { all: 1, u: 5 }); k.deck(P(16), 6, .7, 'grass', '#d8ecb4', WH); for (let i = 0; i < 6; i++) { const y = 6.7 + i * 5.6, r = 8.4 - i * .5; k.as(FX.WIN, () => k.keep(() => gw(k, P(r), y, y + 5.2, 'gC', i % 2 ? '#d2eeec' : '#e2f4f2'))); rim(k, P(r), y + 5.4, .5, .5, WH, 1) } k.keep(() => k.cyl(0, 40.3, 4, 7, 7.6, .8, k.lod ? 8 : 18, PL, TL, { cap: 'td' })); k.as(FX.LIT, () => k.keep(() => k.cyl(0, 41.1, 4, 5.4, 5.4, 3.4, k.lod ? 8 : 18, 'gC', '#cfe8f2', { cap: '', nu: 6, nv: 1 }))); k.keep(() => k.cyl(0, 44.5, 4, 6.6, 5, .9, k.lod ? 8 : 18, PL, WH, { cap: 'td' })); antenna(k, 0, 45.4, 4, 7); band(k, P(16.2), 6.4, .5, '#7ff0e2', .2);
   // 平台：花瓣一樣的圓盤，細腰的柱子，和塔之間有玻璃橋

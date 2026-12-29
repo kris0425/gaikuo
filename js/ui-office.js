@@ -1,7 +1,7 @@
 // 市長室與天氣：市民來信、要拿主意的事、政策、成就、預報。規則在 sim-life.js 和 sim-sky.js，這裡只管介面。
 import { MILESTONES } from './data.js';
 import { POLICY, BADGES, CARDS } from './sim-life.js';
-import { SKY, SEASON } from './sim-sky.js';
+import { SEASON } from './sim-sky.js';
 import { inBloom } from './sim-trees.js';
 import { el, add, txt, cls, attr, num, cash, ymd, thumb, settings, keep } from './ui-kit.js';
 import { ico } from './ui-icons.js';
@@ -14,7 +14,7 @@ const date = d => { const [, m, q] = ymd(d); return `${m} 月 ${q} 日` }, span 
 const TURN = { 2: ['tree', '春天到了：花開了，田裡放水插秧'], 4: ['sun', '夏天到了：天黑得晚，大家換上短袖短褲'], 9: ['tree', '秋天到了：稻子黃了，大家穿起外套'], 11: ['snow', '冬天到了：天黑得早，圍巾和毛帽都戴上了'] };
 const pm = v => (v > 0 ? '+' : '−') + Math.round(Math.abs(v) * 100) + '%';
 
-export function createOffice(U, { S, api, audio, hud, world, go, toast, openPane, closePane, dialog, press, setSpeed }) {
+export function createOffice(U, { S, api, audio, hud, world, go, toast, openPane, closePane, dialog, setSpeed }) {
   const sim = () => U.sim, life = () => sim().life, P = U.panels, small = () => innerWidth < 700 || innerHeight < 481; let chip = null, shut = '', heard = '', got = [], gt = 0;
 
   /* ---- 天氣 ---- */

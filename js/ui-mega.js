@@ -1,14 +1,14 @@
 // 大建設：市長室裡的一章。規則在 sim-mega.js，畫面在 world-mega.js，這裡只管一張張大照片、開工、暫停、完工的慶祝。
 import { MILESTONES } from './data.js';
 import { MEGA, MG, CREWS, GRAND, CENT, GR, TEN, ALL } from './sim-mega.js';
-import { el, add, txt, cls, attr, css, num, cash, calm, settings } from './ui-kit.js';
+import { el, add, txt, css, num, cash, calm, settings } from './ui-kit.js';
 import { ico } from './ui-icons.js';
 
 const icon = (n, s = 24) => el('span', { html: ico(n, s), style: 'display:contents' }), pic = (k, lazy) => el('img', { src: `img/mega-${k}.jpg`, alt: '', loading: lazy ? 'lazy' : null, draggable: 'false' });
 const TAG = { lock: ['lock', '還不能推動'], ready: ['good', '可以開工'], work: ['crane', '施工中'], off: ['pause', '暫停中'], wait: ['warn', '沒錢停工'], done: ['medal', '完工了'], save: ['money', '存錢中'], site: ['good', '可以蓋了'] };
 export const megaNew = i => [...MEGA, ...GRAND, ...CENT].filter(m => m.unlock == i);
 
-export function createMegaUI(U, { S, audio, world, go, toast, openPane, closePane, dialog, photo, applySettings }) {
+export function createMegaUI(U, { S, audio, world, toast, closePane, dialog, applySettings }) {
   const sim = () => U.sim, months = v => sim().sandbox ? 2 : v.m.months, need = m => `${MILESTONES[m.unlock].name}（${num(MILESTONES[m.unlock].pop)} 人）`;
   const line = v => v.st == 'lock' ? `升格成${need(v.m)}就能推動` : v.st == 'ready' ? sim().sandbox ? `${months(v)} 個月完成` : `${cash(v.cost)}，${v.m.months} 個月` : v.st == 'work' ? `還要 ${v.left} 個月` : v.st == 'off' ? `先停在 ${Math.round(v.p * 100)}%` : v.st == 'wait' ? '市庫有錢就會自己接著蓋' : v.m.good;
 
