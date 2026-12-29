@@ -31,7 +31,9 @@ const SG = [
   ['nSpc', '街廓太空中心', '#0f1f45', '#ffffff', 'star'], ['nJa', '蓬萊航空', '#fbfcfc', '#d2432f', ''], ['nJb', '雲雀航空', '#fbfcfc', '#1f6fa8', ''], ['nJc', '海線航空', '#fbfcfc', '#23805a', ''],
   ['nShip', '長風海運', '#1f3f5c', '#ffffff', ''], ['rwn', '火車站', '#1d3b5c', '#ffffff', ''], ['rwic', ' ', '#1d3b5c', '#ffffff', 'rail'],
   ['nCoop', '街廓農會', '#1f7a4a', '#ffffff', ''], ['nFmk', '農夫市集', '#f7f0d8', '#3f7a35', 'under'], ['nStay', '休閒農場', '#5f7f35', '#fff8dc', ''], ['nFish', '現撈海產', '#ffffff', '#0f6f9f', 'wave'], ['ferry', '渡輪碼頭', '#1c5f9a', '#ffffff', 'wave'],
-  ['gond', '纜車站', '#e4572e', '#ffffff', ''], ['trailS', '登山步道', '#5b4028', '#ffe9c4', ''], ['campS', '露營區', '#4a6a34', '#fff8dc', ''], ['teaS', '山上茶館', '#7a1f1a', '#ffe0a0', ''], ['viewS', '觀景台', '#5b4028', '#ffe9c4', '']
+  ['gond', '纜車站', '#e4572e', '#ffffff', ''], ['trailS', '登山步道', '#5b4028', '#ffe9c4', ''], ['campS', '露營區', '#4a6a34', '#fff8dc', ''], ['teaS', '山上茶館', '#7a1f1a', '#ffe0a0', ''], ['viewS', '觀景台', '#5b4028', '#ffe9c4', ''], ['sprS', '山中溫泉', '#3d2c22', '#ffe3b8', ''], ['glideS', '飛行傘', '#ffffff', '#e4572e', ''], ['hotS', '熱氣球', '#c8322a', '#fff0c0', ''],
+  ['swingS', '高空鞦韆', '#2f6f5a', '#fff4d0', ''], ['skyS', '天空步道', '#1f5f86', '#ffffff', ''], ['starS', '山頂天文台', '#171b3a', '#dfe6ff', 'star'], ['pagS', '雲峰塔', '#7a1f1a', '#ffe0a0', ''],
+  ['nBio', '雲端植物園', '#1f5f44', '#eaffd8', ''], ['nTwr', '天際塔', '#0f2438', '#cfefff', ''], ['nGms', '世界運動園區', '#ffffff', '#1f5fa8', 'rain'], ['nFus', '核融合電廠', '#14203c', '#8fe8ff', ''], ['nMgc', '夢幻樂園', '#5a2a8a', '#ffe98a', 'star'], ['nLft', '太空電梯', '#0b1430', '#ffffff', 'star']
 ];
 const BULB = (y, col = '#fff3c0') => { for (let x = 6; x < 256; x += 12) { disc(x, y + 5, 2.4, col, 1); disc(x, y + 59, 2.4, col, 1) } };
 const DECO = {

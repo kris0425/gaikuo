@@ -277,6 +277,7 @@ createUI({sim, world, api}) → ui：update(dt)、setSim(sim)。api：{speed(get
   - 模型在 `js/models-grand.js`（`GRANDS` 建築、`GRANDP` 會動的零件），動作在 `js/world-grand.js`：三架飛機輪流降落、滑行、靠空橋、起飛（會挑沒有高樓的方向；停電、颱風不飛）；高鐵有停站和直接通過兩種；港口的橋式吊車、無人車、貨輪（`seaway()` 找一條通到地圖邊緣的水路，找不到就一直靠岸）；火箭推出廠房、等天氣、點火、升空。
   - 剛好發生的事走 `W.onGrand(種類, 哪一座, 位置)`（`land`、`fly`、`ship`、`rail`、`rocket`）→ `audio.once`，聲音表是 `ui-spots.js` 的 `NOW`。煙是 `W.fx.puff`。
   - 測試：`node test/grand.mjs 存檔…`（規則）、`node test/grand-ui.js 寬 高 touch|desk light|dark 存檔 [截圖資料夾]`（選地點到十項完成）。
+- 世紀工程（`CATALOG` 的 `grand: 2`，`sim-mega.js` 的 `CENT`）：十大建設之後的六項，240 萬到 1200 萬，規則、選地點、卡片都和上面五座共用，但自己算幾項（`centDone`）、自己慶祝（`'grand' {k:'cent'}`）。雲端植物園 `biodome`、天際塔 `supert`、世界運動園區 `games`、核融合電廠 `fusion`、夢幻樂園 `magic`、太空電梯 `skylift`；模型在 `js/models-cent.js`。電梯艙的動作是 `world-grand.js` 的 `LINE`，可以坐上去。`VIEW` 第四個數字是「看它後面幾公尺」，高樓的頂端才不會被切掉。
 - 測試：`node test/mega.mjs [地圖]`（規則）、`node test/mega-ui.js 寬 高 touch|desk light|dark 存檔 [截圖資料夾]`（介面）。
 
 ## 配樂
@@ -412,8 +413,10 @@ createUI({sim, world, api}) → ui：update(dt)、setSim(sim)。api：{speed(get
 測試：`node test/quest.mjs [關卡…]`（`V=1` 印進度）、`node test/quest-ui.js 寬 高 touch|desk light|dark [截圖資料夾]`（`FAKE=1` 用假的 3D 畫面，快很多）。
 
 ## 山上
-- 規則在 `js/sim-hills.js`（`mixHills`），數值在同一個檔的 `HILLS`，纜車線的名字和顏色在 `LINEN`（虛構）；設施是 `CATALOG` 的 `trail`、`gondola`、`view`、`camp`、`tea`（`mt: 1`，能蓋在山坡上的再加 `hill: 1`）。步道怎麼走、支柱立在哪裡、誰走得到，都從地形和蓋了什麼算出來，存檔只多記站名（`hl`）。沒有這些設施的城市，模擬結果一個數字都不差。
+- 規則在 `js/sim-hills.js`（`mixHills`），數值在同一個檔的 `HILLS`，纜車線的名字和顏色在 `LINEN`（虛構）；設施是 `CATALOG` 的 `trail`、`gondola`、`view`、`camp`、`tea`，還有下面七種（`mt: 1`，能蓋在山坡上的再加 `hill: 1`）。步道怎麼走、支柱立在哪裡、誰走得到，都從地形和蓋了什麼算出來，存檔只多記站名（`hl`）。沒有這些設施的城市，模擬結果一個數字都不差。
 - 地形高度搬到 `js/relief.js`，規則和畫面用同一份：`flat` 是平滑的高度（鏡頭、樹用），`tri` 是畫面上那片三角形真正的高度（步道、平台、支柱用），兩個會差幾十公分，東西貼地要用 `tri`。
+- 可以自己坐上去的（`js/world-hillfun.js`，模型 `js/models-hills2.js`）：高空鞦韆 `swing`、飛行傘 `glide`、熱氣球 `hotair` 會動；溫泉 `spring`、天空步道 `skywalk`、天文台 `starhut`、雲峰塔 `pagoda` 和原本的觀景台、露營區、茶館是看風景的位子（`SPOT`）。資訊卡的按鈕表是 `ui-photo.js` 的 `PLAY`，按了就打開跟拍、坐進那一座（`U.photo.ride`）；不能玩時 `why()` 說原因。飛行傘的路線蓋好時算一次、每飛完一圈重算，會避開山、樹、房子，起飛和降落的坡度有上限。`node test/hillfun-ui.js 寬 高 touch|desk light|dark [截圖資料夾]`。
+- 往 `mixHills` 加方法時先查全部的 `sim*.js` 有沒有同名的：後混進去的會蓋掉前面的，城市的結果會悄悄改變。
 - 平台（`PADS`、`padAt`）：每種設施一塊整平的地，高度取最低和最高之間幾成，觀景台是架高的。高的那邊往下挖、砌擋土牆，低的那邊往上填或立柱子；高低差超過 11 公尺（觀景台 8 公尺）不給蓋。平台邊上和外面差不多高的地方是「門」，小路從門接進來。
 - 步道（`js/hills-way.js`，純計算）：每 8 公尺一個點找路。先不管陡不陡找最近的山頂，再照「越陡越不想走」從山腳走到同一個山頂，自然就會繞來繞去；平均坡度 13～16%。折線磨圓後每 1.25 公尺一點，夠長的在中途找一塊平地放涼亭。走到別條步道上就接在一起。算一條約 35 毫秒，所以放登山口時滑鼠停下來才算（`sayHill`），同一格的結果會記著。
 - 纜車（`ropeway`）：兩站隔 150～1,180 公尺、最近的先接，一站最多兩條，兩條線要張開 105 度以上，不能交叉。先量出沿線的山、樹、房子、高架多高，再挑最少的支柱把鋼索撐過去；中間沒地方立支柱、大樓太高都會說原因。通車後底下的房子不會長得比車廂高（`_limits`、`_heavy`）；每種房子多高記在 `TALL`、`HIGH`，改模型變高時 `test/hills.mjs` 會叫。

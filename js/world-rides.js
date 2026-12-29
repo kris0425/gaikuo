@@ -32,8 +32,9 @@ export function createRides(W) {
   const mid = b => ({ id: b.id, x: (b.x + b.w / 2) * CELL - HALF, z: (b.z + b.d / 2) * CELL - HALF, b });
   return { R, get count() { return R.size }, plans,
     // 可以坐的：'amuse' 雲霄飛車、'zoo' 小火車、'wheel' 大摩天輪
-    list(k) { if (k == 'airport') return W.grand.list(k); if (k != 'wheel') return [...R.values()].filter(r => r.b.type == k).map(r => mid(r.b)); const o = []; for (const b of sim.buildings.values()) if (b.type == 'wheel' && b.progress >= 1) o.push(mid(b)); return o },
+    list(k) { if (k == 'airport' || k == 'skylift') return W.grand.list(k); if (k != 'wheel') return [...R.values()].filter(r => r.b.type == k).map(r => mid(r.b)); const o = []; for (const b of sim.buildings.values()) if (b.type == 'wheel' && b.progress >= 1) o.push(mid(b)); return o },
     shut(id) { const r = R.get(id); if (!r) return W.grand.R.has(id) && W.grand.shut(id); const h = W.light.hour, x = W.wx; return !(r.b.on && !(r.b.flags & 449) && h > r.p.open[0] && h < r.p.open[1] && !((x?.rain || 0) > r.p.calm) && !(x?.gust > .7)) && r.t < .02 },
+    hail(id) { if (W.grand.R.has(id)) return W.grand.hail(id); const r = R.get(id); if (r && r.t < r.p.hold - 2) r.t = r.p.hold - 2 }, // 有人來坐就早點開
     // 剛要往上升的那個車廂
     low(b) { return Math.round((2.75 + turned(mid(b).x)) / 6.2832 * WH.n) % WH.n },
     // 坐在第 i 節車上看出去：位置、前方、上方（世界座標）
