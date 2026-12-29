@@ -1,0 +1,21 @@
+// node test/fit.mjs [three.module.js]：零件有沒有裝在該在的地方
+// 1 會轉的零件要在轉軸上　2 車燈的光點要貼著燈　3 輪胎要一整圈　4 騎士的手要在把手上
+import { existsSync } from 'node:fs';
+const R = (process.env.DIR || new URL('..', import.meta.url).pathname.replace(/\/$/, '')) + '/', own = new URL('../.work/web/node_modules/three/build/three.module.js', import.meta.url).pathname, lib = process.argv[2] || own;
+if (!existsSync(lib)) { console.log('找不到 three.module.js'); process.exit(2) }
+const T = await import(lib), M = await import(R + 'js/models.js'), V = await import(R + 'js/models-veh.js'), { CATALOG } = await import(R + 'js/data.js'), { rider } = await import(R + 'js/models-moto.js'), { Kit } = await import(R + 'js/models-kit.js'), { VEH } = await import(R + 'js/models-props.js'), bad = []; await M.loadVehicles(1); M._node(T);
+// 1. 轉軸：這四座的零件本來就繞著一個大圈轉（雷達、反應爐的環、旋轉木馬）
+const RING = new Set(['airbase', 'safehq', 'fusion', 'magic']), PLANE = { 6: [0, 2], 3: [0, 1], 25: [0, 1], 26: [0, 2] }; let nm = 0, nv = 0;
+for (const c of CATALOG) if (c.w && !RING.has(c.key)) for (let v = 0; v < M.variants(c.key); v++) { const g = M.getModel(c.key, { fw: c.w, fd: c.d, v }).geo, p = g.attributes.position.array, m = g.attributes.aMat, u = g.attributes.aUv.array, G = new Map; nm++;
+  for (let i = 0; i < m.count; i++) { const f = Math.round(m.array[i * m.itemSize + 1]), q = PLANE[f]; if (!q) continue; const a = u[i * 2], b = u[i * 2 + 1], k = `${f}:${a.toFixed(1)},${b.toFixed(1)}`; G.set(k, Math.min(G.get(k) ?? 1e9, Math.hypot(p[i * 3 + q[0]] - a, p[i * 3 + q[1]] - b))) } for (const [k, d] of G) if (d > 1.2) bad.push(`${c.name}（${c.key}）會轉的零件離轉軸 ${d.toFixed(1)} 公尺 ${k}`) }
+for (const id of Object.keys(VEH)) { const v = M.getVehicle(id), g = v.geo, P = g.attributes.position.array, A = g.attributes.aMat, C = g.attributes.aCol, I = g.index.array, info = V.vehInfo(VEH[id][0]) || V.vehInfo(id); nv++;
+  // 2. 車燈
+  const L = { f: [], r: [] }; for (let t = 0; t < I.length; t += 3) { if (Math.round(A.getY(I[t])) != 9) continue; const r = C.getX(I[t]), q = C.getY(I[t]), l = C.getZ(I[t]), e = r > .75 && q > .75 && l > .6 ? 'f' : r > .6 && q < .5 && l < .5 ? 'r' : ''; if (e) for (const w of [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1 / 3, 1 / 3, 1 / 3]]) L[e].push([0, 1, 2].map(k => w.reduce((s, x, j) => s + x * P[I[t + j] * 3 + k], 0))) }
+  for (const e of ['f', 'r']) if (L[e].length) for (const a of v.lamps[e]) { const d = Math.min(...L[e].map(p => Math.hypot(p[0] - a[0], p[1] - a[1], p[2] - a[2]))); if (d > .2) bad.push(`${id} 的${e == 'f' ? '頭' : '尾'}燈光點離燈 ${d.toFixed(2)} 公尺`) }
+  // 3. 輪胎：從外側往裡看，靠近胎面的那一圈，每 10 度都要看得到輪子
+  if (info) for (const [x, z, r, , y0] of info.wh) { const F = []; for (let t = 0; t < I.length; t += 3) { const q = [0, 1, 2].map(k => [P[I[t + k] * 3], P[I[t + k] * 3 + 1] - y0, P[I[t + k] * 3 + 2] - z]); if (q.every(p => (p[0] * x > 0 || Math.abs(x) < .1) && Math.abs(p[0] - x) < .6 && Math.hypot(p[1], p[2]) < r * 1.03) && q.some(p => Math.hypot(p[1], p[2]) > r * .5)) F.push(q) }
+    const low = Math.min(...F.flat().map(p => p[1])) + y0; if (Math.abs(low) > .03) bad.push(`${id} 的輪胎離地 ${low.toFixed(2)} 公尺`);
+    let miss = 0; for (let a = 0; a < 36; a++) { const y = Math.cos(a * Math.PI / 18 + .03) * r * .9, w = Math.sin(a * Math.PI / 18 + .03) * r * .9; if (!F.some(([a, b, c]) => { const s = (p, q) => (q[1] - p[1]) * (w - p[2]) - (q[2] - p[2]) * (y - p[1]), i = s(a, b), j = s(b, c), k = s(c, a); return i >= 0 && j >= 0 && k >= 0 || i <= 0 && j <= 0 && k <= 0 })) miss++ } if (miss > 2) bad.push(`${id} 的輪子（${x.toFixed(2)}, ${z.toFixed(2)}）缺了 ${miss * 10} 度的胎`) } }
+// 4. 騎士的手
+for (const [i, id] of ['moto', 'moto2', 'moto3'].entries()) for (const s of ['', 'su', 'wi']) { const k = new Kit(false, 7); rider(k, i, s, 1); const g = V.vehGeo(T, id, 0).attributes.position.array, H = []; for (let j = 0; j < g.length; j += 3) if (Math.abs(g[j]) > .3 && g[j + 1] > .85) H.push([g[j], g[j + 1], g[j + 2]]); const p = k.p; for (const e of [-1, 1]) { let d = 9; for (let j = 0; j < p.length; j += 3) if (p[j] * e > .3) for (const h of H) if (h[0] * e > 0) d = Math.min(d, Math.hypot(h[0] - p[j], h[1] - p[j + 1], h[2] - p[j + 2])); if (d > .06) bad.push(`${id}${s} ${e > 0 ? '左' : '右'}手離把手 ${d.toFixed(2)} 公尺`) } }
+console.log(`建築 ${nm} 款、車 ${nv} 款`, bad.length ? `\n${bad.join('\n')}\n不合格 ${bad.length}` : '都裝對了'); process.exit(bad.length ? 1 : 0);
