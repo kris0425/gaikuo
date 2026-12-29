@@ -1,6 +1,6 @@
 // 介面主體：狀態列、工具列、工具操作、提示牌、圖層、面板框架。面板內容在 ui-panels.js，設定集在 ui-book.js，導覽在 ui-coach.js，聲音在 ui-audio.js
 import { CAT, CATALOG, CATS, ZONES, ZKEY, ROADS, RAILS, LINES, FARMS, FARM, TREES, PLANT, MILESTONES, LAYERS, LAYER, SUN, N, TILE, ix, inMap, cx2w } from './data.js';
-import { el, add, txt, cls, css, attr, num, cash, plus, pct, clamp, ymd, dateText, ago, KINDS, settings, keep, calm, thumb, thumbTick } from './ui-kit.js';
+import { el, add, txt, cls, css, attr, num, cash, purse, plus, pct, clamp, ymd, dateText, ago, KINDS, settings, keep, calm, thumb, thumbTick } from './ui-kit.js';
 import { ico } from './ui-icons.js';
 import { sayBerth } from './ui-ferry.js';
 import { sayHill, onHill } from './ui-hills.js';
@@ -88,7 +88,7 @@ export function createUI({ sim, world, api }) {
   function setSpeed(s) { api.speed = s; audio.play(s ? 'tick' : 'tock'); drawHud() }
   function drawHud() {
     const s = sim.stats, m = MILESTONES[sim.milestone | 0] || MILESTONES[0], nx = s.nextMilestone; txt(hud.name, api.cityName || sim.name || '新城市'); txt(hud.rank, m.name);
-    css(hud.prog, '--p', String(nx ? Math.round(clamp(nx.progress ?? s.pop / nx.pop, 0, 1) * 100) : 100)); txt(hud.pop, num(s.pop)); txt(hud.money, sim.sandbox ? '不限' : cash(s.money)); cls(hud.money, 'dn', s.money < 0);
+    css(hud.prog, '--p', String(nx ? Math.round(clamp(nx.progress ?? s.pop / nx.pop, 0, 1) * 100) : 100)); txt(hud.pop, num(s.pop)); txt(hud.money, sim.sandbox ? '不限' : purse(s.money)); cls(hud.money, 'dn', s.money < 0);
     txt(hud.net, plus(s.net) + '/月'); cls(hud.net, 'up', s.net > 0); cls(hud.net, 'dn', s.net < 0); txt(hud.happy, pct(s.happy)); const f = s.happy > .62 ? 'face3' : s.happy > .4 ? 'face2' : 'face1'; if (hud.face._f !== f) { hud.face._f = f; hud.face.innerHTML = ico(f) } cls(hud.hp, 'bad', s.happy <= .4 && s.pop > 0);
     for (const e of hud.dem.children) css(e.lastChild, '--v', (Math.round(clamp(s.demand[e.dataset.k] || 0, -1, 1) * 20) / 20).toString());
     const [y, mo, d] = ymd(sim.day), h = world.hour; txt(hud.date, `${mo} 月 ${d} 日`); txt(hud.clock, innerWidth > 699 ? `第 ${y} 年` : ''); office.hudSky(hud.wxi, hud.wxt); office.draw(); quest.draw();

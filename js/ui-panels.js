@@ -4,7 +4,7 @@ import { CATALOG, CATS, ZONES, ZKEY, ROADS, RAILS, LINES, MILESTONES, LAYER, LOA
 import { MAPS } from './map.js';
 import { newCity } from './ui-new.js';
 import { megaNew } from './ui-mega.js';
-import { el, add, txt, cls, css, attr, num, cash, plus, pct, clamp, ymd, dateText, ago, settings, KINDS } from './ui-kit.js';
+import { el, add, txt, cls, css, attr, num, cash, purse, plus, pct, clamp, ymd, dateText, ago, settings, KINDS } from './ui-kit.js';
 import { ico } from './ui-icons.js';
 import { KEY, MOD, ALT } from './ui-pc.js';
 
@@ -75,7 +75,7 @@ export function makePanels(U) {
     add(body, [el('div.big', 0, cashB, netB), el('h3', 0, '每月收入', ti), inn, el('h3', 0, '每月支出', te), out, el('h3', 0, '稅率'), el('p.note', 0, '9% 左右大家能接受。太高會搬走，太低市庫會空。'), taxes, el('h3', 0, '服務經費'), el('p.note', 0, '加錢提高品質與範圍，減錢則相反。'), buds, el('h3', 0, '貸款'), loans]);
     let sig = ''; const bar = (l, max, c) => l.map(([k, v]) => el('div.money' + c, 0, el('span', 0, k), el('i', { style: '--p:' + Math.abs(v) / max * 100 }), el('span', 0, cash(Math.abs(v)))));
     return () => {
-      const s = sim().stats, e = Object.entries(s.breakdown || {}).filter(q => Math.round(q[1])); txt(cashB, sim().sandbox ? '不限' : cash(s.money)); txt(netB, `每月 ${plus(s.net)}`); cls(netB, 'up', s.net > 0); cls(netB, 'dn', s.net < 0); txt(ti, cash(s.income)); txt(te, cash(Math.abs(s.expense)));
+      const s = sim().stats, e = Object.entries(s.breakdown || {}).filter(q => Math.round(q[1])); txt(cashB, sim().sandbox ? '不限' : purse(s.money)); txt(netB, `每月 ${plus(s.net)}`); cls(netB, 'up', s.net > 0); cls(netB, 'dn', s.net < 0); txt(ti, cash(s.income)); txt(te, cash(Math.abs(s.expense)));
       const k = JSON.stringify(e.map(q => [q[0], Math.round(q[1])])); if (k != sig) { sig = k; const m = Math.max(1, ...e.map(q => Math.abs(q[1]))), a = e.filter(q => q[1] > 0).sort((a, b) => b[1] - a[1]), b = e.filter(q => q[1] < 0).sort((a, b) => a[1] - b[1]); inn.replaceChildren(...(a.length ? bar(a, m, '') : [el('p.note', 0, '有人搬進來才有稅收。')])); out.replaceChildren(...(b.length ? bar(b, m, '.out') : [el('p.note', 0, '目前沒有支出。')])) }
       L.forEach(f => f()); for (const r of body.querySelectorAll('input[type=range]')) r.sync() } } };
 
