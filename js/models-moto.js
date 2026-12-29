@@ -19,7 +19,9 @@ function far(k, D, z, back, sea) { const su = sea == 'su', arm = su ? D.skin : D
 // 春秋、夏、冬三套：[上衣或外套, 褲子, 安全帽, 圍巾]，最後一個是第二款後座的人
 const RIDE = { '': [['#4a6f9c', '#30343c', '#f4f4f1'], ['#c9695a', '#3b5270', '#e9c24a'], ['#4d5560', '#2a2d33', '#d14a3c'], ['#e7dfcf', '#54606e', '#7fb8c8']],
   su: [['#f6f2e6', '#c9b48a', '#f4f4f1'], ['#ffd05c', '#6f93bd', '#e9c24a'], ['#3fa3c8', '#3b4250', '#d14a3c'], ['#f7a3b6', '#f3efe4', '#7fb8c8']], wi: [['#2c4470', '#30343c', '#f4f4f1', '#d8a13a'], ['#c4382c', '#33405c', '#e9c24a', '#efe6d2'], ['#3f5140', '#2a2d33', '#d14a3c', '#c9503f'], ['#dda33a', '#3a3f4c', '#7fb8c8', '#7d2f37']] };
-export function rider(k, i, sea = '') {
+// 第一款的座墊比較低、比較後面，身體往前傾一點才握得到把手
+export const rider = (k, i, sea) => i ? seat(k, i, sea) : k.at(0, -.09, -.17, 0, () => seat(k, i, sea, { ...POSE, lean: .3, head: -.2 }));
+function seat(k, i, sea = '', pose = POSE) {
   const r = rng(.13 + i * .29), A = RIDE[sea], D = A.slice(0, 3).map(d => DR(r, ...d))[i], E = DR(r, ...A[3]), who = sea ? 'rider.' + sea : 'rider';
-  if (k.lod) { far(k, D, SITZ, 0, sea); if (i == 1) far(k, E, SITZ - .43, 1, sea) } else k.as(FX.OFF, () => { bake(k, who, POSE, D, [0, 0, SITZ], 0, .97, 1); if (i == 1) bake(k, who, { ...POSE, sho: .8, elb: .95, lean: .1, spread: .3, head: 0, knee: 1.35 }, E, [0, .1, SITZ - .44], 0, .9, 1) }, 0);
+  if (k.lod) { far(k, D, SITZ, 0, sea); if (i == 1) far(k, E, SITZ - .43, 1, sea) } else k.as(FX.OFF, () => { bake(k, who, pose, D, [0, 0, SITZ], 0, .97, 1); if (i == 1) bake(k, who, { ...POSE, sho: .8, elb: .95, lean: .1, spread: .3, head: 0, knee: 1.35 }, E, [0, .1, SITZ - .44], 0, .9, 1) }, 0);
   if (i == 2) { const O = '#ef7f1f'; k.as(FX.OFF, () => { k.box(0, 1.13, -.98, .64, .62, .6, 'plain', O); k.d(() => { k.box(0, 1.75, -.98, .68, .06, .64, 'plain', shade(O, .85), { skip: '' }); k.box(0, 1.5, -1.285, .56, .05, .012, 'plain', '#f6f2e6', { skip: '' }); for (const s of [-1, 1]) k.box(s * .325, 1.42, -.98, .01, .1, .46, 'plain', '#f6f2e6', { skip: '' }) }) }, .1) } }

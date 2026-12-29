@@ -3,9 +3,9 @@ import { husk } from './world-warm.js';
 import * as THREE from 'three';
 import { N, CELL, HALF, T, TREES, ix, inMap } from './data.js';
 import { lotGeo } from './world-lots.js';
-import { getProp, getVehicle, materials } from './models.js';
+import { getProp, getVehicle, tinyVehicle, materials } from './models.js';
 import { getTree, farQuad, SPECIES, treeKey, season, BLOOM } from './models-tree.js';
-import { clamp, lerp, hash, patch } from './world-util.js';
+import { clamp, lerp, hash, lin, patch } from './world-util.js';
 import { CH, NC } from './world-ground.js';
 const RANGE = { pylon: 5200, pylonC: 5200, pylonE: 5200, wireball: 1800, pole: 1000, scooterpark: 560, bench: 420, signal: 1500, x_fence: 1500, x_pile: 900, x_pipe: 900, x_shed: 1200, 'v:car': 1100, 'v:scooter0': 420, lamp: 1700, lampm: 1500, lamp2: 1900, xtree: 2600, ytower: 2600, xarch: 1700, yarch: 1700, xline: 1300, yline: 1300, xlamp: 640, ylamp: 800, xflag: 640, yflag: 640, xbulb: 800, xbulbc: 800, xsnow: 460, rmast: 1300, rbuf: 700, fruit: 360, fcrate: 340, egret: 420, egret2: 420, pwheel: 900, fhut: 1600, scare: 620, weed: 330, wild: 400, bush: 800, bush1: 1000 }, SMALL = { bush: .42, bush1: .5, weed: 1, wild: 1 };
 export function createScatter(W) {
@@ -15,7 +15,7 @@ export function createScatter(W) {
   const kind = n => {
     let k = M.get(n); if (k) return k; const tn = treeKey(n);
     if (tn) { const g = getTree(tn); k = { tree: g, near: layer(g.geo, materials.tree, materials.treeDepth, !/^w/.test(tn)), mid: layer(g.mid, materials.tree, materials.treeDepth, !/^w/.test(tn)), far: g.far ? FAR : null, range: RANGE[tn] || 1e9, sm: SMALL[tn] || 1 } }
-    else if (n[1] == ':' || n[1] == '_') { const c = n[1] == ':' ? getVehicle(n.slice(2)) : null, g = c ? c.mid : lotGeo(n); if (!c) own.push(g); const mt = c ? materials.vehicle : plain(), dm = c ? materials.propDepth : undefined; k = { near: layer(g, mt, dm), far: layer(c?.lod || g, mt, dm), range: RANGE[n] || 1e9, veh: !!c } }
+    else if (n[1] == ':' || n[1] == '_') { const c = n[1] == ':' ? getVehicle(n.slice(2)) : null, g = c ? c.mid : lotGeo(n); if (!c) own.push(g); const mt = c ? materials.vehicle : plain(), dm = c ? materials.propDepth : undefined; k = { near: layer(g, mt, dm), far: layer(c?.lod || g, mt, dm), range: RANGE[n] || (c ? /moto|scooter/.test(n) ? 420 : 1100 : 1e9), veh: !!c }; if (c) { k.full = layer(c.geo, mt, dm); k.tiny = layer(tinyVehicle(n.slice(2)).geo, mt, dm) } }
     else { const p = getProp(n); k = p ? { near: layer(p.geo, materials.prop, materials.propDepth), far: layer(p.lod || p.geo, materials.prop, materials.propDepth, false), range: RANGE[n] || 1e9 } : { none: 1 } } M.set(n, k); return k };
   const fit = (l, n) => { if (l.cap >= n) return; if (l.mesh) { scene.remove(l.mesh); l.mesh.dispose(); if (l.far) l.mesh.geometry.dispose() } l.cap = Math.max(32, n * 1.4 | 0); let g = l.geo; if (l.far) { g = new THREE.BufferGeometry; for (const a in l.geo.attributes) g.setAttribute(a, l.geo.attributes[a]); g.setIndex(l.geo.index); g.setAttribute('iA', new THREE.InstancedBufferAttribute(new Float32Array(l.cap * 4), 4)); g.attributes.iA.setUsage(THREE.DynamicDrawUsage) } const m = l.mesh = new THREE.InstancedMesh(g, l.mt, l.cap); if (l.dm) m.customDepthMaterial = l.dm; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(l.cap * 3).fill(1), 3); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.onBeforeShadow = () => { m.count = l.sn }; m.onAfterShadow = () => { m.count = l.cn }; m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m) };
   // 遠景的樹各自決定開花了沒：同一種樹有早有晚，整片山頭才會慢慢變色
@@ -31,7 +31,8 @@ export function createScatter(W) {
       const cam = W.cam.cam, e = cam.position; pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); fr.setFromProjectionMatrix(pm); const P = fr.planes, sr = W.light.rad * 1.25 - 45, mg = 16 + c.d * .05, use = new Set, near = [], D = W.q.tree.map(v => v * (W.walk?.on ? .66 : 1)), pf = W.q.far, put = (l, p, i, s) => { if (!l.n) use.add(l); l.q.push(p, i, s); l.n += i < 0 ? p.n : 1 };
       for (const o of sets.values()) { if (o.o?.hid) continue; sp.center.set(o.cx, 10, o.cz); sp.radius = o.r + c.d * .06; if (!fr.intersectsSphere(sp)) continue; const dc = Math.hypot(o.cx - e.x, e.y, o.cz - e.z), d = Math.max(0, dc - o.r * .57), inS = Math.hypot(o.cx - c.x, o.cz - c.z) - o.r < sr ? 1 : 0;
         for (const p of o.p) { const k = p.k; if (k.none || d > k.range * pf) continue;
-          if (!k.tree) { put(d < W.q.prop * (W.walk?.on ? .5 : .8) && !(k.veh && W.q.vnear < 120) ? k.near : k.far, p, -1, inS); continue }
+          if (k.veh) { /* 停著的車：一台一台看多遠，走到旁邊的換成完整的模型 */ const v0 = Math.min(26, W.q.vnear * .24), v1 = W.q.vnear * .35, v2 = W.q.vnear * .9; if (d >= v2) { put(k.tiny, p, -1, inS); continue } for (let i = 0; i < p.n; i++) { const b = i * 16, q = Math.hypot(p.mt[b + 12] - e.x, p.mt[b + 13] - e.y, p.mt[b + 14] - e.z); if (q < k.range * pf) put(q < v0 ? k.full : q < v1 ? k.near : q < v2 ? k.far : k.tiny, p, i, inS) } continue }
+          if (!k.tree) { put(d < W.q.prop * (W.walk?.on ? .5 : .8) ? k.near : k.far, p, -1, inS); continue }
           // 樹：遠的整組搬，近的每棵依自己離鏡頭的距離挑
           if (k.far && d > D[1] * k.sm) { put(k.far, p, -1, inS); continue }
           for (let i = 0; i < p.n; i++) { const b = i * 16, x = p.mt[b + 12], y = p.mt[b + 13] + 4, z = p.mt[b + 14]; let on = 1; for (let q = 0; q < 6; q++) { const f = P[q]; if (f.normal.x * x + f.normal.y * y + f.normal.z * z + f.constant < -mg) { on = 0; break } } if (!on) continue; const q = Math.hypot(x - e.x, y - e.y, z - e.z) / k.sm; if (!k.far && q > k.range * pf) continue; if (k.far && q > D[1]) put(k.far, p, i, inS); else near.push(q, k, p, i, inS) } } }
@@ -40,10 +41,10 @@ export function createScatter(W) {
       for (let i = 0; i < near.length; i += 5) { const k = near[i + 1], q = near[i]; put(q < D[0] ? k.near : q < D[1] || !k.far ? k.mid : k.far, near[i + 2], near[i + 3], near[i + 4]) }
       // 在陰影範圍內的排前面，畫陰影時只畫那一段
       for (const l of use) { fit(l, l.n); const A = l.mesh.instanceMatrix.array, C = l.mesh.instanceColor.array, F = l.far && l.mesh.geometry.attributes.iA.array, Q = l.q; let n = 0; for (let s = 1; s >= 0; s--) { for (let j = 0; j < Q.length; j += 3) { if (Q[j + 2] != s) continue; const p = Q[j], i = Q[j + 1], cl = F ? p.fc : p.cl; if (i < 0) { A.set(p.mt, n * 16); C.set(cl, n * 3); if (F) F.set(p.ia, n * 4); n += p.n } else { const a = n * 16, b = i * 16; for (let q = 0; q < 16; q++) A[a + q] = p.mt[b + q]; for (let q = 0; q < 3; q++) C[n * 3 + q] = cl[i * 3 + q]; if (F) for (let q = 0; q < 4; q++) F[n * 4 + q] = p.ia[i * 4 + q]; n++ } } if (s) l.sn = n } l.cn = n; l.q = []; l.n = 0 }
-      const all = new Set([FAR]); for (const k of M.values()) if (!k.none) for (const l of [k.near, k.mid, k.far]) if (l) all.add(l);
+      const all = new Set([FAR]); for (const k of M.values()) if (!k.none) for (const l of [k.near, k.mid, k.far, k.full, k.tiny]) if (l) all.add(l);
       for (const l of all) if (l.mesh) { const m = l.mesh, on = use.has(l); m.visible = on; if (!on) continue; const n = m.count = l.cn; m.castShadow = l.shadow && c.d < (l.far ? 620 : 720); const up = (a, z) => { a.clearUpdateRanges(); a.addUpdateRange(0, n * z); a.needsUpdate = true }; up(m.instanceMatrix, 16); up(m.instanceColor, 3); if (l.far) up(m.geometry.attributes.iA, 4) } },
     counts() { const o = { far: FAR.mesh?.count || 0 }; for (const [n, k] of M) if (!k.none) o[n] = [k.near, k.mid, k.far == FAR ? null : k.far].filter(Boolean).map(l => [l.mesh?.visible ? l.mesh.count : 0, l.geo.index.count / 3]); return o },
-    dispose() { const all = new Set([FAR]); for (const k of M.values()) if (!k.none) for (const l of [k.near, k.mid, k.far]) if (l) all.add(l); for (const l of all) if (l.mesh) { scene.remove(l.mesh); l.mesh.dispose(); if (l.far) l.mesh.geometry.dispose() } own.forEach(o => o.dispose()) } } }
+    dispose() { const all = new Set([FAR]); for (const k of M.values()) if (!k.none) for (const l of [k.near, k.mid, k.far, k.full, k.tiny]) if (l) all.add(l); for (const l of all) if (l.mesh) { scene.remove(l.mesh); l.mesh.dispose(); if (l.far) l.mesh.geometry.dispose() } own.forEach(o => o.dispose()) } } }
 
 // —— 樹種怎麼挑 ——
 const pickW = (t, f) => { let s = 0; for (let i = 1; i < t.length; i += 2) s += t[i]; f *= s; for (let i = 0; i < t.length; i += 2) if ((f -= t[i + 1]) < 0) return t[i]; return t[0] };
@@ -53,6 +54,8 @@ const grove = (x, z, hill) => { const g = hash(x >> 2, z >> 2, 8), h = hash(x >>
 // 一條路一種行道樹
 export const streetTree = (k, kind) => pickW(kind == 2 ? ['tree4', 16, 'palm', 16, 'tree2', 10, 'tree5', 12, 'tree15', 12, 'tree7', 9, 'tree13', 9, 'tree6', 8, 'tree8', 8] : ['tree4', 17, 'tree2', 17, 'tree8', 14, 'tree7', 11, 'tree6', 10, 'tree13', 9, 'tree14', 9, 'tree17', 5, 'tree12', 4, 'tree5', 4], k);
 // 房子模型裡登記的樹：樹形照模型指定，樹種依哪一棟來挑，同一棟以同一種為主
+// 建築旁邊停的車：[x, y, z, 轉角, 車種, 車色, 倍率]，接在同一棟的樹後面
+const paints = new Map; export function carPark(b, list, cx, cz, oy, p) { const a = b.rot * Math.PI / 2, c = Math.cos(a), s = Math.sin(a); for (const [x, y, z, ry, id, C, k] of list) { let q = paints.get(C); if (!q) paints.set(C, q = lin(C)); (p['v:' + id] ||= []).push([cx + x * c + z * s, y + oy, cz - x * s + z * c, ry + a, k, q]) } return p }
 export function yard(b, list, cx, cz, oy = 0) { const a = b.rot * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), main = pickW(MIX.yard, hash(b.id, 3, 71)), p = {}; list.forEach(([x, y, z, h, t, q], i) => { const r = hash(b.id, i, 72), n = t == 'b' ? (hash(b.id, i, 73) < .24 ? 'bush1' : 'bush') : t == 1 ? 'tree0' : t == 2 ? 'palm' : t == 3 ? 'tree3' : r < .72 ? main : r < .9 ? 'tree2' : 'tree4', S = SPECIES[n], k = t == 'b' ? h * .78 : Math.min(h / S.h, h * .44 / S.r) * (.92 + r * .18), l = .9 + hash(b.id, i, 74) * .22; (p[n] ||= []).push([cx + x * c + z * s, y + oy, cz - x * s + z * c, q * 6.283, k, [l * (.95 + r * .1), l, l * .97]]) }); return p }
 
 // —— 樹 ——
