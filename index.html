@@ -191,10 +191,12 @@
   window.cityVeil = function (on) { if (dead) return; var b = $('boot'); clearTimeout(veil); if (on) { b.classList.add('quick'); step(0, '準備中'); b.classList.add('out'); b.hidden = false; b.offsetWidth; b.classList.remove('out') } else { step(1, '開工'); veil = setTimeout(function () { b.classList.add('out'); veil = setTimeout(function () { b.hidden = true; b.classList.remove('out', 'quick') }, 320) }, 160) } };
   // main.js 把每一格的模擬、畫面、介面分開保護；第一次出錯會叫這裡。還沒開場就蓋住畫面說明，開場後只跳一則小提示
   var late = null, told = {}; window.cityFrameError = function (part, err) { if (told[part]) return; told[part] = 1;
-    if (!up && part != 'sim') return window.cityFail(err || part);
-    var say = function () { try { window.city.ui.toast({ level: 'warn', text: part == 'world' ? '畫面出了點問題，請先存檔再重新載入' : part == 'sim' ? '城市的計算出了點問題，請先存檔再重新載入' : '介面出了點問題，請重新載入' }) } catch (e) { } };
+    if (!up && part != 'sim' && part != 'part') return window.cityFail(err || part);
+    var say = function () { try { window.city.ui.toast({ level: 'warn', text: part == 'part' ? '有一部分畫面沒有顯示出來，遊戲可以繼續玩' : part == 'world' ? '畫面出了點問題，請先存檔再重新載入' : part == 'sim' ? '城市的計算出了點問題，請先存檔再重新載入' : '介面出了點問題，請重新載入' }) } catch (e) { } };
     up ? say() : late = say };
-  $('boot-retry').onclick = function () { location.reload() };
+  // 開不起來時，瀏覽器裡存的那一版可能就是壞的：連得上網就先不用它，重新載入會拿到最新版（存檔放在別的地方，不受影響）
+  $('boot-retry').onclick = function () { var go = function () { location.reload() }, sw = navigator.serviceWorker; this.disabled = true; if (!window.caches || !sw || !sw.controller) return go(); setTimeout(go, 5000);
+    fetch('./files.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return caches.open('gaikuo') }).then(function (c) { return Promise.all([c.delete('./__now'), c.delete('./__next')]) }).then(go, go) };
   var gl = null; try { gl = document.createElement('canvas').getContext('webgl2') } catch (e) { } if (!gl) { window.cityFail('webgl'); window.cityStop = true }
   step(.04, '準備中')
 })();
