@@ -9,7 +9,7 @@ export function ground(k, w, d, L, c, B, y = .08) {
 }
 // 地面四邊形，貼圖用世界座標
 import { META } from './models-kit.js';
-import { parkedCar, parkedMoto } from './models-veh.js';
+import { bikeOf, parkedCar, parkedMoto } from './models-veh.js';
 export function uvq(k, P, y, L, C) { const m = META[L], n = k.n, cs = Array.isArray(C) && typeof C[0] != 'number' ? C.map(col) : [C, C, C, C].map(col); P.forEach((p, i) => k.v(p[0], y, p[1], 0, 1, 0, p[0] / m.w, -p[1] / m.h, cs[i], m.i)); k.i.push(n, n + 1, n + 2, n, n + 2, n + 3); return k }
 export function patch(k, x, z, w, d, L, c, y = .12) { return k.flat(x - w / 2, z - d / 2, x + w / 2, z + d / 2, y, L, c) }
 // 不鏽鋼水塔：圓底圓頂，架在鐵架上
@@ -27,6 +27,7 @@ export function planter(k, x, y, z, w, d, h = .5, c = '#b9ac98') { return k.d(()
 const plant = (k, x, y, z, h, t) => { const q = k.r(); if (!k.lod) { const [ox, oy, oz, c, s, S, SY] = k.T; (k.trees ||= []).push([ox + (x * c + z * s) * S, oy + y * SY, oz + (z * c - x * s) * S, h * S, t, q]) } return k };
 export const bush = (k, x, y, z, s = 1) => plant(k, x, y, z, s, 'b'), tree = (k, x, y, z, h = 6, t = 0) => plant(k, x, y, z, h, t);
 // 停著的機車（長約 2.2 m，已放大）
+export { bikeOf };
 export const scooter = parkedMoto;
 export function scooters(k, x0, x1, z, n, ry = 0) { for (let i = 0; i < n; i++) scooter(k, x0 + (x1 - x0) * (i + .5) / n, z, ry + k.rnd(-.12, .12), k.pick(SCOOT)); return k }
 export const carP = parkedCar;

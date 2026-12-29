@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { own as has, CELL, HALF, FLAG, ix, fw, fd } from './data.js';
 import { getModel, variants, nameOf, materials, modelKey, modelState, nextModel } from './models.js';
 import { clamp, lerp } from './world-util.js';
-import { yard } from './world-scatter.js';
+import { carPark, yard } from './world-scatter.js';
 import { roofOf, roofPlants } from './world-roofs.js';
 const TXW = 128; // 狀態圖寬：每個建築佔兩點（狀態、著色）
 export const centerOf = b => [(b.x + b.w / 2) * CELL - HALF, (b.z + b.d / 2) * CELL - HALF];
@@ -70,7 +70,7 @@ export function createBuild(W) {
     room(); const slot = B.addInstance(nr.id), c = centerOf(b), s = nr.s, a = b.rot * Math.PI / 2, y0 = W.baseY?.(b) || 0, o = { b, y0, slot, m, c, x: b.x, z: b.z, rot: b.rot, lvl: b.level, area: b._a, near: nr, far: fa, cx: c[0] + s.center.x * Math.cos(a) + s.center.z * Math.sin(a), cy: s.center.y + y0, cz: c[1] - s.center.x * Math.sin(a) + s.center.z * Math.cos(a), r: s.radius, prog: b.progress, v: 0, hold: 0, run: 0 };
     slots[slot] = o; S.set(b.id, o); if (pop == 2 && showy(o)) o.hold = .5; else o.v = want(o); sd[slot * 8] = -1; state(o); if (marks.has(b.id)) o.q = .24; setM(o); paint(o); sd[slot * 8 + 7] = 0; flag(o); if (o.v < want(o)) rise.add(o); else if (pop) { o.t = 0; anim.add(o) } plant(o); emit = true; return o }
   // 庭院、陽台與屋頂上的樹：蓋好了才種
-  function plant(o) { const m = o.m, ok = o.v >= 1 && !marks.has(o.b.id), g = ok && sd[o.slot * 8 + 7] & 1; let p = m.trees && ok ? yard(o.b, m.trees, o.c[0], o.c[1], o.y0) : null; if (g) p = roofPlants(o, p || {}); W.scatter.set('b' + o.b.id, p, o.c[0], o.c[1], Math.max(o.b.w, o.b.d) * 8 + 6, o) }
+  function plant(o) { const m = o.m, ok = o.v >= 1 && !marks.has(o.b.id), g = ok && sd[o.slot * 8 + 7] & 1; let p = m.trees && ok ? yard(o.b, m.trees, o.c[0], o.c[1], o.y0) : null; if (m.cars && ok) p = carPark(o.b, m.cars, o.c[0], o.c[1], o.y0, p || {}); if (g) p = roofPlants(o, p || {}); W.scatter.set('b' + o.b.id, p, o.c[0], o.c[1], Math.max(o.b.w, o.b.d) * 8 + 6, o) }
   function drop(id) { const o = S.get(id); if (!o) return; rise.delete(o); B.deleteInstance(o.slot); slots[o.slot] = null; S.delete(id); anim.delete(o); W.scatter.set('b' + id, null); emit = true }
   const anim = new Set, rise = new Set; let emit = true, poll = 0, dirty = new Set, all = true;
   function reconcile() { let puff = 0; for (const id of [...S.keys()]) { const b = sim.buildings.get(id); if (!b) { const o = S.get(id); W.ground.dirtyLight(o.b.x, o.b.z); if (puff++ < 12) W.fx.burst(o.b, 0); drop(id); pick.delete(id) } } for (const b of sim.buildings.values()) { const o = S.get(b.id); if (!o) { add(b, W.frames > 5 && b.progress >= 1 ? 2 : 0); W.ground.dirtyLight(b.x, b.z); W.ground.dirtyCells() } else if (o.b !== b || o.lvl != b.level || o.rot != b.rot || o.x != b.x || o.z != b.z || o.area != b._a) { const up = o.lvl < b.level, mv = o.x != b.x || o.z != b.z; if (mv) { W.ground.dirtyLight(o.x, o.z); W.ground.dirtyCells(); const q = pick.get(b.id); if (q) { q.x = b.x; q.z = b.z } } add(b, up ? 2 : 1); if (up) W.fx.burst(b, 1); else if (mv) W.fx.burst(b, 0); W.ground.dirtyLight(b.x, b.z) } } }

@@ -1,5 +1,5 @@
 // 車輛與街道小物。車頭朝 +z、原點在地面中心；尺寸已放大約 1.3 倍。效果碼 OFF／HEAD 的零件不吃 instanceColor
-import { FX, scooter, tree, SCOOT } from './models-parts.js';
+import { FX, tree } from './models-parts.js';
 import { bake, outfit } from './models-people.js';
 import { rng } from './data.js';
 import { veh as parkVeh } from './models-veh.js';
@@ -39,7 +39,7 @@ export const PROP = {
   person: k => bake(k, 'man', { hip: .3, knee: .1, sho: .25, elb: .2 }, outfit('man', rng(.4)), [0, 0, 0]),
   boat: k => { const top = [[-1.5, -4.4], [-1.65, 0], [-1.3, 2.6], [0, 4.7], [1.3, 2.6], [1.65, 0], [1.5, -4.4]].map(([x, z]) => [x, z]), P = top.slice(), yt = z => 1.1 + Math.max(0, z) * .16; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], q = .72, ln = (p, y, f, c) => [p[0] * f, y, p[1] * (f + .06)]; k.q(ln(a, -.4, q), ln(b, -.4, q), [b[0], yt(b[1]) - .35, b[1]], [a[0], yt(a[1]) - .35, a[1]], 'plain', '#2f7fa8'); k.q([a[0], yt(a[1]) - .35, a[1]], [b[0], yt(b[1]) - .35, b[1]], [b[0], yt(b[1]), b[1]], [a[0], yt(a[1]), a[1]], 'plain', G) } k.cap(P.map(p => [p[0] * .9, p[1] * .95]), .95, 'wood', '#e9dcc4'); k.box(0, .95, -1.8, 1.9, 1.9, 2.4, 'plain', G, { skip: 'd' }); k.box(0, 2.85, -1.7, 2.3, .16, 3, 'plain', '#d8483b', { skip: '' }); k.as(FX.OFF, () => { k.wall(-.75, -.58, .75, -.58, 1.9, 2.6, 'glass', G); for (const s of [-1, 1]) k.wall(s * .97, -1.8 + s * .9, s * .97, -1.8 - s * .9, 1.9, 2.6, 'glass', G) }); k.tube([0, 1, 1.6], [0, 4.4, 1.6], .07, 4, 'plain', '#e9e4da'); k.tube([0, 4.2, 1.6], [0, 3, -1.8], .03, 3, 'plain', '#555b5e'); k.as(FX.NIGHT, () => { for (let i = 0; i < 4; i++) k.box(0, 3.95 - i * .3, 1 - i * .8, .22, .26, .22, 'emit', '#fff3c4') }); k.d(() => { for (const [x, z] of [[-1.55, -2.5], [1.6, .5], [-1.6, 1]]) k.box(x, .5, z, .25, .5, .6, 'plain', '#23272a') }) },
   bench: k => { for (const z of [-.18, .05, .28]) k.box(0, .5, z, 2.2, .08, .18, 'plain', '#b98655'); k.box(0, .8, -.34, 2.2, .3, .08, 'plain', '#b98655', { skip: '' }); for (const x of [-.85, .85]) k.box(x, 0, 0, .1, .85, .6, 'plain', '#4b5054', { skip: 'td' }) },
-  scooterpark: k => { k.flat(-4.6, -1.3, 4.6, 1.3, .03, 'park4', G, { nu: 1.7, nv: .45 }); for (let i = 0; i < 6; i++) scooter(k, -3.8 + i * 1.5, 0, .16, SCOOT[i], .03) },
+  scooterpark: k => { k.flat(-4.6, -1.3, 4.6, 1.3, .03, 'park4', G, { nu: 1.7, nv: .45 }) }, // 格子而已，停著的機車由 world-roads 一台一台擺
   signgreen: k => { k.tube([0, 0, 0], [0, 5.6, 0], .14, 5, 'plain', '#b9c0c2', .1); k.tube([0, 5.2, 0], [2.8, 5.2, 0], .08, 4, 'plain', '#b9c0c2'); k.box(1.9, 4.3, .12, 3, 1.5, .12, 'plain', '#1d7a4c', { skip: '' }); k.wall(.6, .19, 3.2, .19, 5.35, 5.5, 'plain', G); k.wall(.6, .19, 1.7, .19, 4.6, 4.85, 'plain', G); k.wall(2.2, .19, 3.2, .19, 4.6, 4.85, 'plain', G); k.t([1.85, 4.95, .19], [2.15, 4.95, .19], [2, 5.3, .19], 'plain', G) }
 };
 // 道路縮圖用的小段路

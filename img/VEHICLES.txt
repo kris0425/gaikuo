@@ -12,7 +12,7 @@ OpenX Assets（github.com/vevalabs/openx-assets，2026-10-15 版），授權 MPL
 3dcity-assets（github.com/mvb78/3dcity-assets），授權 CC BY 4.0，作者 Michael van Bonn, 3dcity.live
   貨車、垃圾車、公車、消防車的車身、警車與救護車的警示燈
 "Asia 3D Assets" by PandhuWibowo（github.com/PandhuWibowo/asia-3d-assets），授權 CC BY 4.0，已修改
-  三款機車、第二款公車
+  外送機車、第二款公車
 Gazebo Models（github.com/osrf/gazebo_models），授權 CC BY 3.0，作者 Nate Koenig
   消防車的雲梯
 
@@ -37,6 +37,44 @@ Gazebo Models（github.com/osrf/gazebo_models），授權 CC BY 3.0，作者 Nat
   "2021 Porsche Taycan Turbo S Cross Turismo" by Ddiaz Design（sketchfab.com/ddiaz-design），授權 CC BY-NC-SA 4.0：遊戲裡的電動旅行車
   CC BY-NC-SA 的意思：要標示作者、不能商用，改過的版本要用同樣的授權分享。所以這三台轉出來的資料也是 CC BY-NC-SA 4.0；遊戲要收費或放廣告，得先拿掉
 
+玩家提供的兩台重型機車（Sketchfab 下載的原檔，資料在 js/models-vehdata.js）
+修改：放大約 1.2 倍、減面、拿掉車牌與看不見的小零件、貼圖換成單色、烤漆可以換色
+  "ducati xdiavel s" by amogusstrikesback2（sketchfab.com/amogusstrikesback2），授權 CC BY 4.0：遊戲裡的第一款機車
+    sketchfab.com/3d-models/ducati-xdiavel-s-85fabb8369de492a80a2912acbfba10e
+  "motorcycle" by zybau（sketchfab.com/Kaktusfeigee），授權 CC BY 4.0：遊戲裡的雙載機車
+    sketchfab.com/3d-models/motorcycle-143875002ab1450fb5558b78923b153f
+
+玩家提供的四台方程式賽車（資料在 js/models-vehdata4.js；只在賽車場裡跑）
+修改：放大約 1.2 倍、減面、拿掉贊助商貼紙與儀表、貼圖換成十二種單色、加上車手的安全帽
+  "2010 Sauber C29" by Dave Love SketchFab（sketchfab.com/Tyler_Dave），授權 CC BY 4.0
+    sketchfab.com/3d-models/2010-sauber-c29-6af8d4f589284c319d91259da7ab80ef
+  "2026 Audi R26" by Dave Love SketchFab（sketchfab.com/Tyler_Dave），授權 CC BY 4.0
+    sketchfab.com/3d-models/2026-audi-r26-32bf228264b047669b100b0f1b8769ac
+  1998 McLaren MP4/13、2014 Caterham CT05：檔案裡沒有作者與授權，公開發佈前要先確認
+
+賽車場的路線
+  f1-circuits（github.com/bacinger/f1-circuits），MIT License，Copyright (c) 2019-2025 Tomislav Bacinger：摩納哥、鈴鹿、斯帕、蒙札、銀石的中心線，已轉向、縮小、調整彎道間距
+
 授權全文
   CC BY-NC-SA 4.0：creativecommons.org/licenses/by-nc-sa/4.0
   CC BY 4.0：creativecommons.org/licenses/by/4.0　CC BY 3.0：creativecommons.org/licenses/by/3.0　MPL 2.0：mozilla.org/MPL/2.0
+
+f1-circuits 的授權全文（MIT）
+Copyright (c) 2019-2025 Tomislav Bacinger
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
