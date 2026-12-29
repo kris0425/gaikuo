@@ -277,8 +277,8 @@ createUI({sim, world, api}) → ui：update(dt)、setSim(sim)。api：{speed(get
   - 模型在 `js/models-grand.js`（`GRANDS` 建築、`GRANDP` 會動的零件），動作在 `js/world-grand.js`：三架飛機輪流降落、滑行、靠空橋、起飛（會挑沒有高樓的方向；停電、颱風不飛）；高鐵有停站和直接通過兩種；港口的橋式吊車、無人車、貨輪（`seaway()` 找一條通到地圖邊緣的水路，找不到就一直靠岸）；火箭推出廠房、等天氣、點火、升空。
   - 剛好發生的事走 `W.onGrand(種類, 哪一座, 位置)`（`land`、`fly`、`ship`、`rail`、`rocket`）→ `audio.once`，聲音表是 `ui-spots.js` 的 `NOW`。煙是 `W.fx.puff`。
   - 測試：`node test/grand.mjs 存檔…`（規則）、`node test/grand-ui.js 寬 高 touch|desk light|dark 存檔 [截圖資料夾]`（選地點到十項完成）。
-- 大型建設（`grand: 1`）一共二十座：原本五座，加上中央公園、防災指揮中心、水上樂園、山海大佛、流行音樂中心、大學城、超級購物城、水庫大壩、電影城、郵輪碼頭、造船廠、國際醫學城、太陽能塔電廠、室內滑雪場、國際賽車場（模型在 `js/models-grand2.js`）。連全城計畫是二十五項（`ALL`）。湊滿十項（`TEN`）慶祝「十大建設」（`{k:'all'}`），二十五項全好再慶祝一次（`{k:'more'}`）。一張地圖放不下全部，要取捨或拆舊的。
-- 會動的零件在 `world-grand.js`：賽車場八輛車照賽道彎度算快慢（`LOOP`、`RACE`），第一輛可以坐（跟拍種類 `racing`）；郵輪浮在碼頭後面的水上（`CALM`）；加速器的光點繞圈（`BEAM`）。
+- 大型建設（`grand: 1`）一共二十二座：原本五座，加上中央公園、防災指揮中心、水上樂園、山海大佛、流行音樂中心、大學城、超級購物城、水庫大壩、電影城、郵輪碼頭、造船廠、國際醫學城、太陽能塔電廠、室內滑雪場、國際賽車場（模型在 `js/models-grand2.js`），還有熱氣球嘉年華、戰爭博物館（`js/models-grand3.js`）。連全城計畫是二十七項（`ALL`）。湊滿十項（`TEN`）慶祝「十大建設」（`{k:'all'}`），二十七項全好再慶祝一次（`{k:'more'}`）。一張地圖放不下全部，要取捨或拆舊的。
+- 會動的零件在 `world-grand.js`：賽車場八輛車照賽道彎度算快慢（`LOOP`、`RACE`），第一輛可以坐（跟拍種類 `racing`）；郵輪浮在碼頭後面的水上（`CALM`）；加速器的光點繞圈（`BEAM`）；嘉年華十五顆氣球輪流升空，晚上留在地上發亮（`MOVE`），第一顆可以搭，跟拍種類沿用 `hotair`。
 - 世紀工程（`CATALOG` 的 `grand: 2`，`sim-mega.js` 的 `CENT`）：十二項，240 萬到 1500 萬。後六項巨人機器人 `titan`、星球劇場 `sphere`、粒子加速器 `collide`、恐龍島 `dino`、世界樹 `wtree`、雲中城 `arcol` 的模型在 `js/models-cent2.js`。規則、選地點、卡片都和大型建設共用，但自己算幾項（`centDone`）、自己慶祝（`'grand' {k:'cent'}`）。雲端植物園 `biodome`、天際塔 `supert`、世界運動園區 `games`、核融合電廠 `fusion`、夢幻樂園 `magic`、太空電梯 `skylift`；模型在 `js/models-cent.js`。電梯艙的動作是 `world-grand.js` 的 `LINE`，可以坐上去。`VIEW` 第四個數字是「看它後面幾公尺」，高樓的頂端才不會被切掉。
 - 測試：`node test/mega.mjs [地圖]`（規則）、`node test/mega-ui.js 寬 高 touch|desk light|dark 存檔 [截圖資料夾]`（介面）。
 

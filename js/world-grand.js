@@ -7,6 +7,7 @@ import { AIR, PAD, HSR, PORT } from './models-grand.js';
 import { LIFT } from './models-cent.js';
 import { RACE, CRU } from './models-grand2.js';
 import { COL } from './models-cent2.js';
+import { PADS } from './models-grand3.js';
 import { clamp, lerp } from './world-util.js';
 
 const PI = Math.PI, TAU = PI * 2, mod = (a, b) => (a % b + b) % b, ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t) };
@@ -92,7 +93,16 @@ const LOOP = { caps: { racer: 8 }, make(r) { r.t = 0 },
 const CALM = { caps: { liner: 1 }, make() { }, frame(r, dt, W, put) { const t = W.u.uTime.value; put(r, 'liner', CRU.ship[0], (W.shore?.WY ?? -2.2) + Math.sin(t * .5) * .08, CRU.ship[1], PI / 2, 0, Math.sin(t * .37) * .003) } };
 // ==== 粒子加速器：光點兩個方向繞著大圓環跑 ====
 const BEAM = { caps: { spark: 12 }, make() { }, frame(r, dt, W, put) { if (stop(r)) r.t -= dt; for (let i = 0; i < 12; i++) { const d = i % 2 ? 1 : -1, a = d * (r.t * 1.15 + (i >> 1) / 6 * TAU), q = COL.r + d * 1.1; put(r, 'spark', Math.sin(a) * q, COL.y + d * .3, COL.z + Math.cos(a) * q, a + d * PI / 2) } } };
-const KIND = { airport: JET, hsr: RUN, port: DOCK, space: ROCK, skylift: LINE, racing: LOOP, cruise: CALM, collide: BEAM };
+// ==== 熱氣球嘉年華：十五顆輪流升空，越後面的升得越高；大家吹同一陣風，所以不會相撞。晚上、下大雨都留在地上 ====
+const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x) }, FT = 190, FH = 12, FU = i => 58 + i * 37 % 95, MOVE = { // FT 一趟幾秒、FH 在地上停多久、FU 升多高
+  caps: Object.fromEntries([0, 1, 2, 3, 4, 5].map(i => ['fest' + i, 3])), make(r, W) { r.t = 0; r.c = PADS.map((_, i) => (i * FT / PADS.length * 4 + 30) % FT); r.go = true },
+  rise: (t, i) => FU(i) * ss(FH, 66, t) * (1 - ss(112, FT - 4, t)),
+  at(r, i, W) { const y = MOVE.rise(r.c[i], i), f = Math.min(1, y / 50), T = W.u.uTime.value, [x, z] = PADS[i]; return [x + Math.sin(T * .05) * 9 * f, .15 + y, z + Math.sin(T * .037 + 1) * 7 * f, Math.sin(T * .03 + i) * .5 * f, Math.sin(T * .7 + i) * .012 * f] },
+  open: (r, W) => { const h = W.light.hour; return !stop(r) && h > 5 && h < 18.6 && !((W.wx?.rain || 0) > .3) && !(W.wx?.gust > .55) },
+  frame(r, dt, W, put) { r.go = MOVE.open(r, W); const late = r.go ? 1 : 2.2; /* 要收工了：飛著的快一點下來，落地就不再走 */ for (let i = 0; i < PADS.length; i++) { const t = r.c[i], fl = t > FH && t < FT - 4; if (fl && !r.go && t < 108) { /* 還在往上：直接從同樣高度開始降 */ const y = MOVE.rise(t, i); let a = 112, b = FT - 4; for (let k = 0; k < 16; k++) { const m = (a + b) / 2; if (MOVE.rise(m, i) > y) a = m; else b = m } r.c[i] = a } else if (fl || r.go) r.c[i] = (t + dt * (fl ? late : 1)) % FT; const [x, y, z, a, q] = MOVE.at(r, i, W); put(r, 'fest' + i % 6, x, y, z, a, 0, q) } },
+  // 坐在第一顆裡；有人要搭就快點出發
+  seat(r, W, o) { const [x, y, z, a] = MOVE.at(r, 0, W), g = a + r.a + PI, [X, Z] = r.out(x, z); return Object.assign(o, { x: X, y, z: Z, fx: Math.sin(g), fy: 0, fz: Math.cos(g), ux: 0, uy: 1, uz: 0, v: 0 }) }, hail(r) { r.c[0] = FH - 1.5 }, off: (r, W) => !MOVE.open(r, W) && MOVE.rise(r.c[0], 0) < .3 };
+const KIND = { airport: JET, hsr: RUN, port: DOCK, space: ROCK, skylift: LINE, racing: LOOP, cruise: CALM, collide: BEAM, balfest: MOVE };
 
 export function createGrand(W) {
   const { sim, scene } = W, R = new Map, m4 = new THREE.Matrix4, q4 = new THREE.Quaternion, eu = new THREE.Euler(0, 0, 0, 'YXZ'), v3 = new THREE.Vector3, sc = new THREE.Vector3, col = new THREE.Color; let wait = 9;
@@ -102,11 +112,11 @@ export function createGrand(W) {
   function sync() { const keep = new Set; for (const b of sim.buildings.values()) { if (!b._c || !b._c.grand || !KIND[b.type] || b.progress < 1) continue; keep.add(b.id); const r = R.get(b.id); if (r && r.sig === [b.x, b.z, b.rot].join()) continue; if (r) free(r); R.set(b.id, build(b)) } for (const [id, r] of R) if (!keep.has(id)) { free(r); R.delete(id) } }
   // 跟拍用：現在最值得看的那架飛機（飛走了就換下一架）
   const seen = r => { const t = i => r.on?.[i]; if (r.fol != null && t(r.fol) != null) return r.fol; let b = null; for (let i = 0; i < 3; i++) if (t(i) != null && (b == null || t(i) < t(b))) b = i; return r.fol = b };
-  const VIEW = { sci: [.5, 175, .56], port: [PI - .5, 205, .5], hsr: [-.42, 190, .52], airport: [PI - .55, 235, .52], space: [.55, 215, .4], biodome: [.35, 190, .5], supert: [.5, 960, .44, 290], games: [.45, 225, .55], fusion: [.35, 185, .5], magic: [.3, 290, .47, 50], skylift: [.4, 430, .44, 130], cpark: [.35, 190, .56], safehq: [.4, 170, .42, 24], waterpk: [.35, 145, .5], buddha: [.35, 175, .38, 26], livehall: [.4, 160, .44, 14], unicity: [.35, 205, .46, 14], megamall: [.35, 160, .46, 8], dam: [.35, 185, .46], cinepark: [.35, 155, .52], cruise: [PI - .45, 220, .42], shipyrd: [PI - .5, 195, .44, 14], medcity: [.4, 215, .42, 32], helio: [.4, 280, .4, 50], skidome: [.35, 215, .4, 30], racing: [PI - .4, 230, .5], titan: [.35, 180, .34, 36], sphere: [.35, 270, .36, 44], collide: [.35, 215, .5], dino: [.35, 185, .5], wtree: [.35, 330, .34, 66], arcol: [.4, 460, .36, 104] };
+  const VIEW = { sci: [.5, 175, .56], port: [PI - .5, 205, .5], hsr: [-.42, 190, .52], airport: [PI - .55, 235, .52], space: [.55, 215, .4], biodome: [.35, 190, .5], supert: [.5, 960, .44, 290], games: [.45, 225, .55], fusion: [.35, 185, .5], magic: [.3, 290, .47, 50], skylift: [.4, 430, .44, 130], cpark: [.35, 190, .56], balfest: [.35, 260, .36, 44], warmus: [.35, 175, .46, 6], safehq: [.4, 170, .42, 24], waterpk: [.35, 145, .5], buddha: [.35, 175, .38, 26], livehall: [.4, 160, .44, 14], unicity: [.35, 205, .46, 14], megamall: [.35, 160, .46, 8], dam: [.35, 185, .46], cinepark: [.35, 155, .52], cruise: [PI - .45, 220, .42], shipyrd: [PI - .5, 195, .44, 14], medcity: [.4, 215, .42, 32], helio: [.4, 280, .4, 50], skidome: [.35, 215, .4, 30], racing: [PI - .4, 230, .5], titan: [.35, 180, .34, 36], sphere: [.35, 270, .36, 44], collide: [.35, 215, .5], dino: [.35, 185, .5], wtree: [.35, 330, .34, 66], arcol: [.4, 460, .36, 104] };
   return { R, get count() { return R.size }, sync,
     list(k) { const o = []; for (const r of R.values()) if (r.b.type == k) o.push({ id: r.b.id, x: r.cx, z: r.cz, b: r.b, i: 0 }); return o },
     hail(id) { const r = R.get(id); r?.k.hail?.(r) },
-    shut(id) { const r = R.get(id); if (r?.k.seat) return stop(r); return !!r && seen(r) == null },
+    shut(id) { const r = R.get(id); if (r?.k.off) return r.k.off(r, W); if (r?.k.seat) return stop(r); return !!r && seen(r) == null },
     seat(id, i = 0, o = {}) { const r = R.get(id); if (r?.k.seat) return r.k.seat(r, W, o, i); const n = r && seen(r); if (n == null) return r ? r.lastSeat && Object.assign(o, r.lastSeat) : null; const p = r.tr[n].at(r.on[n], {}), a = p.yaw + r.a, cp = Math.cos(p.pitch), fx = Math.sin(a) * cp, fy = Math.sin(p.pitch), fz = Math.cos(a) * cp, [x, z] = r.out(p.x, p.z), g = i * 6.6, q = { x: x - fx * g, y: p.y + 2.6 - fy * g, z: z - fz * g, fx, fy, fz, ux: -Math.sin(a) * fy, uy: cp, uz: -Math.cos(a) * fy }; q.y = Math.max(1.2, q.y); if (!i) r.lastSeat = q; return Object.assign(o, q) },
     spot(k) { for (const b of sim.buildings.values()) if (b.type == k) { const [y, d, p, up = 0] = VIEW[k], a = b.rot * PI / 2 + y; /* up：很高的建築，看它後面幾公尺的地方，頂端才不會被切掉 */ return { x: b.x + b.w / 2 - .5 - Math.sin(a) * up / CELL, z: b.z + b.d / 2 - .5 - Math.cos(a) * up / CELL, d, yaw: b.rot * PI / 2 + y, p } } return null },
     update(dt, speed) { if ((wait += dt) > 1.3) { wait = 0; sync() } if (!R.size) return; const c = W.cam.c, k = speed ? speed > 2 ? 1.7 : speed == 2 ? 1.3 : 1 : 0; for (const r of R.values()) { const vis = !W.layer && Math.hypot(c.x - r.cx, c.z - r.cz) < 1500 + c.d && c.d < 1700; for (const n in r.M) r.M[n].n = 0; const d = Math.min(.1, dt) * k; r.t += d; r.k.frame(r, d, W, put); r.lt = r.t % SE; for (const n in r.M) { const g = r.M[n]; g.m.count = g.n; g.m.visible = vis && g.n > 0; g.m.instanceMatrix.needsUpdate = true } } },
