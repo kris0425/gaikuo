@@ -1,6 +1,6 @@
 // 模型對外接口：initModels / getModel / getVehicle / getProp / getScaffold / getThumb / setNight / setTime / materials
 import { ZKEY, CAT, CELL } from './data.js';
-import { Kit, META } from './models-kit.js';
+import { Kit, META, inset } from './models-kit.js';
 import { buildAtlas } from './models-atlas.js';
 import './models-atlas-town.js';
 import { materials, makeMaterials, setSky, U } from './models-mat.js';
@@ -24,6 +24,7 @@ import { CENTS2, CENT2P, CENT2L } from './models-cent2.js';
 import { GRAND3, GRAND3P, GRAND3L } from './models-grand3.js';
 import { WORLD } from './models-world.js';
 import { AIRS, AIRP } from './models-air.js';
+import { LOTS, lotKinds, drawLot, outline } from './models-lot.js';
 import { BOATP } from './models-boats.js';
 import { DECOP } from './models-deco.js';
 import { RAILP, RAILT, RLOD } from './models-rail.js';
@@ -39,15 +40,16 @@ export { materials };
 const GROW = { rl, rh, cl, ch, in: inn, of }, CAP = { low: 5, mid: 8, high: 12 }, FULL = { low: 9, mid: 14, high: 22 }, NV = { rl: () => 5, cl: l => 5, rh: (l, L) => l == '1x2' ? 5 : 8, ch: (l, L) => [0, 5, 6, 12][L], of: (l, L) => [0, 5, 7, 10][L], in: () => 3 }; let cap = CAP.mid, full = FULL.mid;
 // 每種分區、每種基地、每一級各有幾款
 Object.assign(PROP, RIDEP, MEGAP, GRANDP, CENTP, GRAND2P, CENT2P, GRAND3P, AIRP, BOATP, DECOP, RAILP, FARMP, FERRYP, HILLP, HILLP2); Object.assign(ROADM, RAILT); Object.assign(RLOD, FERRYL, HILLL, HILLL2, CENTL, GRAND2L, CENT2L, GRAND3L); const SV = { bus: BUSN, ...CIVICN, ...BIGN, ...FUNN, ...MARKN, ...FARMBN }, CV = { ...svc, ...CIVIC, ...BIG, ...FUN, ...MARK, ...MARK2, ...GRANDS, ...CENTS, ...GRAND2, ...CENTS2, ...GRAND3, ...WORLD, ...AIRS, ...FARMB, ...FERRYB, ...HILLB, ...HILLB2 }; // 公共設施：有好幾款外型的
-export const variants = (key, fw, fd, level) => { const a = lotOf(key, fw, fd, level); return a ? listOf(key, a).length : SV[key] || 1 }; const lotOf = (key, fw, fd, level) => { const z = GROW[key]; if (!z) return; let lot = fw + 'x' + fd; if (!z[lot]) lot = z[fd + 'x' + fw] ? fd + 'x' + fw : Object.keys(z)[0]; const L = Math.max(1, Math.min(ZKEY[key].cells.length, level | 0)), n = Math.min(cap, lot == '1x1' && key != 'in' ? 9 : NV[key](lot, L)); return [lot, L, n] };
+const lvOf = (key, level) => Math.max(1, Math.min(ZKEY[key].cells.length, level | 0)); // cut：不規則的基地，見 models-lot.js
+export const variants = (key, fw, fd, level, cut) => { if (cut && GROW[key]) return lotKinds(key, lvOf(key, level)).length; const a = lotOf(key, fw, fd, level); return a ? listOf(key, a).length : SV[key] || 1 }; const lotOf = (key, fw, fd, level) => { const z = GROW[key]; if (!z) return; let lot = fw + 'x' + fd; if (!z[lot]) lot = z[fd + 'x' + fw] ? fd + 'x' + fw : Object.keys(z)[0]; const L = Math.max(1, Math.min(ZKEY[key].cells.length, level | 0)), n = Math.min(cap, lot == '1x1' && key != 'in' ? 9 : NV[key](lot, L)); return [lot, L, n] };
 // 一塊基地能長出哪些房子：原本的款式和新的種類交錯排。款式上限小的手機，每一種也都看得到
 const MORE = [TOWN, TOWN2, TOWN3], LIST = {}, listOf = (key, [lot, L, n]) => LIST[key + lot + L] ||= (() => { const ex = [], K = MORE.flatMap(t => t[key]?.[lot] || []).filter(e => L >= e[2] && L <= e[3]), o = []; for (let q = 0; q < 6; q++) for (const e of K) if (q < e[4]) ex.push([e, q]); for (let i = 0; i < Math.max(n, ex.length); i++) { if (i < n) o.push(i); if (i < ex.length) o.push(ex[i]) } return o.slice(0, full) })();
 // 這一款叫什麼（資訊面板用）；原本的款式沒有名字，由那邊依大小取名
-export const nameOf = (key, fw, fd, level, v) => { const a = lotOf(key, fw, fd, level), i = a && listOf(key, a)[v]; return i && i[0] ? i[0][0] : '' };
+export const nameOf = (key, fw, fd, level, v, cut) => { if (cut && GROW[key]) { const K = lotKinds(key, lvOf(key, level)); return K[v % K.length][0][0] } const a = lotOf(key, fw, fd, level), i = a && listOf(key, a)[v]; return i && i[0] ? i[0][0] : '' };
 // 圖鑑用：所有的種類。原本的款式一級一張，有名字的一種一張（出現在哪些等級、哪些基地）
-export const kinds = () => Object.keys(GROW).flatMap(key => { const m = new Map; for (const t of MORE) for (const lot in t[key] || {}) for (const e of t[key][lot]) { const id = key + ':' + e[0], q = m.get(id); if (!q) m.set(id, { id, key, name: e[0], lv: [e[2], e[3]], lots: [lot] }); else { q.lv = [Math.min(q.lv[0], e[2]), Math.max(q.lv[1], e[3])]; if (!q.lots.includes(lot)) q.lots.push(lot) } } return [...ZKEY[key].cells.map((_, i) => ({ id: key + ':' + (i + 1), key, name: '', lv: [i + 1, i + 1], lots: null })), ...m.values()] });
+export const kinds = () => Object.keys(GROW).flatMap(key => { const m = new Map; for (const t of MORE) for (const lot in t[key] || {}) for (const e of t[key][lot]) { const id = key + ':' + e[0], q = m.get(id); if (!q) m.set(id, { id, key, name: e[0], lv: [e[2], e[3]], lots: [lot] }); else { q.lv = [Math.min(q.lv[0], e[2]), Math.max(q.lv[1], e[3])]; if (!q.lots.includes(lot)) q.lots.push(lot) } } for (const e of LOTS[key]) m.set(key + ':' + e[0], { id: key + ':' + e[0], key, name: e[0], lv: [e[2], e[3]], lots: ['odd'] }); return [...ZKEY[key].cells.map((_, i) => ({ id: key + ':' + (i + 1), key, name: '', lv: [i + 1, i + 1], lots: null })), ...m.values()] });
 // 有名字的種類挑一款當代表：最高的等級、不大不小的基地
-const KIND = {}, kindOf = (key, name) => KIND[key + ':' + name] ||= (() => { const L = MORE.flatMap(t => Object.entries(t[key] || {}).flatMap(([lot, a]) => a.filter(e => e[0] == name).map(e => [lot, e]))), q = L[L.length >> 1]; if (!q) return null; const [fw, fd] = q[0].split('x').map(Number); return { fw, fd, level: q[1][3], kind: q[1] } })();
+const KIND = {}, kindOf = (key, name) => KIND[key + ':' + name] ||= (() => { const o = LOTS[key].find(e => e[0] == name); if (o) { const big = key != 'rl' && key != 'cl', lv = Math.min(o[3], key == 'rh' ? 3 : 2) < o[2] ? o[2] : Math.min(o[3], key == 'rh' ? 3 : 2); return { fw: big ? 3 : 2, fd: 2, cut: big ? 32 : 8, level: lv, v: lotKinds(key, lv).findIndex(e => e[0] == o) } } const L = MORE.flatMap(t => Object.entries(t[key] || {}).flatMap(([lot, a]) => a.filter(e => e[0] == name).map(e => [lot, e]))), q = L[L.length >> 1]; if (!q) return null; const [fw, fd] = q[0].split('x').map(Number); return { fw, fd, level: q[1][3], kind: q[1] } })();
 const memo = {}, bytes = {};
 let T, R3, atlas; export const info = { ids: 0 };
 // o.pause：每畫一小段就停一下，讓開場畫面動
@@ -56,7 +58,8 @@ const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.c
 const build = (id, f, n = 150) => { const k = new Kit(false, hash(id)), l = new Kit(true, hash(id)); f(k); f(l); return [k, l.trim(n)] };
 // 分區：依 seed 選變體；服務：一種
 let newest = ''; // 最近新做的模型（圖鑑的縮圖畫完就丟）
-const plan = (key, { fw = 1, fd = 1, level = 1, seed = 0, v: va, base, kind } = {}) => {
+const plan = (key, { fw = 1, fd = 1, level = 1, seed = 0, v: va, base, kind, cut } = {}) => {
+  if (cut && GROW[key]) { const L = lvOf(key, level), K = lotKinds(key, L), [e, q] = K[(va ?? (seed * K.length | 0)) % K.length]; return [`${key}${fw}x${fd}c${cut}_${L}_${e[1].name}${q}`, k => drawLot(k, e, fw, fd, cut, L)] }
   const z = GROW[key], key0 = key; let f; if (z) { const a = lotOf(key, fw, fd, level), [lot, L] = a, A = base ? Array.from({ length: a[2] }, (_, i) => i) : listOf(key, a), n = A.length, i = kind ? [kind, 0] : A[va == null ? Math.min(n - 1, Math.floor(seed * n)) : va % n]; if (i[0]) { const [e, q] = i; f = k => { e[1](k, L, q, ...e.slice(5)); dress(k, e[1].name, q) }; key += lot + '_' + L + '_' + e[1].name + q } else { f = k => { z[lot](k, L, i); const b = key0 == 'in' ? L < 3 && key0 : key0 == 'cl' ? L > 1 ? 'cls' : lot == '2x2' ? 'clb' : key0 : key0 == 'rl' && L < 2 && lot == '2x2' ? 'san' : key0; if (b) dress(k, b, i) }; key += lot + '_' + L + '_' + i } } else { const v = SV[key] ? (va | 0) % SV[key] : 0, n = key; f = CV[n] ? k => { CV[n](k, v); dress(k, n, v) } : k => svcAny(k, n, fw, fd); if (v) key += '_' + v }
   return [key, f] };
 const make = (key, f) => { const [k, l] = build(key, f), h = Math.ceil(k.H); const m = { id: key, geo: k.geo(T, h), lod: l.geo(T, h), h: k.H, tris: k.tris, lodTris: l.tris }; if (k.smoke) m.smoke = k.smoke; if (k.glow) m.glow = k.glow; if (k.ppl) m.ppl = k.ppl; if (k.trees) m.trees = k.trees; return m };
@@ -93,10 +96,10 @@ export function setNight(n) { U.uNight.value = n; setSky(T, n) }
 export function setTime(s) { U.uTime.value = s % 3600 }
 export function setHour(h) { const w = (a, b, v) => Math.max(0, Math.min(1, (v - a) / (b - a))); U.uLit.value = h < 6 ? .12 + .1 * w(4, 6, h) : h < 12 ? .3 : h < 22 ? .3 + .38 * w(17, 20, h) : .68 - .5 * w(22, 25, h); U.uShop.value = h < 5 ? .25 : h > 22 ? 1 - .75 * w(22, 24, h) : 1 }
 // 施工鷹架：鋼管＋綠色防塵網（網在材質上半透明）
-let netTex, netMat; export function getScaffold(fw, fd, h) {
-  h = Math.max(6, Math.ceil(h / 4) * 4); const id = `s:${fw}_${fd}_${h}`; if (memo[id]) return memo[id];
+let netTex, netMat; export function getScaffold(fw, fd, h, cut) {
+  h = Math.max(6, Math.ceil(h / 4) * 4); const id = `s:${fw}_${fd}_${h}_${cut || 0}`; if (memo[id]) return memo[id];
   if (!netMat) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = 'rgba(52,140,92,.80)'; x.fillRect(0, 0, 128, 128); for (let i = 0; i < 128; i += 4) { x.fillStyle = 'rgba(20,80,50,.22)'; x.fillRect(i, 0, 1.4, 128); x.fillRect(0, i, 128, 1.4) } for (let i = 0; i < 5; i++) { x.fillStyle = `rgba(160,220,180,${.08 + i % 2 * .07})`; x.fillRect(i * 27, 0, 11, 128) } x.fillStyle = '#e4e9ea'; for (const q of [0, 64]) { x.fillRect(q, 0, 5, 128); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(q + 5, 0, 2, 128); x.fillStyle = '#e4e9ea' } x.fillStyle = '#c79f3a'; x.fillRect(0, 118, 128, 8); x.fillStyle = '#dfe5e6'; x.fillRect(0, 60, 128, 4); x.strokeStyle = '#d5dbdc'; x.lineWidth = 3; x.beginPath(); x.moveTo(0, 118); x.lineTo(64, 0); x.moveTo(64, 118); x.lineTo(128, 0); x.stroke(); netTex = new T.CanvasTexture(c); netTex.colorSpace = T.SRGBColorSpace; netTex.wrapS = netTex.wrapT = T.RepeatWrapping; netTex.anisotropy = 4; netMat = new T.MeshLambertMaterial({ map: netTex, transparent: true, side: T.DoubleSide, depthWrite: true, alphaTest: .05 }); netMat.name = 'scaffold' }
-  const X = fw * 8 - .5, Z = fd * 8 - .5, p = [], n = [], u = [], ix = []; const q = (x0, z0, x1, z1, nx, nz) => { const i = p.length / 3, l = Math.hypot(x1 - x0, z1 - z0) / 4; p.push(x0, .1, z0, x1, .1, z1, x1, h, z1, x0, h, z0); for (let j = 0; j < 4; j++) n.push(nx, 0, nz); const L = Math.round(l), V = Math.round(h / 4); u.push(0, 0, L, 0, L, V, 0, V); ix.push(i, i + 1, i + 2, i, i + 2, i + 3) }; q(-X, Z, X, Z, 0, 1); q(X, -Z, -X, -Z, 0, -1); q(X, Z, X, -Z, 1, 0); q(-X, -Z, -X, Z, -1, 0);
+  const X = fw * 8 - .5, Z = fd * 8 - .5, p = [], n = [], u = [], ix = []; const q = (x0, z0, x1, z1, nx, nz) => { const i = p.length / 3, l = Math.hypot(x1 - x0, z1 - z0) / 4; p.push(x0, .1, z0, x1, .1, z1, x1, h, z1, x0, h, z0); for (let j = 0; j < 4; j++) n.push(nx, 0, nz); const L = Math.round(l), V = Math.round(h / 4); u.push(0, 0, L, 0, L, V, 0, V); ix.push(i, i + 1, i + 2, i, i + 2, i + 3) }; if (cut) { const P = inset(outline(fw, fd, cut), .5); P.forEach((a, i) => { const b = P[(i + 1) % P.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); q(a[0], a[1], b[0], b[1], -(b[1] - a[1]) / l, (b[0] - a[0]) / l) }) } else { q(-X, Z, X, Z, 0, 1); q(X, -Z, -X, -Z, 0, -1); q(X, Z, X, -Z, 1, 0); q(-X, -Z, -X, Z, -1, 0) }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); g.setIndex(ix); g.computeBoundingSphere(); return memo[id] = { geo: g, mat: netMat, h }
 }
 // 縮圖：鍵＝目錄鍵、'rl' 或 'rl:3'、'road:1'／'street'…、'v:car'、'p:lamp'。'rl:日式宿舍'。回傳 canvas，透明底；ui-kit 會記住畫好的圖

@@ -92,7 +92,7 @@ export async function createWorld({ canvas, sim, quality = 'mid', lux = null, li
     async load(s, step) { busy = true; try { models.ask(wishes(s), mq); for (const p of make(s, true)) { await step(p?.[0], p ? p[1] : null); if (p?.[2]) await p[2] } } finally { busy = false } sync = 9 }, // 分段做的版本
     // 先把會用到的房子模型做好（背景幫手一起做）
     async ready(list, step) { busy = true; try { models.ask(list, mq); let rest = list.map(q => [models.modelKey(...q), q]); const n = rest.length || 1; while (rest.length) { rest = rest.filter(q => models.modelState(q[0]) != 'ok'); await step('整理照片', .96 + .04 * (1 - rest.length / n)); const q = rest.find(q => models.modelState(q[0]) != 'busy'); if (q) models.getModel(...q[1]); else if (rest.length) await models.nextModel() } } finally { busy = false } },
-    kinds: (b, l) => models.variants(b.type, fw(b), fd(b), l),
+    kinds: (b, l) => models.variants(b.type, fw(b), fd(b), l, b.cut),
     look(v) { if (v) { W.cam.jump(...v.cam); if (v.hour != null) W.light.start(v.hour); W.light.apply(); renderer.shadowMap.needsUpdate = true } }, // 回到上次看的地方
     pick: (x, y, flat) => W.cam.pick(x, y, flat), pan: (x, y) => W.cam.pan(x, y), showPreview: (r, info) => W.preview.show(r, info), setSpots(l) { W.preview.spots(l) }, setHill(b) { W.pickHill = !!b }, setMoving(id) { if (W.moveId === id) return; W.moveId = id; W.build.tint() }, setTool(b) { tool = !!b; W.cam.setTool(tool); W.preview.tool(tool); if (!tool) { W.pickTall = W.pickHill = false; W.preview.show(null) } },
     styles: b => W.build.styles(b), styleN: k => models.variants(k, 1, 1, 1), styleAt: (k, x, z) => W.build.look(k, x, z), // 外觀：這棟有幾款；某種設施有幾款、擺在這裡會是哪一款
