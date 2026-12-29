@@ -50,7 +50,10 @@ Gazebo Models（github.com/osrf/gazebo_models），授權 CC BY 3.0，作者 Nat
     sketchfab.com/3d-models/2010-sauber-c29-6af8d4f589284c319d91259da7ab80ef
   "2026 Audi R26" by Dave Love SketchFab（sketchfab.com/Tyler_Dave），授權 CC BY 4.0
     sketchfab.com/3d-models/2026-audi-r26-32bf228264b047669b100b0f1b8769ac
-  1998 McLaren MP4/13、2014 Caterham CT05：檔案裡沒有作者與授權，公開發佈前要先確認
+  "1998 Mclaren MP4/13" by Dave Love SketchFab（sketchfab.com/Tyler_Dave），授權 CC BY 4.0
+    sketchfab.com/3d-models/1998-mclaren-mp413-9d5de03c27ee42f498245e810f87af9c
+  "2014 Caterham CT05" by Dave Love SketchFab（sketchfab.com/Tyler_Dave），授權 CC BY 4.0
+    sketchfab.com/3d-models/2014-caterham-ct05-33c77afbb49149108e8be86f67f7db76
 
 賽車場的路線
   f1-circuits（github.com/bacinger/f1-circuits），MIT License，Copyright (c) 2019-2025 Tomislav Bacinger：摩納哥、鈴鹿、斯帕、蒙札、銀石的中心線，已轉向、縮小、調整彎道間距
