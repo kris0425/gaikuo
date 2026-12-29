@@ -14,7 +14,7 @@ attribute vec3 iTint;
 #else
 attribute vec3 aRoll; // 車輪：滾動角、前輪方向、模糊程度
 #endif
-vec4 mState; mat4 mObj; float mCut, mOy;
+vec4 mState; mat4 mObj; float mCut, mLow, mOy, mLid;
 void mInit(){ mState = vec4(1.,1.,0.,.37);
 #ifdef HAS_STATE
  vec4 q = iState; if(!(q.x==0.&&q.y==0.&&q.z==0.&&q.w==1.)) mState = q;
@@ -49,7 +49,10 @@ vec3 mPos(vec3 p){ float k=aMat.y; p=mSpin(p,false);
  if(k==22.){ float h=aUv.y<0.?max(0.,-aUv.y-p.y):max(0.,p.y-aUv.y); p.x+=(sin(uTime*.62+aUv.x)*.65+sin(uTime*.23+aUv.x*2.1)*.5)*h*h*.045; p.z+=sin(uTime*.47+aUv.x*1.3)*h*h*.03; }
  if(k==4.){ float w=fract(aUv.x*4.)*1.5; p.z+=sin(uTime*5.-w*3.+mObj[3].x)*(.28+.3*uWind.z)*min(1.,w); }
  if(k==5.){ vec3 o=mObj[3].xyz; p.xz+=vec2(sin(uTime*1.1+o.x*.13+p.x*.4),cos(uTime*.9+o.z*.17+p.z*.4))*.012*(1.+4.*uWind.z)*p.y+uWind.xy*.02*p.y; }
- mCut = mState.y>=.999 ? 1e4 : .14+mState.y*aMat.w; mOy=p.y; if(mState.y<.999&&aMat.x==V_LEAF) p.y=min(p.y,.03); p.y=min(p.y,mCut); return p; }
+ mCut = 1e4; mLow = -1e4; mLid = 0.; mOy=p.y; if(mState.y>=.999) return p;
+ // 施工中：只畫到蓋好的那一層。y 小於 0 是正吊下來的一層：-(總層數*16+第幾層+.5)
+ if(mState.y<0.){ float q=floor(-mState.y), n=floor(q/16.), i=q-n*16.; mLow=.14+i/n*aMat.w; if(i<n-1.) mCut=.14+(i+1.)/n*aMat.w; } else mCut=.14+mState.y*aMat.w;
+ if(aMat.x==V_LEAF) p.y=min(p.y,.03); if(normal.y>.05&&p.y>mCut) mLid=1.; p.y=clamp(p.y,mLow,mCut); return p; }
 `;
 const L3 = h => { const n = parseInt(h.slice(1), 16); return 'vec3(' + [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => { v /= 255; return (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).toFixed(4) }).join() + ')' };
 const FPARS = /* glsl */`
@@ -80,6 +83,9 @@ uniform sampler2D uLM; uniform vec4 uCar;
 vec3 mSky(vec3 d){ float y=d.y; vec3 g=mix(uSkyHor*.42,uSkyHor*.9,smoothstep(-.25,.02,y)); vec3 s=mix(uSkyHor,uSkyTop,smoothstep(0.,.62,y)); return mix(g,s,smoothstep(-.02,.05,y+.03*sin(atan(d.z,d.x)*17.)*sin(atan(d.z,d.x)*7.))); }
 `;
 const FMAP = /* glsl */`
+#ifdef M_FLY
+ if(vSt.y<0.&&vLy.z==0.){ float q=floor(-vSt.y), n=floor(q/16.); if(vLy.y<.13+(q-n*16.)/n*vMt.w) discard; } // 吊著的那一層，不要帶著下面樓層的地板
+#endif
  vec3 lfE=vec3(0.); float mFx=vMt.y; vec2 tuv=vTuv; if(mFx==14.) tuv.y-=fract(uTime*.05)*4.; if(vMt.z>0.) tuv.y+=(vWp.y-vLy.y)/(vMt.z*.1)*vLy.z;
  vec3 fN=abs(cross(dFdx(vWp),dFdy(vWp))); if(vMt.x==M_LEAF) tuv=(fN.y>fN.x&&fN.y>fN.z?vWp.xz:fN.x>fN.z?vWp.zy:vWp.xy)*.36; // 葉子依每片面的實際朝向投影，才不會拉長
  float tFw=max(fwidth(tuv.x),fwidth(tuv.y));
@@ -153,9 +159,10 @@ const FEMI = /* glsl */`#include <emissivemap_fragment>
 function patch(m, state, depth) {
   m.onBeforeCompile = s => {
     for (const k in U) s.uniforms[k] = U[k]; if (m.userData.own) Object.assign(s.uniforms, m.userData.own);
-    const def = (state ? '#define M_STATE\n' : '') + (state && !m.userData.flat ? '#define M_DEEP\n' : '') + `#define V_LEAF ${META.leaf.i}.\n`; s.vertexShader = def + s.vertexShader.replace('#include <common>', '#include <common>\n' + VPARS + (depth ? '' : '\nvarying vec2 vTuv; varying vec4 vCl; flat varying vec4 vMt; varying vec4 vSt; varying vec4 vTi; varying vec3 vWp; varying vec3 vWn; varying vec3 vLy; varying float vOy;\n'));
+    const def = (state ? '#define M_STATE\n' : '') + (m.userData.fly ? '#define M_FLY\n' : '') + (state && !m.userData.flat ? '#define M_DEEP\n' : '') + `#define V_LEAF ${META.leaf.i}.\n#define V_PLAIN ${META.plain.i}.\n`; s.vertexShader = def + s.vertexShader.replace('#include <common>', '#include <common>\n' + VPARS + (depth ? '' : '\nvarying vec2 vTuv; varying vec4 vCl; flat varying vec4 vMt; varying vec4 vSt; varying vec4 vTi; varying vec3 vWp; varying vec3 vWn; varying vec3 vLy; varying float vOy;\n'));
     if (depth) { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', 'mInit(); vec3 transformed = mPos(position);'); return }
     s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', 'mInit(); vec3 objectNormal = mSpin(normal,true);').replace('#include <begin_vertex>', `vec3 transformed = mPos(position); vTuv=aUv; vCl=aCol; vMt=aMat; vSt=mState; vTi=vec4(1.,1.,1.,0.);
+ if(mLid>.5){ vMt=vec4(V_PLAIN,7.,0.,aMat.w); vCl=vec4(.74,.73,.70,0.); }
 #ifndef M_STATE
  if(aMat.y>=10.&&aMat.y<14.){ vTuv=vec2(0.); vMt.y=7.; if(aMat.y>=12.) vCl.rgb=mix(vCl.rgb,vec3(.62,.64,.66),aRoll.z*step(.3,vCl.r)); }
 #else
@@ -169,11 +176,11 @@ function patch(m, state, depth) {
 #endif
  { vec4 w=mObj*vec4(transformed,1.); vWp=w.xyz; vOy=mObj[3].y; float sy=length(mObj[1].xyz); vWp.y-=mObj[3].y; vLy=vec3(0.,mOy*sy,abs(objectNormal.y)<.5?1./sy:0.); vWn=mat3(mObj)*objectNormal; }`);
     s.fragmentShader = def + `#define M_LEAF ${META.leaf.i}.\n#define M_GRASS ${META.grass.i}.\n#define M_PADDY ${META.paddy.i}.\n#define M_H0 ${META.hA.i}.\n#define M_H1 ${META.tC.i}.\n#define M_G0 ${META.gB.i}.\n#define M_G1 ${META.gW.i}.\n#define M_CONC ${META.conc.i}.\n#define M_ROOFC ${META.roofc.i}.\n#define M_PU ${META.pu.i}.\n#define M_WATER ${META.water.i}.\n#define M_TILEW ${META.tileW.i}.\n` + s.fragmentShader.replace('#include <common>', '#include <common>\n' + FPARS + (m.userData.ghost ? 'uniform vec3 uGhost;' : '')).replace('#include <map_fragment>', FMAP).replace('#include <color_fragment>', '#ifdef USE_COLOR\n if(mFx!=7.&&mFx!=9.&&mFx!=15.&&mFx!=24.) diffuseColor.rgb*=vColor;\n#endif').replace('#include <emissivemap_fragment>', FEMI).replace('#include <opaque_fragment>', (m.userData.ghost ? 'outgoingLight=mix(outgoingLight,uGhost*(.35+.65*dot(outgoingLight,vec3(.33))*1.6),.55);' : '') + '\n#include <opaque_fragment>');
-  }; m.customProgramCacheKey = () => 'city' + (state ? 1 : 0) + (depth ? 'd' : '') + (m.userData.ghost ? 'g' : ''); return m
+  }; m.customProgramCacheKey = () => 'city' + (state ? 1 : 0) + (depth ? 'd' : '') + (m.userData.fly ? 'f' : '') + (m.userData.ghost ? 'g' : ''); return m
 }
 export function makeMaterials(T, atlas) {
   Object.assign(U, { uAtlas: { value: atlas }, uNight: { value: 0 }, uTime: { value: 0 }, uLayer: { value: 0 }, uLit: { value: .62 }, uGlow: { value: 1 }, uShop: { value: 1 }, uSkyTop: { value: new T.Color('#5b9bd6') }, uSkyHor: { value: new T.Color('#dcebf2') }, uLM: { value: null }, uRel: { value: null }, uShow: { value: new T.Vector4(0, 0, 0, 0) }, uSunDir: { value: new T.Vector3(-.42, .68, .6) }, uSunCol: { value: new T.Color(3.6, 3.4, 3) }, uWx: { value: new T.Vector4 }, uSnow: { value: 0 }, uSea: { value: new T.Vector4(0, 1, 0, 0) }, uWind: { value: new T.Vector4(.1, .03, .1, 0) }, uCar: { value: new T.Vector4 } });
-  materials.building = patch(new T.MeshLambertMaterial(), 1); materials.vehicle = patch(new T.MeshLambertMaterial(), 0); materials.prop = materials.vehicle;
+  materials.building = patch(new T.MeshLambertMaterial(), 1); { const f = new T.MeshLambertMaterial(); f.userData.fly = 1; materials.fly = patch(f, 1) } /* 施工時吊在半空的那幾層；逐點裁切會慢，所以不跟所有房子共用 */ materials.vehicle = patch(new T.MeshLambertMaterial(), 0); materials.prop = materials.vehicle;
   materials.depth = patch(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }), 1, 1); materials.propDepth = patch(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }), 0, 1);
   const g = new T.MeshLambertMaterial({ transparent: true, opacity: .78, depthWrite: true }); g.userData = { ghost: 1, own: { uGhost: { value: new T.Color('#7fe0a8') } } }; g.uniforms = g.userData.own; materials.ghost = patch(g, 0); return materials
 }

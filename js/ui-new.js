@@ -5,15 +5,15 @@ import { el, txt, cls } from './ui-kit.js';
 import { ico } from './ui-icons.js';
 
 const lerp = (a, b, t) => a + (b - a) * t, cl = v => v < 0 ? 0 : v > 1 ? 1 : v, mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)], ran = i => { i = Math.imul(i ^ i >>> 15, 0x2c1b3c6d); i = Math.imul(i ^ i >>> 12, 0x297a2d39); return ((i ^ i >>> 15) >>> 0) / 4294967296 };
-const DEEP = [42, 118, 172], SHOAL = [120, 200, 212], SAND = [234, 217, 170], GRASS = [184, 208, 128], WOOD = [112, 156, 86], HILL = [122, 158, 94], TOP = [150, 160, 132];
+const DEEP = [42, 118, 172], SHOAL = [120, 200, 212], POND = [150, 190, 150], LAKE = [84, 138, 112], SAND = [234, 217, 170], GRASS = [184, 208, 128], WOOD = [112, 156, 86], HILL = [122, 158, 94], TOP = [150, 160, 132];
 // 每格的水深與山高，畫圖時在格子之間內插
-function fields(m) { const W = new Float32Array(N * N), H = new Float32Array(N * N), F = new Float32Array(N * N); for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) { const i = ix(x, z); W[i] = m.water(x + .5, z + .5); H[i] = m.terrain[i] == T.HILL ? m.hill(x + .5, z + .5) : 0; F[i] = m.trees[i] > 1 ? 1 : m.trees[i] * .4 } return { W, H, F } }
+function fields(m) { const W = new Float32Array(N * N), H = new Float32Array(N * N), F = new Float32Array(N * N), K = new Float32Array(N * N); for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) { const i = ix(x, z); W[i] = m.water(x + .5, z + .5); K[i] = m.salt(x + .5, z + .5); H[i] = m.terrain[i] == T.HILL ? m.hill(x + .5, z + .5) : 0; F[i] = m.trees[i] > 1 ? 1 : m.trees[i] * .4 } return { W, H, F, K } }
 export function relief(c, m, px) {
-  const { W, H, F } = m._f ||= fields(m), S = Math.round(N * px); c.width = c.height = S; const g = c.getContext('2d'), im = g.createImageData(S, S), d = im.data;
+  const { W, H, F, K } = m._f ||= fields(m), S = Math.round(N * px); c.width = c.height = S; const g = c.getContext('2d'), im = g.createImageData(S, S), d = im.data;
   const at = (A, u, v) => { u = u < 0 ? 0 : u > N - 1.001 ? N - 1.001 : u; v = v < 0 ? 0 : v > N - 1.001 ? N - 1.001 : v; const i = u | 0, j = v | 0, s = u - i, t = v - j, k = j * N + i; return (A[k] * (1 - s) + A[k + 1] * s) * (1 - t) + (A[k + N] * (1 - s) + A[k + N + 1] * s) * t };
   for (let q = 0; q < S; q++) for (let p = 0; p < S; p++) {
     const u = (p + .5) / px - .5, v = (q + .5) / px - .5, w = at(W, u, v), n = ran(q * S + p), b = ran((q / 3 | 0) * 991 + (p / 3 | 0) + 77); let c3;
-    if (w > 0) { c3 = mix(SHOAL, DEEP, cl(w / 3.4) ** .7); if (w < .3) c3 = mix([246, 250, 246], c3, .35 + w * 2) }
+    if (w > 0) { const e = cl(w / 3.4) ** .7; c3 = mix(mix(POND, LAKE, e), mix(SHOAL, DEEP, e), at(K, u, v)); if (w < .3) c3 = mix([246, 250, 246], c3, .35 + w * 2) }
     else { const h = at(H, u, v), t = at(F, u, v); c3 = mix(GRASS, WOOD, cl((t - .42 + (b - .5) * .7) * 3)); if (w > -1.5) c3 = mix(c3, SAND, cl((w + 1.5) * 1.6) * .9); if (h > .5) c3 = mix(c3, mix(HILL, TOP, cl((h - 60) / 150)), cl(h / 8)); const k = 1 + cl(h / 5) * Math.max(-.42, Math.min(.3, ((at(H, u + .7, v) - at(H, u - .7, v)) + (at(H, u, v + .7) - at(H, u, v - .7))) * .021)) + (n - .5) * .05 + (h > 3 ? (b - .5) * .12 : 0); c3 = [c3[0] * k, c3[1] * k, c3[2] * k] }
     if (u < 31.5 || u > 95.5 || v < 31.5 || v > 95.5) c3 = mix(c3, [150, 164, 160], .22); const i = (q * S + p) * 4; d[i] = c3[0]; d[i + 1] = c3[1]; d[i + 2] = c3[2]; d[i + 3] = 255 }
   g.putImageData(im, 0, 0); g.lineCap = 'butt'; const r = m.roads, x0 = r[0].x == 0 ? 0 : N, x1 = 64.5, y = (r[0].z + .5) * px; for (const [w, k] of [[3, '#f7f4ea'], [1.7, '#4b5663']]) { g.strokeStyle = k; g.lineWidth = w * Math.max(1, px * .55); g.beginPath(); g.moveTo(x0 * px, y); g.lineTo(x1 * px, y); g.stroke() }

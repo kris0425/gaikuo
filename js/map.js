@@ -16,7 +16,7 @@ export function noise2(seed) { // 平滑亂數，0..1
 function shape(kind, seed, k, f) {
   const r = rng((seed * 7.31 + k * .1379 + .013) % 1), u = (a, b) => a + (b - a) * r(), P = () => r() * 6.283, mir = r() < .5, some = (n, m) => n + (r() * (m - n + 1) | 0), H = kind == 'bay' ? 48 : 64, sin = Math.sin;
   const wob = (a, l) => { const p = P(); return t => a * sin(t / l + p) }, sum = (...F) => t => { let s = 0; for (const g of F) s += g(t); return s }, blob = (n, f) => Array.from({ length: n }, f);
-  let wet, up, entryW = false; const bars = [], ponds = [], hills = [], runs = []; // bars 沙洲與小島、ponds 池塘、hills 小山、runs 小溪
+  let wet, up, salt = () => 0, entryW = false; const bars = [], ponds = [], hills = [], runs = []; // bars 沙洲與小島、ponds 池塘、hills 小山、runs 小溪
   const far = (x, z, q) => Math.hypot(x - 64, z - H) > q && !((entryW ? x < 70 : x > 58) && Math.abs(z - H) < q - 8); // 離市中心和對外道路夠遠
   const spot = (q, x0, x1, z0, z1) => { for (let t = 0; t < 12; t++) { const x = u(x0, x1), z = u(z0, z1); if (far(x, z, q)) return [x, z] } return null };
   const add = (L, n, R0, R1, box, more) => { for (let i = 0; i < n; i++) { const R = u(R0, R1), p = spot(R + 13, ...box), a = P(), k = u(1, 1.7); if (p) L.push({ x: p[0], z: p[1], R, c: Math.cos(a), s: sin(a), k, ...more?.(R) }) } };
@@ -26,13 +26,13 @@ function shape(kind, seed, k, f) {
     for (let i = some(0, 2); i--;) { const z = u(88, 108); bars.push({ x: mid(z) + u(-4, 4), z, R: u(2.2, 4), k: u(1.5, 2.2) }) }
     if (r() < .65) { const top = r() < .5, zc = u(...top ? [16, 42] : [84, 102]), g = wob(u(2, 5), u(9, 17)), hw = u(1.2, 1.9), west = r() < .5; runs.push((x, z) => { const m = mid(z); return (west ? x < m + 1 : x > m - 1) ? hw - Math.abs(z - zc - g(x)) : -9 }) }
     add(ponds, some(0, 2), 2, 4.5, [16, 112, 12, 108]); add(hills, some(0, 2), 5, 9, [14, 100, 14, 104], R => ({ h: R * u(3, 5) }));
-    wet = (x, z, w) => Math.max(w0 + ss(z1, 132, z) * w1 + w * .35 - Math.abs(x - mid(z)), z - zs + sw(x) + w); up = (x, z, n) => Math.max(wall(x - eh + eE(z), n, 14) - gap(z), (nh - z + eN(x)) * .8 - 6 + n * 9, wall(wh - x + eW(z), n, 10)) }
+    salt = (x, z) => ss(-15, 3, z - zs + sw(x)); wet = (x, z, w) => Math.max(w0 + ss(z1, 132, z) * w1 + w * .35 - Math.abs(x - mid(z)), z - zs + sw(x) + w); up = (x, z, n) => Math.max(wall(x - eh + eE(z), n, 14) - gap(z), (nh - z + eN(x)) * .8 - 6 + n * 9, wall(wh - x + eW(z), n, 10)) }
   else if (kind == 'bay') {
     const c0 = u(92, 106), B = [[u(10, 118), u(-9, 13), u(120, 420)], [u(10, 118), u(-9, 9), u(80, 260)]], ba = u(46, 84), bd = u(15, 29), bs = u(20, 34), sw = wob(1.6, u(9, 14)), nh = u(8, 20), eh = u(108, 119), wh = u(-14, 14), c = x => { const q = Math.abs(x - ba) / bs; let v = c0 + sw(x) - bd * (.72 * Math.sqrt(Math.max(0, 1 - q * q)) + .28 * Math.exp(-q * q)); for (const [a, d, s] of B) v -= d * Math.exp(-((x - a) ** 2) / s); return v };
     for (let i = some(0, 3); i--;) { const x = u(12, 116); bars.push({ x, z: c(x) + u(9, 20), R: u(2.4, 6), k: u(.6, 1.1) }) }
     if (r() < .7) { const xc = u(14, 46), g = wob(u(2, 6), u(9, 20)), hw = u(1.4, 2.6); runs.push((x, z) => z < c(x) + 3 ? hw + ss(50, 95, z) * 1.6 - Math.abs(x - xc - g(z)) : -9) }
     add(ponds, some(0, 2), 2, 4, [14, 114, 14, 80]); add(hills, some(0, 2), 5, 10, [12, 112, 14, 84], R => ({ h: R * u(3, 5) }));
-    wet = (x, z, w) => z - c(x) + w; up = (x, z, n) => Math.max(wall(nh - z + eN(x), n, 12), wall(x - eh + eE(z), n, 10) - gap(z), wall(wh - x + eW(z), n, 10)) }
+    salt = (x, z) => ss(-9, 0, z - c(x)); wet = (x, z, w) => z - c(x) + w; up = (x, z, n) => Math.max(wall(nh - z + eN(x), n, 12), wall(x - eh + eE(z), n, 10) - gap(z), wall(wh - x + eW(z), n, 10)) }
   else if (kind == 'basin') {
     entryW = true; const lx = u(76, 100), lz = u(74, 98), R = u(7, 12), q = u(.7, 1.1), g = wob(u(3, 7), u(10, 17)), hw = u(1.8, 2.8), xn = u(82, 102), g2 = wob(u(2, 6), u(9, 16)), h2 = u(1.2, 2), nh = u(13, 21), wh = u(10, 19), eh = u(107, 116), sh = u(112, 124), l2 = P(), r2 = R * u(.55, .8), x2 = lx + Math.cos(l2) * R * .85, z2 = lz + sin(l2) * R * .85;
     runs.push((x, z) => z > lz ? hw - Math.abs(x - lx - g(z) + g(lz)) : -9); if (r() < .75) runs.push((x, z) => z < lz ? h2 - Math.abs(x - lerp(xn, lx, ss(0, lz, z)) - g2(z) * (1 - ss(lz - 14, lz, z))) : -9);
@@ -47,17 +47,17 @@ function shape(kind, seed, k, f) {
     const sx = u(48, 80), sz = u(12, 28), zs = u(106, 116), sw = wob(2.5, u(10, 18)), E = [[u(12, 28), u(.72, .98)], [sx < 64 ? sx + u(-16, 2) : sx + u(-2, 16), u(.95, 1.25)], [u(100, 116), u(.72, .98)]], g = E.map(() => wob(u(1.5, 4), u(8, 15))), hw = E.map(() => [u(1.9, 3.2), u(2, 6)]), t0 = wob(u(2, 5), u(10, 18)), nh = u(4, 14);
     for (let i = some(1, 3); i--;) bars.push({ x: u(14, 114), z: zs + u(5, 13), R: u(1.6, 2.8), k: 1 / u(2.4, 4.5) });
     add(ponds, some(1, 4), 2, 3.8, [12, 116, 34, 104]); add(hills, some(0, 1), 5, 8, [12, 116, 10, 60], R => ({ h: R * u(2.6, 4) }));
-    wet = (x, z, w) => { let v = z - zs + sw(x) + w; if (z < sz + 2) v = Math.max(v, 4.2 + w * .3 - Math.abs(x - sx - t0(z) + t0(sz))); if (z > sz - 6) for (let i = 0; i < 3; i++) { const q = (z - sz) / (110 - sz), xc = sx + (E[i][0] - sx) * Math.max(0, q) ** E[i][1] + g[i](z) * ss(0, .25, q); v = smax(v, hw[i][0] + ss(84, 122, z) * hw[i][1] + w * .3 - Math.abs(x - xc) * (1 - .22 * Math.min(1, Math.abs(E[i][0] - sx) / 60)) - Math.max(0, sz - z), 1.6) } return v };
+    salt = (x, z) => ss(-20, 2, z - zs + sw(x)); wet = (x, z, w) => { let v = z - zs + sw(x) + w; if (z < sz + 2) v = Math.max(v, 4.2 + w * .3 - Math.abs(x - sx - t0(z) + t0(sz))); if (z > sz - 6) for (let i = 0; i < 3; i++) { const q = (z - sz) / (110 - sz), xc = sx + (E[i][0] - sx) * Math.max(0, q) ** E[i][1] + g[i](z) * ss(0, .25, q); v = smax(v, hw[i][0] + ss(84, 122, z) * hw[i][1] + w * .3 - Math.abs(x - xc) * (1 - .22 * Math.min(1, Math.abs(E[i][0] - sx) / 60)) - Math.max(0, sz - z), 1.6) } return v };
     up = (x, z, n) => Math.max(wall(nh - z + eN(x), n, 11), wall(x - 126 + eE(z), n, 10) - gap(z), wall(-4 - x + eW(z), n, 10)) }
   else {
     const cx = u(53, 59), cz = u(59, 68), rx = u(38, 44), rz = u(38, 47), A = [2, 3, 4, 5, 7].map(q => [q, u(.03, .11) * (q > 4 ? .5 : 1), P()]), mx = u(116, 120), mw = wob(2.4, u(11, 17)), a = r() < .5 ? u(1.9, 2.7) : u(.9, 1.4), hx = cx + Math.cos(a) * rx * 1.02, hz = cz + sin(a) * rz * 1.02, hr = u(60, 130), hd = u(9, 15);
     for (let i = some(1, 3); i--;) { const b = u(1, 5.3), q = u(1.2, 1.36); bars.push({ x: cx + Math.cos(b) * rx * q, z: cz + sin(b) * rz * q, R: u(2.6, 5.5), k: u(.7, 1.3) }) }
     const ha = u(3.6, 5.2), big = u(11, 16); hills.push({ x: cx + Math.cos(ha) * rx * .56, z: cz + sin(ha) * rz * .62, R: big, h: big * u(3.6, 5) }); add(hills, some(0, 2), 5, 8, [24, 90, 26, 106], R => ({ h: R * u(3, 4.6) })); add(ponds, some(0, 1), 2, 3.6, [28, 86, 30, 100]);
-    wet = (x, z, w) => { const dx = (x - cx) / rx, dz = (z - cz) / rz, th = Math.atan2(dz, dx); let R = 1; for (const [q, m, p] of A) R += m * Math.cos(q * th + p); return Math.min((Math.hypot(dx, dz) / R - 1) * 40 + w * .7 + hd * Math.exp(-((x - hx) ** 2 + (z - hz) ** 2) / hr), mx - x + mw(z) + w * .8) }; up = (x, z, n) => wall(x - 125, n, 12) - gap(z) }
+    wet = (x, z, w) => { const dx = (x - cx) / rx, dz = (z - cz) / rz, th = Math.atan2(dz, dx); let R = 1; for (const [q, m, p] of A) R += m * Math.cos(q * th + p); return Math.min((Math.hypot(dx, dz) / R - 1) * 40 + w * .7 + hd * Math.exp(-((x - hx) ** 2 + (z - hz) ** 2) / hr), mx - x + mw(z) + w * .8) }; salt = (x, z) => ss(-6, -1, wet(x, z, 0)); up = (x, z, n) => wall(x - 125, n, 12) - gap(z) }
   for (let i = ponds.length; i--;) { const q = ponds[i]; if (wet(q.x, q.z, 0) > -q.R - 4 || runs.some(g => g(q.x, q.z) > -q.R - 3)) ponds.splice(i, 1) } // 池塘離河遠一點
   const water = (x, z) => { const w = (f(x / 13, z / 13) - .5) * 5; let v = wet(x, z, w); for (const q of bars) v = Math.min(v, (Math.hypot(x - q.x, (z - q.z) / q.k) / q.R - 1) * q.R * Math.min(1, q.k) + w * .25); for (const q of runs) v = smax(v, q(x, z) + w * .16, 1.4); for (const q of ponds) { const dx = x - q.x, dz = z - q.z; v = Math.max(v, q.R + w * .55 - Math.hypot(dx * q.c + dz * q.s, (dz * q.c - dx * q.s) * q.k)) } return v };
   const hill = (x, z) => { const n = f(x / 17 + 40, z / 17 + 9, 4); let e = Math.max(0, up(x, z, n)); e = e * (3.2 + 5 * n); if (hills.length) { const m = f(x / 8 + 70, z / 8 + 31, 2); for (const q of hills) { const d = Math.hypot(x - q.x, z - q.z) / (q.R * (.55 + m * .95)); if (d < 1) e = Math.max(e, q.h * (1 - d * d) ** 1.4 * (.8 + n * .4)) } } return e };
-  return { water: mir ? (x, z) => water(N - x, z) : water, hill: mir ? (x, z) => hill(N - x, z) : hill, west: entryW !== mir, H, dry: u(-.035, .03) } }
+  return { salt: mir ? (x, z) => salt(N - x, z) : salt, water: mir ? (x, z) => water(N - x, z) : water, hill: mir ? (x, z) => hill(N - x, z) : hill, west: entryW !== mir, H, dry: u(-.035, .03) } }
 // 這張能不能玩：市中心夠平、起始土地夠大又靠得到水、路進得來、以後還有地方擴張
 function playable(t, H, west, isle) {
   let all = 0, own = 0, hills = 0, wet = 0, spots = 0, near = 0; for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) { const i = ix(x, z), v = t[i], inn = x >= 32 && x < 96 && z >= 32 && z < 96; if (v == T.LAND) all++; if (!inn) continue; if (v == T.HILL) hills++; else if (v == T.WATER) wet++; else { own++; if (t[i - 1] == T.WATER || t[i + 1] == T.WATER || t[i - N] == T.WATER || t[i + N] == T.WATER) spots++ } if (v != T.LAND && Math.hypot(x - 64, z - H) < 9) near++ }
@@ -76,6 +76,8 @@ export function makeMap(kind = 'river', seed = OLD) {
     if (kind == 'river') { const wide = 4.2 + ss(80, 132, z) * 10, r = wide + w * .35 - Math.abs(x - bend(z)); return Math.max(r, z - 117 + Math.sin(x / 15) * 3 + w) }
     if (kind == 'bay') { const c = 96 - 22 * Math.exp(-((x - 70) ** 2) / 620) + Math.sin(x / 11) * 1.6; return z - c + w }
     const l = 9 + w - Math.hypot((x - 88) * .8, z - 84); return Math.max(l, 2.4 + w * .2 - Math.abs(x - 88 - Math.sin(z / 13) * 6) - (z < 84 ? 99 : 0)) };
+  // 鹹度：0 淡水（河、溪、湖、池塘），1 海水，中間是河口。只管顏色和說明，不影響地形和規則
+  const salt = S ? S.salt : kind == 'river' ? (x, z) => ss(-15, 3, z - 117 + Math.sin(x / 15) * 3) : kind == 'bay' ? (x, z) => ss(-9, 0, z - 96 + 22 * Math.exp(-((x - 70) ** 2) / 620) - Math.sin(x / 11) * 1.6) : () => 0;
   const hill = S ? (x, z) => water(x, z) > -3 ? 0 : S.hill(x, z) : (x, z) => {
     const n = f(x / 17 + 40, z / 17 + 9, 4), e = kind == 'river' ? Math.max(0, x - 104 + n * 14 - (Math.abs(z - 64) < 9 ? (9 - Math.abs(z - 64)) * 6 : 0), (18 - z) * .8 - 6 + n * 9) : kind == 'bay' ? Math.max(0, 14 - z + n * 12, x - 116 + n * 10 - (Math.abs(z - 48) < 9 ? (9 - Math.abs(z - 48)) * 6 : 0)) :
       Math.max(0, 17 - z + n * 12, 15 - x + n * 12 - (Math.abs(z - 64) < 9 ? (9 - Math.abs(z - 64)) * 6 : 0), x - 111 + n * 12);
@@ -88,7 +90,7 @@ export function makeMap(kind = 'river', seed = OLD) {
   const H = S ? S.H : kind == 'bay' ? 48 : 64, fromW = S ? S.west : kind == 'basin', road = []; const end = 64;
   for (let k = 0; k < N; k++) { const x = fromW ? k : N - 1 - k; if (fromW ? x > end : x < end) break; road.push({ x, z: H, type: Math.abs(x - end) < 6 ? 2 : 3 }) }
   for (const c of road) { const i = ix(c.x, c.z); for (let dz = -1; dz < 2; dz++) if (terrain[i + dz * N] == T.HILL) terrain[i + dz * N] = T.LAND; trees[i] = 0 }
-  return { kind, seed, tries: S?.tries, terrain, trees, water, hill, entry: road[0], roads: road, center: { x: end, z: H } }
+  return { kind, seed, tries: S?.tries, terrain, trees, water, hill, salt, entry: road[0], roads: road, center: { x: end, z: H } }
 }
 // 世界座標的地面高度（世界模組畫地形用）；可建平地一律 0
 export function heightAt(map, wx, wz) { const x = (wx + HALF) / CELL, z = (wz + HALF) / CELL, w = map.water(x, z); if (w > -.6) return lerp(0, -9, ss(-.6, 3.5, w)); return map.hill(x, z) }
