@@ -101,6 +101,19 @@ const FMAP = /* glsl */`
  #ifdef M_STATE
  gfl=mod(floor(vTi.w+.5),4.); gtop=floor((vTi.w+.5)/4.)*.25; if(mod(gfl,2.)>.5&&mN.y>.95&&vWp.y>3.&&(vMt.x==M_ROOFC||vMt.x==M_PU)&&(mFx==0.||mFx==7.)){ al=turf(mGreen(vWp.xz,rn,glamp),.8,vn(vWp.xz*.2)); pane=0.; }
  #endif
+ // 溫泉的水：乳白帶藍綠，池邊淺得看得到石頭。aUv＝離池心的位置（池邊是 1），aCol＝[池子半徑÷8, 泡湯的人數÷8, 有沒有竹管出水, 第一個人坐在哪]
+ vec3 spN=vec3(0.,1.,0.); float spE=0., spS=0.; vec2 spA=dFdx(vTuv), spB=dFdx(vWp.xz); float spL=log2(max(max(length(spB),length(dFdy(vWp.xz)))/.024,1.));
+ if(mFx==27.){ float ri=vCl.r*8., nb=floor(vCl.g*8.+.5), t=uTime; vec2 m=vTuv*ri, g=vec2(0.); float fm=0.;
+  if(nb>.5){ float a=(floor(atan(vTuv.x,vTuv.y)/6.28318*nb-vCl.a+.5)+vCl.a)/nb*6.28318; vec2 d=m-vec2(sin(a),cos(a))*(ri-.42); float l=length(d)+.001; g+=d/l*cos(l*7.5-t*2.1+a*3.)*exp(-l*1.25); }
+  if(vCl.b>.5){ vec2 d=m-vec2(-1.55,-2.); float l=length(d)+.001; g+=d/l*cos(l*9.-t*6.5)*exp(-l*.95)*1.9; fm=smoothstep(.62,.12,l+.35*vn(d*6.+vec2(t*1.7,-t*2.3))); }
+  vec2 R=vec2(dot(spA,spB),spA.x*spB.y-spA.y*spB.x); R/=max(length(R),1e-6); g=vec2(g.x*R.x-g.y*R.y,g.x*R.y+g.y*R.x);
+  vec2 q=vWp.xz, w1=q*1.5+vec2(t*.23,t*.15), w2=q.yx*3.3-vec2(t*.31,t*.19); vec2 wv=vec2(vn(w1)+.55*vn(w2)-.775,vn(w1+31.)+.55*vn(w2+17.)-.775); spN=normalize(vec3(wv.x*.15+g.x*.13,1.,wv.y*.15+g.y*.13));
+  spE=max(0.,(1.-length(vTuv))*ri+(vn(q*1.6)-.5)*.3); float dp=smoothstep(0.,.75,spE)*.5+smoothstep(.85,1.7,spE)*.5; vec2 b=q+spN.xz*(.5+dp);
+  vec3 bed=mix(${L3('#8d8a78')},${L3('#c3bda6')},vn(b*2.6)*.6+vn(b*6.1)*.4), mk=mix(mix(${L3('#cbe2d8')},${L3('#a2cdc5')},smoothstep(0.,.55,dp)),${L3('#7bb4b3')},smoothstep(.45,1.,dp)); mk*=.94+.12*vn(q*.5+t*.03);
+  float c1=textureLod(uAtlas,vec3(b*.17+vec2(t*.013,t*.009),M_WATER),spL).r, c2=textureLod(uAtlas,vec3(b.yx*.21-vec2(t*.011,t*.015),M_WATER),spL).r, ca=smoothstep(.16,.42,min(c1,c2));
+  al=mix(bed*vec3(.72,.88,.84),mk,.42+.58*smoothstep(0.,.5,dp)); al*=1.+ca*(.55-.42*dp)*(1.-uNight); al*=1.+clamp(dot(spN.xz,vec2(-.6,.8))*1.5,-.16,.30); /* 波紋迎光的一面亮、背光的一面暗 */
+  al=mix(al,${L3('#efe8d4')},smoothstep(.17,.03,spE+(vn(q*7.)-.5)*.16)*.62); al=mix(al,vec3(.93,.97,.96),fm*.8); // 池邊一圈白白的湯花、出水口的泡沫
+  { vec2 h=q+vec2(vn(q*.7+t*.07),vn(q.yx*.7-t*.06))*1.6; spS=smoothstep(.50,.92,vn(h*.9+vec2(t*.13,-t*.08))*.5+vn(h*2.1-vec2(t*.17,t*.07))*.32+vn(h*4.7+t*.11)*.18); } al=mix(al,vec3(.88,.94,.93),spS*.30); pane=0.; }
  float wallAO=(1.-abs(mN.y))*step(.5,vMt.z); al*=1.-.30*wallAO*(1.-smoothstep(0.,7.,vWp.y));
  if(built<.999){ float cc=.62+.10*h21(floor(vWp.xz*1.3)+floor(vWp.y*1.3)); vec3 cn=vec3(cc,cc*.985,cc*.95); float hs=vMt.w/max(1.,floor(vMt.w/3.4+.5)), tp=min(1.,vSt.y*2.)*vMt.w;
   if(vMt.z>0.){ vec2 w=fract(tuv*2.); float ho=step(.16,w.x)*step(w.x,.84)*step(.22,w.y)*step(w.y,.86); cn*=1.-.62*ho;
@@ -120,12 +133,13 @@ const FMAP = /* glsl */`
  diffuseColor.rgb=al;
 `;
 const FEMI = /* glsl */`#include <emissivemap_fragment>
- { float day=1.-uNight, live=(1.-uLayer)*step(.999,built); vec3 vd=normalize(vWp-cameraPosition); vec3 rfN=mN; float gl=vCl.a; bool shopW=mFx==1.&&vMt.z>0.; float pr=isW?pane:shopW?pane*.6:0.; pr=max(max(pr,gl),wetR*.62)*(1.-snowA);
+ { float day=1.-uNight, live=(1.-uLayer)*step(.999,built); vec3 vd=normalize(vWp-cameraPosition); vec3 rfN=mN; float gl=mFx==27.?0.:vCl.a; bool shopW=mFx==1.&&vMt.z>0.; float pr=isW?pane:shopW?pane*.6:0.; pr=max(max(pr,gl),wetR*.62)*(1.-snowA);
  if(pr>.01){ vec2 cc=floor(tuv*(vMt.z>0.?4.:1.)); bool wtr=vMt.x==M_WATER&&mN.y>.9; if(wtr){ /* 池水：細細的波紋，整池是連續的 */ vec2 wq=vWp.xz*1.1+vec2(uTime*.35,uTime*.22), wr=vWp.zx*2.3-vec2(uTime*.4,uTime*.18); rfN=normalize(mN+vec3(vn(wq)+vn(wr)*.6-.8,0.,vn(wq+31.)+vn(wr+17.)*.6-.8)*.075); } else if(isW&&gl==0.){ rfN=normalize(mN+(vec3(h21(cc+1.7),h21(cc+9.1),h21(cc+4.4))-.5)*.07); } vec3 rd=reflect(vd,rfN); bool cw=isW&&vMt.x>=M_G0&&vMt.x<=M_G1; float fz=pow(1.-clamp(dot(-vd,rfN),0.,1.),3.), fr=cw?.34+.60*fz:isW?.20+.62*fz:.14+.62*fz; vec3 sk=mRef(rd,isW?vWp:vWp*0.,wtr||!isW&&mN.y>.9?1.:0.);
  #ifdef LUX
  if(vMt.z>0.) sk=luxGlass(sk,rd,vWp+vec3(0.,vOy,0.));
  #endif
  float gn=pow(max(0.,dot(rd,uSunDir)),isW?420.:90.)*(1.-rec); sk+=uSunCol*gn*(isW?2.6:.55)*(1.-uNight); float k=pr*fr*(1.-uLayer)*(1.-max(vSt.z,0.)*.7)*(1.-rec*.5); diffuseColor.rgb*=1.-k*.8; totalEmissiveRadiance+=sk*k*(isW?vec3(1.):diffuseColor.rgb*1.5); }
+ if(mFx==27.){ vec3 rd=reflect(vd,spN); float k=(.05+.58*pow(1.-clamp(dot(-vd,spN),0.,1.),3.6))*(1.-uLayer)*(1.-spS*.5)*(1.-max(vSt.z,0.)*.7); vec3 sk=mRef(rd,vWp,1.)+uSunCol*pow(max(0.,dot(rd,uSunDir)),300.)*1.5*(1.-uNight); diffuseColor.rgb*=1.-k*.8; totalEmissiveRadiance+=sk*k+al*vec3(1.,.93,.80)*.17*(1.-uNight); /* 乳白的水會把光散開，陰影裡也不會變成深藍 */ }
  totalEmissiveRadiance+=lfE;
  #ifndef M_STATE
  if(uCar.x>.003&&gl>.25&&uLayer<.5){ // 附身時路上的車：車窗是深色玻璃，烤漆外面一層亮光漆，映出天空、街景和頭上的路燈
@@ -152,6 +166,7 @@ const FEMI = /* glsl */`#include <emissivemap_fragment>
  else if(mFx==16.) totalEmissiveRadiance+=al*(.42*day+1.05*uNight)*(1.-uLayer);
  else if(mFx==15.) totalEmissiveRadiance+=vec3(1.,.85,.6)*pane*(.24+.9*dot(tx.rgb,vec3(.33)))*uNight*pw;
  else if(mFx==8.) totalEmissiveRadiance+=al*(vMt.x==M_WATER?.62:pane)*uNight*1.5*pw;
+ else if(mFx==27.) totalEmissiveRadiance+=al*mix(vec3(.80,1.,.90),vec3(1.,.80,.52),exp(-spE*1.3)*.85)*(.10+.42*exp(-spE*.9))*uNight*pw; // 晚上池邊的燈從水裡透出來
  else if(mFx==21.) totalEmissiveRadiance+=al*vec3(1.,.92,.80)*uNight*.62*exp(-max(vWp.y-hB(vWp.xz),0.)*.028)*pw;
  else if(mFx==9.) totalEmissiveRadiance+=al*(.25+uNight*1.6)*(1.-uLayer);
  else if(mFx==2.) totalEmissiveRadiance+=al*(.2+1.6*step(.5,fract(uTime*1.6)))*(.35+.65*uNight)*pw; }
@@ -175,7 +190,7 @@ function patch(m, state, depth) {
  vTi.w=iFlag;
 #endif
  { vec4 w=mObj*vec4(transformed,1.); vWp=w.xyz; vOy=mObj[3].y; float sy=length(mObj[1].xyz); vWp.y-=mObj[3].y; vLy=vec3(transformed.x,mOy*sy,abs(objectNormal.y)<.5?1./sy:0.); vWn=mat3(mObj)*objectNormal; }`);
-    s.fragmentShader = def + `#define M_LEAF ${META.leaf.i}.\n#define M_GRASS ${META.grass.i}.\n#define M_PADDY ${META.paddy.i}.\n#define M_H0 ${META.hA.i}.\n#define M_H1 ${META.tC.i}.\n#define M_G0 ${META.gB.i}.\n#define M_G1 ${META.gW.i}.\n#define M_CONC ${META.conc.i}.\n#define M_ROOFC ${META.roofc.i}.\n#define M_PU ${META.pu.i}.\n#define M_WATER ${META.water.i}.\n#define M_TILEW ${META.tileW.i}.\n` + s.fragmentShader.replace('#include <common>', '#include <common>\n' + FPARS + (m.userData.ghost ? 'uniform vec3 uGhost;' : '')).replace('#include <map_fragment>', FMAP).replace('#include <color_fragment>', '#ifdef USE_COLOR\n if(mFx!=7.&&mFx!=9.&&mFx!=15.&&mFx!=24.) diffuseColor.rgb*=vColor;\n#endif').replace('#include <emissivemap_fragment>', FEMI).replace('#include <opaque_fragment>', (m.userData.ghost ? 'outgoingLight=mix(outgoingLight,uGhost*(.35+.65*dot(outgoingLight,vec3(.33))*1.6),.55);' : '') + '\n#include <opaque_fragment>');
+    s.fragmentShader = def + `#define M_LEAF ${META.leaf.i}.\n#define M_GRASS ${META.grass.i}.\n#define M_PADDY ${META.paddy.i}.\n#define M_H0 ${META.hA.i}.\n#define M_H1 ${META.tC.i}.\n#define M_G0 ${META.gB.i}.\n#define M_G1 ${META.gW.i}.\n#define M_CONC ${META.conc.i}.\n#define M_ROOFC ${META.roofc.i}.\n#define M_PU ${META.pu.i}.\n#define M_WATER ${META.water.i}.\n#define M_TILEW ${META.tileW.i}.\n` + s.fragmentShader.replace('#include <common>', '#include <common>\n' + FPARS + (m.userData.ghost ? 'uniform vec3 uGhost;' : '')).replace('#include <map_fragment>', FMAP).replace('#include <color_fragment>', '#ifdef USE_COLOR\n if(mFx!=7.&&mFx!=9.&&mFx!=15.&&mFx!=24.&&mFx!=27.) diffuseColor.rgb*=vColor;\n#endif').replace('#include <emissivemap_fragment>', FEMI).replace('#include <opaque_fragment>', (m.userData.ghost ? 'outgoingLight=mix(outgoingLight,uGhost*(.35+.65*dot(outgoingLight,vec3(.33))*1.6),.55);' : '') + '\n#include <opaque_fragment>');
   }; m.customProgramCacheKey = () => 'city' + (state ? 1 : 0) + (depth ? 'd' : '') + (m.userData.ghost ? 'g' : ''); return m
 }
 export function makeMaterials(T, atlas) {

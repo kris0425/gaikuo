@@ -5,6 +5,7 @@ import { people, lantern, benches } from './models-svc.js';
 import { glow } from './models-town.js';
 import { skin, sph } from './models-mark.js';
 import { logRail } from './models-hills.js';
+import { META } from './models-kit.js';
 import { PADS } from './sim-hills.js';
 
 const PL = 'plain', W = '#ffffff', S = Math.sin, C = Math.cos, PI = Math.PI, TAU = PI * 2, WOOD = '#b98655', LOG = '#8a6142', DECK = '#bccbd6', STONE = '#c9c3b6', ring = (n, r, a0 = 0, x = 0, z = 0) => Array.from({ length: n }, (_, i) => [x + S((i + a0) / n * TAU) * r, z + C((i + a0) / n * TAU) * r]), HIKE = ['man', 'man2', 'girl', 'elder2', 'kid', 'dad', 'lady'];
@@ -16,11 +17,18 @@ const cabin = (k, x, z, ry, w, d, h, c, rc, sg, sw = 2.8) => k.at(x, .1, z, ry, 
 const doll = (k, x, y, z, c, c2 = '#3b4a63', arm = 0) => k.at(x, y, z, 0, () => { k.d(() => { k.box(0, 0, 0, .4, .62, .28, PL, c, { skip: '' }); for (const s of [-1, 1]) { k.box(s * .11, -.02, .28, .16, .17, .56, PL, c2, { skip: '' }); k.box(s * .11, -.44, .5, .15, .46, .17, PL, c2, { skip: '' }); arm ? k.tube([s * .25, .54, 0], [s * .3, 1.06, .12], .06, 4, PL, c) : k.tube([s * .25, .52, 0], [s * .28, .24, .3], .06, 4, PL, c) } k.blob(0, .82, .02, .17, .2, .18, '#e3b48e', '#f3cba6', 1, PL, -1); k.blob(0, .9, -.03, .19, .17, .2, '#33261f', '#4a372c', 1, PL, -.2) }); if (k.lod) k.box(0, 0, 0, .4, 1, .3, PL, c, { skip: '' }) });
 
 /* ── 溫泉：木造湯屋、三個露天池。白煙在 world-hillfun.js ── */
-export const POOLS = [[-5.4, 4.6, 4.2], [5.2, 5.6, 3.6], [5.8, -1.8, 2.7]];
+export const POOLS = [[-5.4, 4.6, 4.2, .9], [5.2, 5.6, 3.6, .3], [5.8, -1.8, 2.7, .3]]; // [x, z, 半徑, 第一個人坐在幾分之幾的位置]
+const bathers = r => r > 4 ? 4 : 2, BATH = ['bathm', 'bathm2', 'bathf', 'bathf2', 'elderb']; // 泡湯的都是大人
 function spring(k) {
   base(k, 'spring', 'stone', '#d9d1bf'); k.part(() => { for (let i = 0; i < 8; i++) k.flat(-1 + (i % 2) * .16, 10.6 - i * 1.7, 1 - (i % 3) * .12, 11.8 - i * 1.7, .12, 'stone', i % 2 ? '#bdb6a6' : '#c9c2b2') });
-  for (const [x, z, r] of POOLS) { const n = k.lod ? 8 : 16, Q = ring(n, r, .5, x, z), I = ring(n, r - .5, .5, x, z); k.keep(() => { k.poly(Q, .08, .62, 'stone', '#8f897c'); for (let i = 0; i < n; i++) { const j = (i + 1) % n; k.q([Q[i][0], .62, Q[i][1]], [Q[j][0], .62, Q[j][1]], [I[j][0], .56, I[j][1]], [I[i][0], .56, I[i][1]], 'stone', '#b3ab9b') } }); k.as(FX.OFF, () => k.keep(() => k.cap(I, .46, 'water', '#bfeee6'))); k.as(FX.NIGHT, () => k.d(() => { for (let i = 0; i < n; i += 2) { const j = (i + 1) % n, q = (p, y) => [x + (p[0] - x) * .985, y, z + (p[1] - z) * .985]; k.q(q(I[j], .47), q(I[i], .47), q(I[i], .54), q(I[j], .54), 'emit', '#9dfff0') } })); k.d(() => { for (let i = 0; i < 7; i++) { const a = i * 2.4 + x, s = .5 + (i % 3) * .2; k.blob(x + S(a) * (r + .1), .5, z + C(a) * (r + .1), s, s * .7, s, '#6f6a60', '#a09a8c', 0, 'stone', -1) } }) }
+  for (const [x, z, r, a0] of POOLS) {
+    const n = k.lod ? 9 : 24, wob = i => 1 + .028 * S(i / n * TAU * 3 + x) + .016 * S(i / n * TAU * 5 - z), at = (i, q) => [x + S(i / n * TAU) * q * wob(i), z + C(i / n * TAU) * q * wob(i)], Q = [], I = []; for (let i = 0; i < n; i++) { Q.push(at(i, r)); I.push(at(i, r - .5)) }
+    k.keep(() => { k.poly(Q, .08, .62, 'stone', '#8f897c'); for (let i = 0; i < n; i++) { const j = (i + 1) % n; k.q([Q[i][0], .62, Q[i][1]], [Q[j][0], .62, Q[j][1]], [I[j][0], .57, I[j][1]], [I[i][0], .57, I[i][1]], 'stone', i % 3 ? '#b3ab9b' : '#a39c8d'); if (!k.lod) k.q([I[j][0], .4, I[j][1]], [I[i][0], .4, I[i][1]], [I[i][0], .57, I[i][1]], [I[j][0], .57, I[j][1]], 'stone', '#7d8479') } });
+    // 水面：每個頂點記著離池心多遠，水的樣子在 models-mat.js（FX.SPA）
+    k.as(FX.SPA, () => k.keep(() => { const c = [(r - .5) / 8, bathers(r) / 8, x == POOLS[0][0] ? 1 : 0], L = META.water.i, o = k.v(x, .46, z, 0, 1, 0, 0, 0, c, L); for (let i = 0; i < n; i++) k.v(I[i][0], .46, I[i][1], 0, 1, 0, S(i / n * TAU), C(i / n * TAU), c, L); for (let i = 0; i < n; i++) k.i.push(o, o + 1 + i, o + 1 + (i + 1) % n) }), a0);
+    k.d(() => { for (let i = 0; i < 7; i++) { const a = i * 2.4 + x, s = .5 + (i % 3) * .2; k.blob(x + S(a) * (r + .1), .5, z + C(a) * (r + .1), s, s * .7, s, '#6f6a60', '#a09a8c', 0, 'stone', -1) } }) }
   // 竹管引水
+  k.as(FX.FLOW, () => k.d(() => { const p = [[-7.2, 1.5, 2.2], [-7.05, 1.32, 2.42], [-6.98, .95, 2.55], [-6.95, .46, 2.6]]; for (const [u, v] of [[.075, .03], [-.03, .075]]) for (let i = 0; i < 3; i++) { const a = p[i], b = p[i + 1], w = 1 + i * .25, e = 1.25 + i * .25; k.q2([b[0] - u * e, b[1], b[2] - v * e], [b[0] + u * e, b[1], b[2] + v * e], [a[0] + u * w, a[1], a[2] + v * w], [a[0] - u * w, a[1], a[2] - v * w], 'flow', '#eefafa', { nu: .12, nv: .4 }) } }));
   k.d(() => { k.pipe([[-10.6, 2.6, -1.6], [-8.6, 2, .8], [-7.2, 1.5, 2.2]], .13, 6, '#b7a860', PL); k.box(-10.6, .1, -1.6, .2, 2.6, .2, 'wood', LOG); k.box(-8.6, .1, .8, .16, 1.9, .16, 'wood', LOG) });
   // 湯屋
   const f = -5, b = -10.4, w = 15; k.box(-1, .08, (f + b) / 2, w + .8, .4, f - b + .8, 'stone', STONE); k.keep(() => { k.box(-1, .48, (f + b) / 2, w, 3, f - b, 'jwood', '#efdcc0', { skip: 'tdf', nv: 1 }); k.wall(-1 - w / 2, f, -1 + w / 2, f, .48, 3.48, 'wood', '#9a6a46') }); k.as(FX.LIT, () => { for (let i = 0; i < 5; i++) { const x = -8.2 + i * 2.92; k.wall(x, f + .05, x + 2.6, f + .05, i == 2 ? .48 : 1.1, 3, 'jwood', '#fff3d8', { u0: 1, v0: 1, nu: 1, nv: 1 }) } });
@@ -28,7 +36,7 @@ function spring(k) {
   // 竹籬、更衣小棚
   k.d(() => { for (const [a, c] of [[[11.8, -7], [11.8, 6.8]], [[-11.8, 6.8], [-11.8, .4]]]) { const l = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.round(l / .55); for (let i = 0; i <= n; i++) k.box(a[0] + (c[0] - a[0]) * i / n, .1, a[1] + (c[1] - a[1]) * i / n, .2, 1.9 + (i % 3) * .08, .2, PL, i % 2 ? '#b8a661' : '#a8964f', { skip: 'd' }) } });
   for (const [x, z, h, t] of [[-10.4, 8, 5.6, 3], [10, -8.8, 6.4, 0], [.6, 1.6, 4.6, 3]]) tree(k, x, .1, z, h, t); for (const [x, z, s] of [[-11, 4, .8], [1.4, 9.6, .8], [10.4, 1.6, .8], [-10.6, -4, .9]]) bush(k, x, .1, z, s); post(k, -1.6, 9.8); post(k, 1.6, 7.6); post(k, -9.6, .6); benches(k, [[-2.2, -2.8, 0]]);
-  for (const [x, z, r] of POOLS) people(k, ring(r > 4 ? 4 : 2, r - 1.1, .3, x, z).map(([a, b]) => [a, b, Math.atan2(x - a, z - b)]), { who: ['elder2', 'man', 'lady', 'dad', 'girl', 'elder'], sit: 1, y: -.28, late: 1 }); people(k, 0, { path: [[0, 10.4], [0, 2], [-1, -3.6]], n: 2, sp: .9, who: ['lady', 'elder2', 'man'] }); glow(k, [-5.4, 4.6, '#9ff0e0', 7], [5.2, 5.6, '#9ff0e0', 6], [-1, -3.6, '#ffd89a', 10]) }
+  for (const [x, z, r, a0] of POOLS) people(k, ring(bathers(r), r - .92, a0, x, z).map(([a, b]) => [a, b, Math.atan2(x - a, z - b)]), { who: BATH, sit: 1, arm: 0, y: -.684, late: 1 }); /* 背靠池邊，水到腋下 */ people(k, 0, { path: [[0, 10.4], [0, 2], [-1, -3.6]], n: 2, sp: .9, who: ['lady', 'elder2', 'man'] }); glow(k, [-5.4, 4.6, '#ffe6c2', 6], [5.2, 5.6, '#ffe6c2', 5], [-1, -3.6, '#ffd89a', 10]) }
 
 /* ── 天空步道：平台上的服務小屋，前面伸出去一圈玻璃步道 ── */
 export const SKY = { r: 6.4, z: 7.4, w: 1.15, y: .3 }; // 圓圈的中心、半徑、半寬、高度
