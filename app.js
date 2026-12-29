@@ -41,7 +41,7 @@
       add: () => [el('button', '', ico('add') + '<span>加到主畫面<small>像 App 一樣打開，沒有網路也能玩</small></span>', how)], inapp: () => [el('button', '', ico('share') + '<span>用瀏覽器打開<small>才能加到主畫面</small></span>', out)] }[k] || (() => []))()) }
     const b = line.querySelector('b'); if (b) { b.textContent = `${mb(st.got)} / ${mb(st.all)} MB`; line.style.setProperty('--p', (st.all ? st.got / st.all * 100 : 0) + '%') } }
   const dialog = (title, html) => { const U = window.city?.ui?.U; if (!U) return; const d = U.dialog({ title, width: 480, body: el('div', 'app-how', html), foot: [el('button', 'btn main', '知道了', () => d.close())] }) };
-  const how = () => dialog('加到主畫面', `<ol><li><span>按瀏覽器的「分享」${ico('share')}</span><small>沒看到的話，先按「⋯」${ico('dots')}</small></li><li><span>往下找「加入主畫面」${ico('add')}</span><small>按下去，再按右上角的「加入」</small></li><li><span>以後從主畫面的「街廓」打開</span><small>第一次打開要有網路，下載完就能離線玩，大小約 ${39} MB</small></li></ol><p>已經有城市了？在「存檔與讀檔」匯出成檔案，再到主畫面版裡讀入，就能接著玩。</p>`);
+  const how = () => dialog('加到主畫面', `<ol><li><span>按瀏覽器的「分享」${ico('share')}</span><small>沒看到的話，先按「⋯」${ico('dots')}</small></li><li><span>往下找「加入主畫面」${ico('add')}</span><small>按下去，再按右上角的「加入」</small></li><li><span>以後從主畫面的「街廓」打開</span><small>第一次打開要有網路，下載完就能離線玩，大小約 ${40} MB</small></li></ol><p>已經有城市了？在「存檔與讀檔」匯出成檔案，再到主畫面版裡讀入，就能接著玩。</p>`);
   function out() { if (/\bLine\//.test(UA)) return location.href = location.pathname + '?openExternalBrowser=1'; dialog('用瀏覽器打開', `<ol><li><span>按這個畫面角落的選單 ${ico('dots')}</span></li><li><span>選「用 Safari 開啟」或「在瀏覽器開啟」</span><small>再從那裡加到主畫面</small></li></ol>`) }
 
   // 有些版本的 iPhone 一打開少算狀態列的高度，底下會空一條：量到不夠高才把頁面撐開
