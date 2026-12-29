@@ -159,6 +159,17 @@ export const CATALOG = [
   { key: 'cityhall', cat: 'land', name: '市政府', w: 4, d: 3, cost: 48000, upkeep: 700, unlock: 4, park: 4, range: 30, unique: true, jobs: 300, sub: '城市', desc: '地標。走上階梯穿過大圓洞，左邊的木頭圓樓是議會。' },
   { key: 'expo', cat: 'land', name: '展覽館', w: 5, d: 3, cost: 84000, upkeep: 900, unlock: 5, shop: 480, jobs: 600, park: 3, range: 30, unique: true, sub: '城市', desc: '地標。三道波浪屋頂，辦展覽、開大會都在這裡。門口有一隻大黑熊。' },
   { key: 'cloud', cat: 'land', name: '雲頂塔', w: 4, d: 4, cost: 260000, upkeep: 2400, unlock: 7, park: 9, shop: 900, jobs: 1200, range: 60, unique: true, sub: '城市', desc: '全市最高樓，國際都會的象徵。' },
+  // 世界地標：各國大家都認得的建築，模型在 models-world.js
+  { key: 'wmill', cat: 'land', name: '荷蘭風車', w: 5, d: 4, cost: 96000, upkeep: 760, unlock: 5, park: 7, shop: 280, range: 36, unique: true, sub: '世界', world: 1, desc: '地標。三座大風車慢慢轉，前面是一條一條的鬱金香田。' },
+  { key: 'pisa', cat: 'land', name: '比薩斜塔', w: 5, d: 3, cost: 110000, upkeep: 820, unlock: 5, park: 6, shop: 340, range: 34, unique: true, sub: '世界', world: 1, desc: '地標。義大利的鐘樓，蓋到一半就歪了，歪了八百年還沒倒。' },
+  { key: 'bigben', cat: 'land', name: '大笨鐘', w: 5, d: 3, cost: 150000, upkeep: 1100, unlock: 6, park: 7, shop: 400, range: 38, unique: true, sub: '世界', world: 1, desc: '地標。英國國會旁的鐘塔，四面大鐘晚上會亮。' },
+  { key: 'liberty', cat: 'land', name: '自由女神像', w: 4, d: 4, cost: 170000, upkeep: 1200, unlock: 6, park: 8, shop: 440, range: 42, unique: true, sub: '世界', world: 1, desc: '地標。美國紐約港的銅像，右手火把、左手書板，頭冠有七道光芒。' },
+  { key: 'colos', cat: 'land', name: '羅馬競技場', w: 6, d: 5, cost: 190000, upkeep: 1300, unlock: 6, park: 8, shop: 500, range: 42, unique: true, sub: '世界', world: 1, desc: '地標。兩千年前的大看台，塌了一半，正好看得到裡面的迷宮。' },
+  { key: 'himeji', cat: 'land', name: '姬路城', w: 5, d: 5, cost: 210000, upkeep: 1400, unlock: 6, park: 9, shop: 460, range: 44, unique: true, sub: '世界', world: 1, desc: '地標。日本的白鷺城，五層白牆黑瓦立在石垣上，旁邊種滿櫻花。' },
+  { key: 'eiffel', cat: 'land', name: '艾菲爾鐵塔', w: 5, d: 5, cost: 250000, upkeep: 1700, unlock: 7, park: 9, shop: 700, range: 52, unique: true, sub: '世界', world: 1, desc: '地標。法國巴黎的鐵塔，晚上整座閃閃發亮，全城都看得到。' },
+  { key: 'sydney', cat: 'land', name: '雪梨歌劇院', w: 6, d: 5, cost: 270000, upkeep: 1800, unlock: 7, park: 9, shop: 640, range: 48, unique: true, sub: '世界', world: 1, desc: '地標。澳洲港邊的白色貝殼屋頂，一片疊著一片。' },
+  { key: 'taj', cat: 'land', name: '泰姬瑪哈陵', w: 6, d: 6, cost: 290000, upkeep: 1700, unlock: 7, park: 10, shop: 620, range: 50, unique: true, sub: '世界', world: 1, desc: '地標。印度的白色大理石陵墓，倒影映在長長的水池裡。' },
+  { key: 'pyramid', cat: 'land', name: '金字塔', w: 8, d: 6, cost: 320000, upkeep: 1600, unlock: 7, park: 9, shop: 760, range: 52, unique: true, sub: '世界', world: 1, desc: '地標。埃及的三座大金字塔，前面趴著獅身人面像，還有駱駝隊。' },
   // 大型建設（十大建設的後五項）：grand 列進市長室的「大建設」；days 工期（進度存檔時是兩百等份，用能整除的天數）；fill 最多幾成的地可以填海；quay 背後要有一整排水面給船靠；fx、mood 完工後全市的影響；good 給人看的說法
   { key: 'sci', cat: 'land', sub: '大建設', name: '科學園區', w: 8, d: 6, cost: 460000, upkeep: 2800, unlock: 6, jobs: 900, park: 2, range: 26, unique: true, grand: 1, days: 100, fx: { ind: .2, dind: .08 }, mood: .008, good: '多九百個好工作，工業稅多兩成', desc: '晶圓廠、研發大樓和一座大湖，工程師騎單車上班。' },
   { key: 'port', cat: 'land', sub: '大建設', name: '貨櫃港', w: 12, d: 5, cost: 620000, upkeep: 3400, unlock: 6, jobs: 700, noise: 3, pollute: 1, range: 22, unique: true, shore: true, quay: 1, fill: .45, grand: 1, days: 100, fx: { ind: .25, shop: .05 }, mood: .006, good: '工業稅多兩成半，店家收入多半成', desc: '三部大吊車忙著上下貨，貨櫃輪開進開出。背面要有一整排水面。' },
