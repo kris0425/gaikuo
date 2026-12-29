@@ -20,6 +20,8 @@ export const attr = (e, a, v) => { const k = '_a' + a; if (e[k] !== v) { e[k] = 
 const NF = new Intl.NumberFormat('en-US');
 export function num(v) { v = Math.round(+v || 0); const a = Math.abs(v), s = v < 0 ? '−' : ''; if (a >= 1e8) return s + (a / 1e8).toFixed(a >= 1e9 ? 1 : 2) + ' 億'; if (a >= 1e5) return s + (a / 1e4).toFixed(a >= 1e6 ? 0 : 1).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' 萬'; return s + NF.format(a) }
 export const cash = v => (v = Math.round(+v || 0), (v < 0 ? '−$' : '$') + num(Math.abs(v)));
+// 市庫的餘額：一百萬以下寫到個位數，不然開局 15 萬時修一條路，數字看起來沒動
+export const purse = v => { const a = Math.abs(v = Math.round(+v || 0)); return (v < 0 ? '−$' : '$') + (a < 1e6 ? NF.format(a) : a < 1e7 ? (a / 1e4).toFixed(1) + ' 萬' : num(a)) };
 export const plus = v => (Math.round(v) > 0 ? '+' : '') + num(v);
 export const pct = v => Math.round((v || 0) * 100) + '%';
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;

@@ -1,7 +1,7 @@
 // 時光回放：從每棟房子的落成日，把一座城市從空地到現在重演一遍。只有資料，不碰畫面。
 // 存檔只記得房子哪天蓋的，其他東西的日子用推的：路要先有才蓋得了房子，田跟著附近的農家，樹跟著旁邊的路。
 // 重演用的是另一份假的城市（ghost），真正的城市一個數字都不會動。
-import { N, MILESTONES, CAT, ix, inMap, fw, fd, FARM } from './data.js';
+import { own, N, MILESTONES, CAT, ix, inMap, fw, fd, FARM } from './data.js';
 import { MG } from './sim-mega.js';
 const NN = N * N, D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], same = a => a, put = (a, t) => t.set(a);
 export const ENOUGH = { n: 12, day: 180 }; // 至少要有這麼多棟、過了這麼多天，才有得看
@@ -39,8 +39,8 @@ export function chronicle(s, Sim, { variants = () => 1, beat = 1 / 120 } = {}) {
   const models = [], first = {}, notes = [];
   for (const o of L) {
     const t = tau(o.born), b = { ...o, flags: 0, progress: 1, on: true }, grow = o.kind === 'grow', top = o.level, L1 = grow && top > 1 && t < .86 ? 1 : top, full = o.look, seat = l => { b.level = l; if (l === top) b.look = full; else { const n = variants(b, l); b.look = l * 100 + Math.min(n - 1, b.seed * n | 0); } };
-    seat(L1); if (grow) models.push([b.type, { fw: fw(b), fd: fd(b), level: L1, v: b.look % 100 }]); const show = () => { seat(L1); g.buildings.set(b.id, b); for (let z = b.z; z < b.z + b.d; z++) for (let x = b.x; x < b.x + b.w; x++) g.cellB[ix(x, z)] = b.id; g._ld = true; g._access(b); g.emit('add', { b }) }, hide = () => { g.buildings.delete(b.id); for (let z = b.z; z < b.z + b.d; z++) for (let x = b.x; x < b.x + b.w; x++) g.cellB[ix(x, z)] = 0; g._ld = true; g.emit('remove', { b }) };
-    ev(t, show, hide, 3); const span = Math.min(.42, (.965 - t) * .92), n = top - L1; for (let l = L1 + 1; l <= top; l++) { const q = t + span * ((l - L1) / n) * (.75 + .25 * o.seed); if (l < top) models.push([b.type, { fw: fw(b), fd: fd(b), level: l, v: Math.min(variants(b, l) - 1, b.seed * variants(b, l) | 0) }]); ev(q, () => { seat(l); g.emit('change', { b }) }, () => { seat(l - 1); g.emit('change', { b }) }, 4) }
+    seat(L1); if (grow) models.push([b.type, { fw: fw(b), fd: fd(b), cut: b.cut, level: L1, v: b.look % 100 }]); const show = () => { seat(L1); g.buildings.set(b.id, b); for (let z = b.z; z < b.z + b.d; z++) for (let x = b.x; x < b.x + b.w; x++) if (own(b, x, z)) g.cellB[ix(x, z)] = b.id; g._ld = true; g._access(b); g.emit('add', { b }) }, hide = () => { g.buildings.delete(b.id); for (let z = b.z; z < b.z + b.d; z++) for (let x = b.x; x < b.x + b.w; x++) if (own(b, x, z)) g.cellB[ix(x, z)] = 0; g._ld = true; g.emit('remove', { b }) };
+    ev(t, show, hide, 3); const span = Math.min(.42, (.965 - t) * .92), n = top - L1; for (let l = L1 + 1; l <= top; l++) { const q = t + span * ((l - L1) / n) * (.75 + .25 * o.seed); if (l < top) models.push([b.type, { fw: fw(b), fd: fd(b), cut: b.cut, level: l, v: Math.min(variants(b, l) - 1, b.seed * variants(b, l) | 0) }]); ev(q, () => { seat(l); g.emit('change', { b }) }, () => { seat(l - 1); g.emit('change', { b }) }, 4) }
     b._t0 = t; b._t1 = grow && n ? t + span : t; if (!grow && !first[o.type]) { first[o.type] = 1; notes.push([t, o.type, CAT[o.type]]) } }
   // —— 大建設的五項全城計畫 ——
   for (const k in s.life.mega || {}) { const m = s.life.mega[k]; if (!m || !(m.p > 0)) continue; const a = tau(m.a || 0), z = m.p >= 1 ? Math.min(.97, Math.max(a + .05, tau(m.d || D))) : .97, n = 8; for (let j = 1; j <= n; j++) { const p = m.p * j / n, q = m.p * (j - 1) / n; ev(a + (z - a) * j / n, () => { g.life.mega = { ...g.life.mega, [k]: { ...m, p } } }, () => { const { [k]: _, ...r } = g.life.mega || {}; g.life.mega = q ? { ...r, [k]: { ...m, p: q } } : r }, 5) } notes.push([z, k, { name: MG[k]?.name, mega: 1 }]) }

@@ -1,6 +1,6 @@
 // 介面主體：狀態列、工具列、工具操作、提示牌、圖層、面板框架。面板內容在 ui-panels.js，設定集在 ui-book.js，導覽在 ui-coach.js，聲音在 ui-audio.js
 import { CAT, CATALOG, CATS, ZONES, ZKEY, ROADS, RAILS, LINES, FARMS, FARM, TREES, PLANT, MILESTONES, LAYERS, LAYER, SUN, N, TILE, ix, inMap, cx2w } from './data.js';
-import { el, add, txt, cls, css, attr, num, cash, plus, pct, clamp, ymd, dateText, ago, KINDS, settings, keep, calm, thumb, thumbTick } from './ui-kit.js';
+import { el, add, txt, cls, css, attr, num, cash, purse, plus, pct, clamp, ymd, dateText, ago, KINDS, settings, keep, calm, thumb, thumbTick } from './ui-kit.js';
 import { ico } from './ui-icons.js';
 import { sayBerth } from './ui-ferry.js';
 import { sayHill, onHill } from './ui-hills.js';
@@ -88,7 +88,7 @@ export function createUI({ sim, world, api }) {
   function setSpeed(s) { api.speed = s; audio.play(s ? 'tick' : 'tock'); drawHud() }
   function drawHud() {
     const s = sim.stats, m = MILESTONES[sim.milestone | 0] || MILESTONES[0], nx = s.nextMilestone; txt(hud.name, api.cityName || sim.name || '新城市'); txt(hud.rank, m.name);
-    css(hud.prog, '--p', String(nx ? Math.round(clamp(nx.progress ?? s.pop / nx.pop, 0, 1) * 100) : 100)); txt(hud.pop, num(s.pop)); txt(hud.money, sim.sandbox ? '不限' : cash(s.money)); cls(hud.money, 'dn', s.money < 0);
+    css(hud.prog, '--p', String(nx ? Math.round(clamp(nx.progress ?? s.pop / nx.pop, 0, 1) * 100) : 100)); txt(hud.pop, num(s.pop)); txt(hud.money, sim.sandbox ? '不限' : purse(s.money)); cls(hud.money, 'dn', s.money < 0);
     txt(hud.net, plus(s.net) + '/月'); cls(hud.net, 'up', s.net > 0); cls(hud.net, 'dn', s.net < 0); txt(hud.happy, pct(s.happy)); const f = s.happy > .62 ? 'face3' : s.happy > .4 ? 'face2' : 'face1'; if (hud.face._f !== f) { hud.face._f = f; hud.face.innerHTML = ico(f) } cls(hud.hp, 'bad', s.happy <= .4 && s.pop > 0);
     for (const e of hud.dem.children) css(e.lastChild, '--v', (Math.round(clamp(s.demand[e.dataset.k] || 0, -1, 1) * 20) / 20).toString());
     const [y, mo, d] = ymd(sim.day), h = world.hour; txt(hud.date, `${mo} 月 ${d} 日`); txt(hud.clock, innerWidth > 699 ? `第 ${y} 年` : ''); office.hudSky(hud.wxi, hud.wxt); office.draw(); quest.draw();
@@ -351,7 +351,7 @@ export function createUI({ sim, world, api }) {
     const d = dialog({ title: who + '上有比較新的進度', width: 440, body: [el('p', 0, `「${m.name}」人口 ${num(m.pop)}，${dateText(m.day)}，${ago(m.when)}存的。`), api.wouldLose?.(m) && el('p.note', { style: 'margin-top:.5rem' }, '換過去之前，這台現在的城市會先另存一份。')], foot: [el('button.btn#news-stay', { onclick: () => d.close() }, '留在這份'), el('button.btn.main#news-go', { onclick: async () => { go = true; d.close(); const r = await api.join(m); if (r?.ok) audio.play('fanfare'); else { api.hush?.(); toast({ level: 'warn', text: r?.reason || '那份進度讀不出來，請再試一次' }) } } }, '換過去')], focus: () => layerTop.querySelector('#news-go'), onclose: () => { if (!go) api.hush?.() } }) }
   function beginPlay() { S.away = false; skyNow(); root.classList.remove('away'); startEl?.remove(); startEl = null; while (dialogs.length) dialogs.at(-1).close(); drawHud(); lockTools(); demoNote(); coach.begin(); whatsNew() }
   // 換了新版第一次打開舊城市：說一聲多了什麼。每次加大功能就把 NEWS 加一、改那句話
-  const NEWS = 5; function whatsNew() { if (settings.news === NEWS || api.isDemo || sim.quest) return; /* 玩挑戰的時候不插話 */ settings.news = NEWS; keep(); if (sim.stats.pop < 1) return; setTimeout(() => { if (!S.away && !S.cam && !dialogs.length) toast({ level: 'good', ico: 'star', text: '這版新增五座機場：地方、水上、貨運、空軍基地和空中計程車站，飛機都可以坐', act: ['看看', () => openPane('office', 'mega')], ms: 12000, again: true }) }, 2500) }
+  const NEWS = 6; function whatsNew() { if (settings.news === NEWS || api.isDemo || sim.quest) return; /* 玩挑戰的時候不插話 */ settings.news = NEWS; keep(); if (sim.stats.pop < 1) return; setTimeout(() => { if (!S.away && !S.cam && !dialogs.length) toast({ level: 'good', ico: 'star', text: '缺角的地、沒臨路的死角，現在也蓋得起房子了，會照地的形狀長。還開了銀行，一開始就能借錢', act: ['看看', () => U.book('deck')], ms: 12000, again: true }) }, 2500) }
   let note = null; function demoNote() { note?.remove(); note = null; if (api.isDemo) hud.feed.prepend(note = el('div.demo.board', 0, el('span', 0, '範例城市'), el('button.go#demo-new', { onclick: () => panels.newCity() }, '建自己的城市'))) }
 
   /* ================= 模擬事件 ================= */
