@@ -33,7 +33,7 @@ ${splash}
 const left = [...h.matchAll(/https?:\/\/[^"' )]+/g)].map(m => m[0]).filter(u => !/w3\.org/.test(u)); if (left.length) die('還有要上網的東西：' + left.join(' ')); fs.writeFileSync(OUT + 'index.html', h);
 for (const f of ls(OUT + 'js')) { const t = fs.readFileSync(OUT + 'js/' + f, 'utf8'), m = t.match(/https?:\/\/(?!www\.w3\.org)[^"'` )]+/); if (m) die(f + ' 會連到 ' + m[0]) }
 
-fs.writeFileSync(OUT + 'app.webmanifest', JSON.stringify({ id: './', name: '街廓', short_name: '街廓', description: about, lang: 'zh-Hant-TW', start_url: './', scope: './', display: 'standalone', orientation: 'any', background_color: '#bcd9ea', theme_color: '#0b4a9c', categories: ['games'],
+fs.writeFileSync(OUT + 'app.webmanifest', JSON.stringify({ id: './', name: '街廓', short_name: '街廓', description: about, lang: 'zh-Hant-TW', start_url: './', scope: './', display: 'standalone', orientation: 'any', background_color: '#33506a', theme_color: '#0b4a9c', categories: ['games'],
   icons: [{ src: './icon/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: './icon/icon-512.png', sizes: '512x512', type: 'image/png' }, { src: './icon/icon-mask.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }] }, null, 1));
 fs.writeFileSync(OUT + '.nojekyll', '');
 
