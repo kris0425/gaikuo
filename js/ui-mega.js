@@ -1,6 +1,6 @@
 // 大建設：市長室裡的一章。規則在 sim-mega.js，畫面在 world-mega.js，這裡只管一張張大照片、開工、暫停、完工的慶祝。
 import { MILESTONES } from './data.js';
-import { MEGA, MG, CREWS, GRAND, CENT, GR, TEN } from './sim-mega.js';
+import { MEGA, MG, CREWS, GRAND, CENT, GR, TEN, ALL } from './sim-mega.js';
 import { el, add, txt, cls, attr, css, num, cash, calm, settings } from './ui-kit.js';
 import { ico } from './ui-icons.js';
 
@@ -12,7 +12,7 @@ export function createMegaUI(U, { S, audio, world, go, toast, openPane, closePan
   const sim = () => U.sim, months = v => sim().sandbox ? 2 : v.m.months, need = m => `${MILESTONES[m.unlock].name}（${num(MILESTONES[m.unlock].pop)} 人）`;
   const line = v => v.st == 'lock' ? `升格成${need(v.m)}就能推動` : v.st == 'ready' ? sim().sandbox ? `${months(v)} 個月完成` : `${cash(v.cost)}，${v.m.months} 個月` : v.st == 'work' ? `還要 ${v.left} 個月` : v.st == 'off' ? `先停在 ${Math.round(v.p * 100)}%` : v.st == 'wait' ? '市庫有錢就會自己接著蓋' : v.m.good;
 
-  // 後五項：真的蓋一座
+  // 大型建設和世紀工程：真的蓋一座
   const gst = v => v.st == 'ready' ? 'site' : v.st, gline = v => v.st == 'lock' ? `升格成${need(v.m)}就能蓋` : v.st == 'save' ? `${cash(v.cost)}，還差 ${cash(v.short)}` : v.st == 'ready' ? sim().sandbox ? '選一塊地就能蓋' : `${cash(v.cost)}，選一塊地就能蓋` : v.st == 'work' ? `還要 ${v.left} 個月` : v.m.good;
 
   /* ---- 市長室的分頁：一張照片一項 ---- */
@@ -20,7 +20,7 @@ export function createMegaUI(U, { S, audio, world, go, toast, openPane, closePan
     const head = el('p.note'), list = el('div.megas'), big = el('div.megas'), far = el('div.megas'), h1 = el('h4.mg-h', 0, '全城計畫'), h2 = el('h4.mg-h', 0, '大型建設'), h3 = el('h4.mg-h', 0, '世紀工程'); add(box, [head, h1, list, h2, big, h3, far]);
     const R = MEGA.map(m => { const t = el('span.mg-tag'), s = el('small'), g = el('span.gauge', 0, el('i')), b = el('button.mg#mega-' + m.key, { onclick: () => show(m.key) }, pic(m.key, 1), t, el('span.mg-n', 0, el('b', 0, m.name), s, g)); list.append(b); return { m, b, t, s, g } });
     const Q = [...GRAND, ...CENT].map(m => { const t = el('span.mg-tag'), s = el('small'), g = el('span.gauge', 0, el('i')), b = el('button.mg#mega-' + m.key, { onclick: () => showGrand(m.key) }, pic(m.key, 1), t, el('span.mg-n', 0, el('b', 0, m.name), s, g)); (m.grand === 2 ? far : big).append(b); return { m, b, t, s, g } });
-    return () => { const s = sim(), n = s.megaBusy, d = s.megaDone + s.grandDone; txt(head, d == TEN ? '十項全部完工了。這座城市因為你變得不一樣。' : d ? `十大建設，完成 ${d} 項。` : '十項大工程，蓋好了整座城市都會不一樣。'); txt(h1, `全城計畫・按月付款，施工中 ${n} / ${CREWS}`); txt(h2, '大型建設・選一塊地蓋一座'); txt(h3, `世紀工程・錢多到花不完時再來，完成 ${s.centDone} / ${CENT.length}`);
+    return () => { const s = sim(), n = s.megaBusy, d = s.megaDone + s.grandDone; txt(head, d == ALL ? `${ALL} 項全部完工了。這座城市因為你變得不一樣。` : d >= TEN ? `十大建設達成！全部 ${ALL} 項，完成 ${d} 項。` : d ? `完成 ${d} 項。湊滿十項就是十大建設。` : `${ALL} 項大工程隨你挑，湊滿十項就是十大建設。`); txt(h1, `全城計畫・按月付款，施工中 ${n} / ${CREWS}`); txt(h2, '大型建設・選一塊地蓋一座'); txt(h3, `世紀工程・錢多到花不完時再來，完成 ${s.centDone} / ${CENT.length}`);
       for (const { m, b, t, s: sub, g } of Q) { const v = s.grandView(m.key), st = gst(v), [i, w] = TAG[st]; if (b._st != st) { b._st = st; b.dataset.st = st == 'site' ? 'ready' : st; t.replaceChildren(icon(i, 18), w) } txt(sub, gline(v)); g.hidden = v.st != 'work'; css(g.firstChild, '--p', String(Math.round(v.p * 100))) }
       for (const { m, b, t, s: sub, g } of R) { const v = s.megaView(m.key), [i, w] = TAG[v.st]; if (b._st != v.st) { b._st = v.st; b.dataset.st = v.st; t.replaceChildren(icon(i, 18), w) } txt(sub, line(v)); g.hidden = !(v.st == 'work' || v.st == 'off' || v.st == 'wait'); css(g.firstChild, '--p', String(Math.round(v.p * 100))) } } }
 
@@ -55,11 +55,11 @@ export function createMegaUI(U, { S, audio, world, go, toast, openPane, closePan
   /* ---- 完工 ---- */
   let wait = [];
   function finish(k) {
-    if (S.away) return; if (S.cam) return void wait.push(k); if (k == 'all') return all(); if (k == 'cent') return all(1); const m = MG[k] || GR[k], ct = m.grand === 2, n = ct ? sim().centDone : sim().megaDone + sim().grandDone, bits = calm() ? [] : Array.from({ length: 26 }, (_, i) => el('i.bit', { style: `left:${(i * 37) % 100}%;animation-delay:${(i % 9) * .11}s;background:${['#d33a1e', '#f1c232', '#0b4a9c', '#fff'][i % 4]}` })); audio.play('fanfare');
-    const d = dialog({ title: '完工了！', live: true, width: 480, body: el('div.party.mg-done', 0, bits, el('div.mg-ph', 0, pic(k)), el('div.title-sign', 0, el('b', 0, m.name), el('span', 0, `${ct ? '世紀工程' : '十大建設'}第 ${n} 項`)), el('p.gift', 0, m.good + '。')), foot: [el('button.btn', { onclick: () => d.close() }, '晚點再看'), el('button.btn.main#mega-visit', { onclick: () => { d.close(); visit(k, true) } }, icon('eye'), k == 'glow' ? '看燈光秀' : '去看看')], focus: () => document.getElementById('mega-visit') }) }
-  // 十項都好了：滿天煙火，再送一句話
-  function all(c) { const T = c ? '世紀工程' : '十大建設';
+    if (S.away) return; if (S.cam) return void wait.push(k); if (k == 'all') return all(); if (k == 'more') return all(2); if (k == 'cent') return all(1); const m = MG[k] || GR[k], ct = m.grand === 2, n = ct ? sim().centDone : sim().megaDone + sim().grandDone, bits = calm() ? [] : Array.from({ length: 26 }, (_, i) => el('i.bit', { style: `left:${(i * 37) % 100}%;animation-delay:${(i % 9) * .11}s;background:${['#d33a1e', '#f1c232', '#0b4a9c', '#fff'][i % 4]}` })); audio.play('fanfare');
+    const d = dialog({ title: '完工了！', live: true, width: 480, body: el('div.party.mg-done', 0, bits, el('div.mg-ph', 0, pic(k)), el('div.title-sign', 0, el('b', 0, m.name), el('span', 0, `${ct ? '世紀工程' : n > TEN ? '大建設' : '十大建設'}第 ${n} 項`)), el('p.gift', 0, m.good + '。')), foot: [el('button.btn', { onclick: () => d.close() }, '晚點再看'), el('button.btn.main#mega-visit', { onclick: () => { d.close(); visit(k, true) } }, icon('eye'), k == 'glow' ? '看燈光秀' : '去看看')], focus: () => document.getElementById('mega-visit') }) }
+  // 湊滿十項、大建設全部、世紀工程全部：滿天煙火，再送一句話
+  function all(c) { const s = sim(), T = ['十大建設', '世紀工程', `${ALL} 項大建設`][c || 0], L = c == 1 ? CENT : [...MEGA, ...GRAND].filter(m => c || (GR[m.key] ? s.grandView(m.key).st : s.megaView(m.key).st) == 'done').slice(0, c ? 99 : TEN);
     const bits = calm() ? [] : Array.from({ length: 40 }, (_, i) => el('i.bit', { style: `left:${(i * 37) % 100}%;animation-delay:${(i % 9) * .11}s;background:${['#d33a1e', '#f1c232', '#0b4a9c', '#fff'][i % 4]}` })); audio.play('fanfare');
-    const d = dialog({ title: T + '全部完工！', live: true, width: 480, body: el('div.party.mg-done', 0, bits, el('div.mg-ten', 0, (c ? CENT : [...MEGA, ...GRAND]).map(m => pic(m.key))), el('div.title-sign', 0, el('b', 0, T), el('span', 0, `${sim().name || '這座城市'}，${c ? '全世界都在看' : '因為你不一樣了'}`)), el('p.gift', 0, '今晚全城放煙火慶祝。')), foot: [el('button.btn.main#mega-fire', { onclick: () => { d.close(); setTimeout(() => closePane(true), 0); const h = world.hour, dark = h > 18.8 || h < 4; if (!dark) world.setTime('auto', 19.6); world.fest?.({ k: 'mega', size: 3 }) } }, icon('star'), '看煙火')], focus: () => document.getElementById('mega-fire') }) }
+    const d = dialog({ title: T + (c ? '全部完工！' : '達成！'), live: true, width: 480, body: el('div.party.mg-done', 0, bits, el('div.mg-ten', { 'data-n': L.length }, L.map(m => pic(m.key))), el('div.title-sign', 0, el('b', 0, T), el('span', 0, `${sim().name || '這座城市'}，${c == 1 ? '全世界都在看' : c ? '沒有你蓋不出來的東西' : '因為你不一樣了'}`)), el('p.gift', 0, '今晚全城放煙火慶祝。')), foot: [el('button.btn.main#mega-fire', { onclick: () => { d.close(); setTimeout(() => closePane(true), 0); const h = world.hour, dark = h > 18.8 || h < 4; if (!dark) world.setTime('auto', 19.6); world.fest?.({ k: 'mega', size: 3 }) } }, icon('star'), '看煙火')], focus: () => document.getElementById('mega-fire') }) }
   function bind(s, q) { s.on('grand', q(({ k }) => { if (S.pane?.k == 'office') S.pane.fresh?.(); finish(k) })); s.on('mega', q(({ k, done }) => { if (S.pane?.k == 'office') S.pane.fresh?.(); if (done) finish(k) })) }
   return { tab, show: k => GR[k] ? showGrand(k) : show(k), site, visit, bind, finish, back() { for (const k of wait.splice(0)) finish(k) }, reset() { wait = [] } } }
