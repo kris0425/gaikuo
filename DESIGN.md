@@ -89,7 +89,7 @@ createUI({sim, world, api}) → ui：update(dt)、setSim(sim)。api：{speed(get
 
 ## 模型與畫面（第三版）
 - 人物：`models-people.js` 用圓滑截面做身形，18 種造型；`world-people.js` 負責走路、轉角、看號誌過斑馬線、結伴，以及公園／市場／校園的定點人物。模型裡用 `people(k, [[x,z,面向]…], {who,sit,arm,path,n,sp,late})` 標位置。
-- 車輛：真人用建模軟體做的模型（來源、作者、授權見 `img/VEHICLES.txt`，都要標示出處，不能刪）。`node app/vehicles.mjs <原始模型資料夾>` 轉成 `js/models-vehdata.js`：車頭轉正、分出烤漆／玻璃／車燈／輪子、丟掉看不見的內裝、減面成四版；`js/models-veh.js` 負責解開。`node app/vehicles.mjs <資料夾> 2` 轉《午夜追緝》那 21 台（資料夾裡放 `nite.json`＝那個遊戲的 KIT），另存 `models-vehdata2.js`，只有路上的車流載入，停在建築旁的不用；其中有幾台授權不明，公開前看 `img/VEHICLES.txt`。`… 3` 轉玩家提供的四台（car23～car26，原檔放 `up/lc`、`up/nx`、`up/civic`、`up/hondae`，讀 FBX 要 three），另存 `models-vehdata3.js`；car23、car24 是 CC BY-NC-SA，遊戲要拿來賺錢就得先拿掉這兩台。出現比例在 `world-traffic.js` 的 `LOOK`。近看約九千面、街上一千八、遠景六百，停在建築旁邊的小車六百、大車一千、機車三百多；路上的車依離鏡頭的距離換版。自用車五款、機車三款、公車兩款。騎士仍是 `models-moto.js` 用人物模型擺的。
+- 車輛：真人用建模軟體做的模型（來源、作者、授權見 `img/VEHICLES.txt`，都要標示出處，不能刪）。`node app/vehicles.mjs <原始模型資料夾>` 轉成 `js/models-vehdata.js`：車頭轉正、分出烤漆／玻璃／車燈／輪子、丟掉看不見的內裝、減面成四版；`js/models-veh.js` 負責解開。`node app/vehicles.mjs <資料夾> 2` 轉《午夜追緝》那 21 台（資料夾裡放 `nite.json`＝那個遊戲的 KIT），另存 `models-vehdata2.js`，只有路上的車流載入，停在建築旁的不用；其中有幾台授權不明，公開前看 `img/VEHICLES.txt`。`… 3` 轉玩家提供的五台（car23～car27，原檔放 `up/lc`、`up/nx`、`up/civic`、`up/hondae`、`up/tay`，讀 FBX 要 three），另存 `models-vehdata3.js`；car23、car24、car27 是 CC BY-NC-SA，遊戲要拿來賺錢就得先拿掉這三台。出現比例在 `world-traffic.js` 的 `LOOK`。近看約九千面、街上一千八、遠景六百，停在建築旁邊的小車六百、大車一千、機車三百多；路上的車依離鏡頭的距離換版。自用車五款、機車三款、公車兩款。騎士仍是 `models-moto.js` 用人物模型擺的。
 - 樹：`leafy()` 葉團＋葉叢；世界裡的樹分細緻、省面、單球、遠景四級，有三角形預算。
 - 光影：後製加上環境遮蔽（`W.q.ao` 是取樣數），窗戶在著色器裡做內凹與倒影；掉速時先關環境遮蔽再降解析度。
 
