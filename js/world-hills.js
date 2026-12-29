@@ -131,6 +131,6 @@ export function createHills(W) {
     warm: () => gd.warm(),
     update(dt, speed) {
       if (idle) return; if ((wait -= dt) <= 0) { wait = .6; if (sim.nHill || net) { const n = sim.hillNet(); if (n !== net && (n.sig || net)) { if (n.sig) sync(n); else { sync(n); net = null } } } }
-      if (hintW && (hintT += dt) > .13) drawHint(); if (!net) return; const c = W.cam.c, e = W.cam.cam.position, q = W.q.prop; for (const r of R) { const d = Math.max(0, Math.hypot(r.ox - e.x, e.y * .7, r.oz - e.z) - r.r), on = d < q * 2.1 && !W.layer; r.a.visible = on; r.b.visible = d < q * .75 && !W.layer; r.far.visible = !on; r.a.castShadow = c.d < 420 } gd.update(dt, speed) },
+      if (hintW && (hintT += dt) > .13) drawHint(); if (!net) return; const c = W.cam.c, e = W.cam.cam.position, q = W.q.prop; for (const r of R) { const d = Math.max(0, Math.hypot(r.ox - e.x, e.y * .7, r.oz - e.z) - r.r), on = d < q * 2.1 && !W.layer; r.a.visible = on; if (r.b) r.b.visible = d < q * .75 && !W.layer; /* 又短又平的步道沒有欄杆和階梯邊條，b 是空的 */ r.far.visible = !on; r.a.castShadow = c.d < 420 } gd.update(dt, speed) },
     dispose() { for (const e of B.values()) free(e.m); B.clear(); for (const r of R) for (const q of ['a', 'b', 'far']) free(r[q]); R = []; if (patch) { scene.remove(patch); patch.geometry.dispose() } gd.dispose(); W.groundY = flat } };
   return api }
