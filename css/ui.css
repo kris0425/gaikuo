@@ -353,7 +353,7 @@ kbd,.hint kbd{font:700 .8125rem/1 var(--body);border-radius:.3125rem;background:
 .quick .todo .td{display:flex;gap:.5rem;align-items:flex-start;width:calc(100% - .25rem);height:auto;text-align:left;padding:.375rem .375rem .375rem .25rem;margin-left:-.25rem;border-radius:.4375rem;background:none;color:var(--ink);font-size:.875rem;line-height:1.4}.quick .todo .td:hover{background:var(--fill)}.td .i{margin-top:.0625rem;color:var(--mute)}.td.bad .i{color:var(--redink)}.td.warn .i{color:var(--amber)}.td.good .i{color:var(--green)}.quick .todo .td.all{color:var(--blue);font-weight:700;align-items:center;gap:.125rem;padding-left:1.875rem}.td.all .i{color:inherit}.todo .note{padding-bottom:.375rem}
 .coaching .todo{display:none}
 .pc .quick,.pc .rcol{bottom:calc(var(--dock) + .5rem)}.pc.wide .quick,.pc.wide .rcol{bottom:.5rem}.pc.wide .dock{left:16.375rem;right:16.375rem}
-.pc.snug .tools button{flex-basis:3.28rem}.pc.snug .tools button.gap{margin-left:.5rem}.pc.snug .tools button.gap:before{left:-.28rem}.pc.snug .kc{right:.1875rem}
+.pc .tools button{flex-shrink:1;min-width:2.75rem}.pc.snug .tools button{flex-basis:3.4rem}.pc.snug .tools button.gap{margin-left:.5rem}.pc.snug .tools button.gap:before{left:-.28rem}.pc.snug .kc{right:.125rem;top:.1875rem}
 #ui.pc:not(.wide):has(.dock:not(.slim) .tray) .todo{display:none}#ui.pc:not(.wide):has(.dock:not(.slim) .tray) .rcol{visibility:hidden}
 .pc .side{width:24.5rem}.pc.under .rcol{visibility:hidden}
 .pc .btn,.pc .go,.pc .seg button{min-height:2.5rem}.pc .strip button{min-height:2.625rem}
@@ -459,7 +459,7 @@ html.camera #view{width:calc(100% - var(--cr,0px));height:calc(100% - var(--cb,0
 #ui:not(.touch) .walk .wj{display:none}#ui:not(.touch) .walk .wb{position:absolute;right:1rem;bottom:1rem;display:flex;gap:.5rem;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 1.25rem)}#ui:not(.touch) .walk .wa{position:static;width:auto;height:2.75rem;border-radius:.6875rem;flex-direction:row;gap:.5rem;padding:0 .75rem;box-shadow:none}#ui:not(.touch) .wa b{font-size:.9375rem;font-weight:500}#ui:not(.touch) .wa kbd{display:inline-block;background:#ffffff26;box-shadow:none;color:inherit}#ui:not(.touch) .walk .run{order:-1}
 #ui:not(.touch) .walk .wh{bottom:4.25rem}#ui:not(.touch) .walk.aboard .wh{bottom:1rem}#ui:not(.touch) .walk .wc{bottom:1rem;max-width:min(24rem,calc(100% - 46rem))}#ui:not(.touch) .walk .cl{top:.75rem}
 @media(hover:hover){.walk .wa:not([aria-pressed=true]):hover,.walk .wi:not(.ab):not([aria-expanded=true]):hover,.walk .cx:hover{background-color:#2a323b}.ww button:not([aria-pressed=true]):hover{background:#ffffff1f}}
-@media(max-width:1099px){#ui:not(.touch) .walk .wc{bottom:4.5rem;max-width:min(24rem,calc(100% - 2rem))}}
+@media(max-width:1439px){#ui:not(.touch) .walk .wc{left:1rem;transform:translate(0,.5rem);max-width:min(24rem,calc(100% - 35rem))}#ui:not(.touch) .walk .wc.on{transform:none}}@media(max-width:899px){#ui:not(.touch) .walk .wc{bottom:4.5rem;max-width:min(24rem,calc(100% - 2rem))}}
 /* 時光回放 */
 .film{position:absolute;inset:0;z-index:12;pointer-events:auto;color:#fff;color-scheme:dark;touch-action:none;opacity:0;transition:opacity .5s}.film.in{opacity:1}
 .film button{color:inherit}.film :focus-visible{outline-color:#fff}

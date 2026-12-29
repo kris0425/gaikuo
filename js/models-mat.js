@@ -39,7 +39,7 @@ vec3 mSpin(vec3 p, bool dir){ float k = aMat.y;
  if(k>=10.&&k<14.){ float a=uTime*.12+mObj[3].x*.03, s=sin(a), o=cos(a), cy=aMat.z*.4; if(k==10.||k==12.){ vec2 w=vec2(aUv.x,cy), d=dir?p.xy:p.xy-w; d=vec2(d.x*o-d.y*s,d.x*s+d.y*o); return vec3(dir?d:d+w,p.z); } if(dir) return p; vec2 u=vec2(sin(aUv.y),cos(aUv.y))*aUv.x; return vec3(p.xy+vec2(u.x*o-u.y*s,u.x*s+u.y*o)-u,p.z); }
 #else
  if(k>=10.&&k<14.){ float q=abs(aUv.y), r=fract(q), sd=sign(aUv.y); vec3 c=dir?vec3(0.):vec3(sd*floor(q)*.01,r,aUv.x), d=p-c; float s=sin(aRoll.x), o=cos(aRoll.x); d.yz=vec2(d.y*o-d.z*s,d.y*s+d.z*o);
-  if(mod(k,2.)==1.){ s=sin(aRoll.y); o=cos(aRoll.y); d.xz=vec2(d.x*o+d.z*s,d.z*o-d.x*s); if(!dir) d.x+=sd*abs(s)*r; } return c+d; }
+  if(mod(k,2.)==1.){ s=sin(aRoll.y); o=cos(aRoll.y); d.xz=vec2(d.x*o+d.z*s,d.z*o-d.x*s); if(!dir&&q>9.) d.x+=sd*abs(s)*r*.3; } return c+d; }
 #endif
  return p; }
 vec3 mPos(vec3 p){ float k=aMat.y; p=mSpin(p,false);

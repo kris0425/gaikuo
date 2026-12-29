@@ -20,7 +20,7 @@ export function createPC(C) {
   const mouse = matchMedia('(hover:hover) and (pointer:fine)'); let K = 1;
   function fit() {
     const W = innerWidth, H = innerHeight, on = mouse.matches && W >= 1000 && H >= 560; let k = 1; if (on) k = clamp((1 + Math.max(0, Math.min(W / 1440, H / 810) - 1) * .75) * (SIZE[settings.scale] || 1), .85, Math.max(1, Math.min(W / 1000, H / 560)));
-    S.pc = on; cls(root, 'pc', on); const v = W / k; cls(root, 'wide', on && v >= 1340); cls(root, 'snug', on && v >= 1340 && v < 1424); if (k !== K) { K = k; doc.style.setProperty('--k', k.toFixed(4)); world.setUiScale?.(k) } uw = 0; room() } // 先換大小再量
+    S.pc = on; cls(root, 'pc', on); const v = W / k; cls(root, 'wide', on && v >= 1340); cls(root, 'snug', on && v >= 1340 && v < 1520); if (k !== K) { K = k; doc.style.setProperty('--k', k.toFixed(4)); world.setUiScale?.(k) } uw = 0; room() } // 先換大小再量
   // 上面一排放不下時（視窗窄、城市名字長、數字大），先收起水電儀表
   let uw = 0; function room() { const on = root.classList.contains('roomy'), [a, b] = top.firstChild.children; if (on && util.offsetWidth) uw = util.offsetWidth + 6 * K; cls(root, 'roomy', S.pc && a.offsetWidth + b.offsetWidth + (on ? 0 : uw || 322 * K) + 12 * K <= top.clientWidth) }
   addEventListener('resize', () => { const a = S.pc, k = K; fit(); if (a != S.pc || k != K) C.redraw() }); mouse.addEventListener?.('change', () => { fit(); C.redraw() });

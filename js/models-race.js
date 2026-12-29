@@ -3,7 +3,7 @@
 // 上面跑的車由 world-race.js 擺，位置照 CIRC 的 L（每點 [x, z, y]）算。
 import { ground, flagpole, FX, SPR, shade, rect } from './models-parts.js';
 import { rng } from './data.js';
-import { people, veh, lamps, trees, benches, blob2 } from './models-svc.js';
+import { people, veh, lamps, trees, benches, blob2, fans } from './models-svc.js';
 import { glow } from './models-town.js';
 import { hw, gw, rim } from './models-town2.js';
 import { sph } from './models-mark.js';
@@ -64,7 +64,7 @@ function track(k, c, G, o = {}) {
 function stand(k, m, c, o = {}) {
   k.keep(() => { k.q([-m / 2, 1.2, 5.4], [m / 2, 1.2, 5.4], [m / 2, 8.6, -5], [-m / 2, 8.6, -5], 'seat', c, { nu: Math.round(m / 7), nv: 4 }); k.wall(-m / 2, 5.4, m / 2, 5.4, .1, 1.2, PL, '#dfe4e6'); k.wall(m / 2, -5, -m / 2, -5, .1, 8.6, 'rib', '#eef2f4'); k.t([-m / 2, .1, 5.4], [-m / 2, 8.6, -5], [-m / 2, .1, -5], PL, '#cfd6d9'); k.t([m / 2, .1, -5], [m / 2, 8.6, -5], [m / 2, .1, 5.4], PL, '#cfd6d9'); k.t([-m / 2, .1, 5.4], [-m / 2, 1.2, 5.4], [-m / 2, 8.6, -5], PL, '#cfd6d9'); k.t([m / 2, 1.2, 5.4], [m / 2, .1, 5.4], [m / 2, 8.6, -5], PL, '#cfd6d9') });
   if (o.roof) { k.keep(() => k.part(() => { k.q([-m / 2 - 1, 14.4, 4.4], [m / 2 + 1, 14.4, 4.4], [m / 2 + 1, 12, -6], [-m / 2 - 1, 12, -6], PL, WH); k.q([m / 2 + 1, 13.8, 4.4], [-m / 2 - 1, 13.8, 4.4], [-m / 2 - 1, 11.4, -6], [m / 2 + 1, 11.4, -6], PL, '#c9d1d4'); k.wall(-m / 2 - 1, 4.4, m / 2 + 1, 4.4, 13.8, 14.4, PL, o.roof); k.wall(m / 2 + 1, -6, -m / 2 - 1, -6, 11.4, 12, PL, o.roof); for (const s of [-1, 1]) k.q2([s * (m / 2 + 1), 13.8, 4.4], [s * (m / 2 + 1), 11.4, -6], [s * (m / 2 + 1), 12, -6], [s * (m / 2 + 1), 14.4, 4.4], PL, WH) })); const n = Math.max(2, Math.round(m / 11)); for (let i = 0; i <= n; i++) { const x = -m / 2 + .4 + (m - .8) * i / n; k.keep(() => k.tube([x, .1, -5.4], [x, 11.8, -5.4], .34, 5, PL, ST)); k.d(() => k.tube([x, 9, -5.3], [x, 13.6, 2.6], .18, 4, PL, ST)) } k.d(() => k.as(FX.NIGHT, () => { for (let i = 0; i < n; i++) k.box(-m / 2 + (i + .5) * m / n, 13.3, 3, 2.4, .2, .5, 'emit', '#fff1d0', { skip: 't' }) })) }
-  k.d(() => { const q = Math.round(m * 1.1); for (let i = 0; i < q; i++) { const u = i * .618 % 1, v = i * .382 % 1; k.blob(-m / 2 + 1 + u * (m - 2), 1.9 + v * 6.4, 4.7 - v * 9, .32, .6, .32, ['#e2574c', '#f2d23c', '#3a86c8', '#ffffff', '#3b4a55', '#4aa58a'][i % 6], '#f0cfae', 0, PL, -1) } }) }
+  fans(k, 0, m - 1.4, Math.round(m * 1.3), 7, v => { const z = 4.5 - v * 8.8; return [1.16 + (5.4 - z) * .7115, z] }) }
 // 維修站：一格一格車庫，樓上玻璃包廂
 function pits(k, m, c, o = {}) {
   k.keep(() => k.poly(box(0, 0, m, 9), .1, 5, PL, WH)); k.as(FX.LIT, () => k.d(() => { const n = Math.floor(m / 6); for (let i = 0; i < n; i++) { const x = -m / 2 + (i + .5) * m / n; k.wall(x - 2.2, 4.54, x + 2.2, 4.54, .2, 3.8, 'emit', '#fff0d0'); k.box(x, 3.9, 4.6, 4.8, .7, .2, PL, [RD, BL, '#2f9a6a', GD, '#7a4aa0', '#ef7a4e'][i % 6]) } }));
