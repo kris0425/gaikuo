@@ -43,7 +43,7 @@ export function createMegaUI(U, { S, audio, world, go, toast, openPane, closePan
   // 幫忙找地：飛過去、把要蓋的樣子先擺上，再按一次換下一個
   const turn = {};
   function site(k) {
-    const m = GR[k], L = sim().grandSites(k); if (!L.length) { audio.play('no'); return toast({ level: 'warn', text: m.quay ? `找不到能停大船的岸邊。需要 ${m.w} × ${m.d} 格、背面靠寬水面，先買靠水的土地。` : `找不到 ${m.w} × ${m.d} 格的地方，先買一塊地。`, ms: 9000, again: true }) }
+    const m = GR[k], L = sim().grandSites(k); if (!L.length) { audio.play('no'); return toast({ level: 'warn', text: m.quay ? `找不到${k == 'seapln' ? '水面夠寬' : '能停大船'}的岸邊。需要 ${m.w} × ${m.d} 格、背面靠寬水面，先買靠水的土地。` : `找不到 ${m.w} × ${m.d} 格的地方，先買一塊地。`, ms: 9000, again: true }) }
     const n = turn[k] = ((turn[k] ?? -1) + 1) % L.length, q = L[n]; closePane(true); audio.play('whoosh'); if (U.aimAt(k, q)) U.aimTip = toast({ level: 'info', ico: 'target', text: `第 ${n + 1} 個地點，共 ${L.length} 個${q.far ? '。還沒有路，蓋好再接過去' : q.n ? '。會拆到舊房子' : ''}`, act: L.length > 1 ? ['換個地方', () => site(k)] : undefined, ms: 14000, again: true }) }
 
   /* ---- 去看看：飛到最好看的地方；夜景就幫忙等到晚上 ---- */

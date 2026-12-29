@@ -3,42 +3,19 @@
 import * as THREE from 'three';
 import { CELL, HALF, N, T } from './data.js';
 import { getProp, materials } from './models.js';
-import { AIR, PAD, HSR, PORT } from './models-grand.js';
+import { PAD, HSR, PORT } from './models-grand.js';
 import { LIFT } from './models-cent.js';
 import { RACE, CRU } from './models-grand2.js';
 import { COL } from './models-cent2.js';
 import { PADS } from './models-grand3.js';
 import { clamp, lerp } from './world-util.js';
+import { Track, stop } from './world-track.js';
+import { FLY } from './world-air.js';
 
 const PI = Math.PI, TAU = PI * 2, mod = (a, b) => (a % b + b) % b, ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t) };
 const keyed = (K, p) => { let i = 0; while (i < K.length - 2 && K[i + 1][0] <= p) i++; const [a, u] = K[i], [b, v] = K[i + 1]; return u + (v - u) * ease((p - a) / (b - a)) };
 
-// ==== 時間表：一段一段接起來，問第 t 秒在哪裡、朝哪邊 ====
-class Track {
-  constructor() { this.s = []; this.t = 0 }
-  add(x, y, z, yaw, pitch) { const q = this.s[this.s.length - 1]; if (q) { while (yaw - q[4] > PI) yaw -= TAU; while (yaw - q[4] < -PI) yaw += TAU } this.s.push([this.t, x, y, z, yaw, pitch]) }
-  hold(dt) { const q = this.s[this.s.length - 1]; this.t += dt; this.s.push([this.t, q[1], q[2], q[3], q[4], 0]); return this }
-  turn(dt, by) { const q = this.s[this.s.length - 1], t0 = this.t; for (let i = 1; i <= 24; i++) { this.t = t0 + dt * i / 24; this.s.push([this.t, q[1], q[2], q[3], q[4] + by * ease(i / 24), 0]) } return this }
-  // 平滑地經過每個點，速度從 v0 均勻變到 v1；back＝倒著走
-  run(P, v0, v1, back) {
-    const n = P.length, L = P.slice(1).map((b, i) => Math.hypot(b[0] - P[i][0], b[1] - P[i][1], b[2] - P[i][2]) || .01), M = P.map((p, i) => [0, 1, 2].map(k => { const a = i && (p[k] - P[i - 1][k]) / L[i - 1], b = i < n - 1 && (P[i + 1][k] - p[k]) / L[i]; return !i ? b : i == n - 1 ? a : (a * L[i] + b * L[i - 1]) / (L[i] + L[i - 1]) })), D = [P[0]];
-    for (let i = 0; i + 1 < n; i++) { const m = clamp(Math.ceil(L[i] / 3), 2, 60); for (let j = 1; j <= m; j++) { const t = j / m, t2 = t * t, t3 = t2 * t, a = 2 * t3 - 3 * t2 + 1, b = (t3 - 2 * t2 + t) * L[i], c = 3 * t2 - 2 * t3, d = (t3 - t2) * L[i]; D.push([0, 1, 2].map(k => a * P[i][k] + b * M[i][k] + c * P[i + 1][k] + d * M[i + 1][k])) } }
-    const C = [0]; for (let i = 1; i < D.length; i++) C.push(C[i - 1] + Math.hypot(D[i][0] - D[i - 1][0], D[i][1] - D[i - 1][1], D[i][2] - D[i - 1][2])); const len = C[C.length - 1] || 1, v = s => Math.sqrt(Math.max(.2, v0 * v0 + (v1 * v1 - v0 * v0) * s / len));
-    for (let i = 0; i < D.length; i++) { const a = D[Math.min(i, D.length - 2)], b = D[Math.min(i, D.length - 2) + 1], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2]; if (i) this.t += (C[i] - C[i - 1]) / ((v(C[i]) + v(C[i - 1])) / 2); this.add(D[i][0], D[i][1], D[i][2], Math.atan2(dx, dz) + (back ? PI : 0), Math.atan2(dy, Math.hypot(dx, dz))) } return this }
-  fit(t) { const k = t / this.t; for (const q of this.s) q[0] *= k; this.t = t; return this }
-  at(t, o) { const L = this.s; let a = 0, b = L.length - 1; t = clamp(t, 0, this.t); while (b - a > 1) { const m = a + b >> 1; if (L[m][0] <= t) a = m; else b = m } const p = L[a], q = L[b], k = q[0] > p[0] ? (t - p[0]) / (q[0] - p[0]) : 0; o.x = lerp(p[1], q[1], k); o.y = lerp(p[2], q[2], k); o.z = lerp(p[3], q[3], k); o.yaw = lerp(p[4], q[4], k); o.pitch = lerp(p[5], q[5], k); return o }
-}
-const O = {}, stop = r => !r.b.on || (r.b.flags & 449) > 0;
-
-// ==== 機場：三架飛機輪流起降，一次只有一架在跑道上 ====
-const CY = 132, GAP = 44, JET = { caps: { jet0: 1, jet1: 1, jet2: 1 },
-  make(r, W) {
-    // 挑一個方向和爬升角度，不要穿過高樓
-    const H = [], c = Math.cos(r.a), s = Math.sin(r.a); for (const o of W.build.map.values()) { if (o.b === r.b) continue; const wx = o.c[0] - r.cx, wz = o.c[1] - r.cz, x = wx * c - wz * s, z = wx * s + wz * c, w = Math.max(o.b.w, o.b.d) * 8 + 13; if (Math.abs(z - AIR.run) < w && Math.abs(x) < 900) H.push([x, w, (o.m?.h || 10) + 8]) }
-    let best = null; for (const f of [1, -1]) for (const g of [.15, .22, .3, .42]) { let n = 0; for (const [x, w, h] of H) { const u = Math.abs(x) - w; if (u < 60 || (f * x < 0 ? (u - 78) * g : (u - 40) * g) < h) n++ } const v = n * 10 + g * 8; if (!best || v < best[0]) best = [v, f, g] } const [, f, g] = best, R = AIR.run, Z = AIR.taxi, X = x => f * x; r.f = f;
-    r.tr = AIR.gates.map(q => { const t = new Track; t.run([[X(-900), 822 * g, R], [X(-420), 342 * g + 1, R], [X(-190), 112 * g + 1, R], [X(-118), 40 * g * .7, R], [X(-80), .25, R], [X(-62), 0, R]], 52, 42); t.down = t.t - .5; t.run([[X(-62), 0, R], [X(0), 0, R], [X(62), 0, R]], 42, 12); t.run([[X(62), 0, R], [X(84), 0, R + .4], [X(95), 0, R + 6], [X(97), 0, (R + Z) / 2], [X(92), 0, Z - 3], [X(78), 0, Z], [q + f * 16, 0, Z], [q + f * 5, 0, Z + 3], [q, 0, Z + 13], [q, 0, AIR.stop]], 12, 2.5); const inn = t.t;
-      const o = new Track; o.add(q, 0, AIR.stop, 0, 0); o.hold(1).run([[q, 0, AIR.stop], [q, 0, Z + 13], [q + f * 5, 0, Z + 3], [q + f * 15, 0, Z], [q + f * 22, 0, Z]], 2.4, 2.4, true).hold(2.4).run([[q + f * 22, 0, Z], [X(-76), 0, Z], [X(-91), 0, Z - 3], [X(-97), 0, (R + Z) / 2], [X(-94), 0, R + 5], [X(-84), 0, R + .2], [X(-78), 0, R]], 9, 4); const line = o.t; t.hold(Math.max(6, 78 - inn - line)); const t1 = t.t; for (const e of o.s) t.s.push([t1 + e[0], ...e.slice(1)]); t.t = t1 + o.t; t.hold(3); t.go = t.t; t.run([[X(-78), 0, R], [X(-20), 0, R], [X(24), 0, R]], 2, 42); t.run([[X(24), 0, R], [X(52), 1.4, R], [X(92), 40 * g * .75 + 1.6, R], [X(150), 110 * g, R], [X(420), 380 * g, R], [X(1000), 960 * g, R]], 42, 58); return t }); r.t = CY * 5 + 6; r.seen = [-1, -1, -1]; r.off = [0, 0, 0] },
-  frame(r, dt, W, put) { const bad = stop(r) || W.wx?.gust > .7; r.on = []; for (let i = 0; i < 3; i++) { const q = r.t - i * GAP, t = mod(q, CY), k = Math.floor(q / CY), R = r.tr[i]; if (r.seen[i] !== k) { r.off[i] = r.seen[i] < 0 ? 0 : bad; r.seen[i] = k; r.last && (r.last[i] = t) } r.last ||= [0, 0, 0].map(() => 1e9); if (!r.off[i] && t < R.t) { const p = R.at(t, O), air = p.y > .4; put(r, 'jet' + i, p.x, p.y + .12, p.z, p.yaw, p.pitch + (air ? .06 * clamp(p.y / 6, 0, 1) : 0)); r.on[i] = t; if (r.last[i] < R.down && t >= R.down) { W.onGrand?.('land', r, p); W.fx.puff && [-1, 1].forEach(s => { const [x, z] = r.out(p.x, p.z + s * 2); W.fx.puff(x, .5, z, 0, 1.2, 0, 1.8, .8, 3.4, .86, .87, .9, .5, .3) }) } if (r.last[i] < R.go && t >= R.go) W.onGrand?.('fly', r, p) } r.last[i] = t } } };
+const O = {};
 
 // ==== 高鐵：進站停車、出站，中間穿插一班不停的 ====
 const RUN = { caps: { hsrn: 4, hsrm: 8 }, make(r) { r.t = 3; r.q = {} },
@@ -102,7 +79,7 @@ const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 
   frame(r, dt, W, put) { r.go = MOVE.open(r, W); const late = r.go ? 1 : 2.2; /* 要收工了：飛著的快一點下來，落地就不再走 */ for (let i = 0; i < PADS.length; i++) { const t = r.c[i], fl = t > FH && t < FT - 4; if (fl && !r.go && t < 108) { /* 還在往上：直接從同樣高度開始降 */ const y = MOVE.rise(t, i); let a = 112, b = FT - 4; for (let k = 0; k < 16; k++) { const m = (a + b) / 2; if (MOVE.rise(m, i) > y) a = m; else b = m } r.c[i] = a } else if (fl || r.go) r.c[i] = (t + dt * (fl ? late : 1)) % FT; const [x, y, z, a, q] = MOVE.at(r, i, W); put(r, 'fest' + i % 6, x, y, z, a, 0, q) } },
   // 坐在第一顆裡；有人要搭就快點出發
   seat(r, W, o) { const [x, y, z, a] = MOVE.at(r, 0, W), g = a + r.a + PI, [X, Z] = r.out(x, z); return Object.assign(o, { x: X, y, z: Z, fx: Math.sin(g), fy: 0, fz: Math.cos(g), ux: 0, uy: 1, uz: 0, v: 0 }) }, hail(r) { r.c[0] = FH - 1.5 }, off: (r, W) => !MOVE.open(r, W) && MOVE.rise(r.c[0], 0) < .3 };
-const KIND = { airport: JET, hsr: RUN, port: DOCK, space: ROCK, skylift: LINE, racing: LOOP, cruise: CALM, collide: BEAM, balfest: MOVE };
+const KIND = { ...FLY, hsr: RUN, port: DOCK, space: ROCK, skylift: LINE, racing: LOOP, cruise: CALM, collide: BEAM, balfest: MOVE };
 
 export function createGrand(W) {
   const { sim, scene } = W, R = new Map, m4 = new THREE.Matrix4, q4 = new THREE.Quaternion, eu = new THREE.Euler(0, 0, 0, 'YXZ'), v3 = new THREE.Vector3, sc = new THREE.Vector3, col = new THREE.Color; let wait = 9;
@@ -111,10 +88,10 @@ export function createGrand(W) {
   const free = r => { for (const n in r.M) { scene.remove(r.M[n].m); r.M[n].m.dispose() } };
   function sync() { const keep = new Set; for (const b of sim.buildings.values()) { if (!b._c || !b._c.grand || !KIND[b.type] || b.progress < 1) continue; keep.add(b.id); const r = R.get(b.id); if (r && r.sig === [b.x, b.z, b.rot].join()) continue; if (r) free(r); R.set(b.id, build(b)) } for (const [id, r] of R) if (!keep.has(id)) { free(r); R.delete(id) } }
   // 跟拍用：現在最值得看的那架飛機（飛走了就換下一架）
-  const seen = r => { const t = i => r.on?.[i]; if (r.fol != null && t(r.fol) != null) return r.fol; let b = null; for (let i = 0; i < 3; i++) if (t(i) != null && (b == null || t(i) < t(b))) b = i; return r.fol = b };
-  const VIEW = { sci: [.5, 175, .56], port: [PI - .5, 205, .5], hsr: [-.42, 190, .52], airport: [PI - .55, 235, .52], space: [.55, 215, .4], biodome: [.35, 190, .5], supert: [.5, 960, .44, 290], games: [.45, 225, .55], fusion: [.35, 185, .5], magic: [.3, 290, .47, 50], skylift: [.4, 430, .44, 130], cpark: [.35, 190, .56], balfest: [.35, 260, .36, 44], warmus: [.35, 175, .46, 6], safehq: [.4, 170, .42, 24], waterpk: [.35, 145, .5], buddha: [.35, 175, .38, 26], livehall: [.4, 160, .44, 14], unicity: [.35, 205, .46, 14], megamall: [.35, 160, .46, 8], dam: [.35, 185, .46], cinepark: [.35, 155, .52], cruise: [PI - .45, 220, .42], shipyrd: [PI - .5, 195, .44, 14], medcity: [.4, 215, .42, 32], helio: [.4, 280, .4, 50], skidome: [.35, 215, .4, 30], racing: [PI - .4, 230, .5], titan: [.35, 180, .34, 36], sphere: [.35, 270, .36, 44], collide: [.35, 215, .5], dino: [.35, 185, .5], wtree: [.35, 330, .34, 66], arcol: [.4, 460, .36, 104] };
+  const seen = r => { const t = i => r.on?.[i]; if (r.fol != null && t(r.fol) != null) return r.fol; let b = null; for (let i = 0; i < r.tr.length; i++) if (t(i) != null && (b == null || t(i) < t(b))) b = i; return r.fol = b };
+  const VIEW = { sci: [.5, 175, .56], port: [PI - .5, 205, .5], hsr: [-.42, 190, .52], airport: [PI - .55, 235, .52], airfld: [PI - .5, 175, .5], seapln: [PI - .5, 175, .4, -34], cargoap: [PI - .5, 235, .5], airbase: [PI - .5, 225, .48], vertipt: [.4, 165, .4, 16], space: [.55, 215, .4], biodome: [.35, 190, .5], supert: [.5, 960, .44, 290], games: [.45, 225, .55], fusion: [.35, 185, .5], magic: [.3, 290, .47, 50], skylift: [.4, 430, .44, 130], cpark: [.35, 190, .56], balfest: [.35, 260, .36, 44], warmus: [.35, 175, .46, 6], safehq: [.4, 170, .42, 24], waterpk: [.35, 145, .5], buddha: [.35, 175, .38, 26], livehall: [.4, 160, .44, 14], unicity: [.35, 205, .46, 14], megamall: [.35, 160, .46, 8], dam: [.35, 185, .46], cinepark: [.35, 155, .52], cruise: [PI - .45, 220, .42], shipyrd: [PI - .5, 195, .44, 14], medcity: [.4, 215, .42, 32], helio: [.4, 280, .4, 50], skidome: [.35, 215, .4, 30], racing: [PI - .4, 230, .5], titan: [.35, 180, .34, 36], sphere: [.35, 270, .36, 44], collide: [.35, 215, .5], dino: [.35, 185, .5], wtree: [.35, 330, .34, 66], arcol: [.4, 460, .36, 104] };
   return { R, get count() { return R.size }, sync,
-    list(k) { const o = []; for (const r of R.values()) if (r.b.type == k) o.push({ id: r.b.id, x: r.cx, z: r.cz, b: r.b, i: 0 }); return o },
+    list(k) { const o = []; for (const r of R.values()) if (r.b.type == k || k == 'airport' && r.k.air) o.push({ id: r.b.id, x: r.cx, z: r.cz, b: r.b, i: 0 }); return o },
     hail(id) { const r = R.get(id); r?.k.hail?.(r) },
     shut(id) { const r = R.get(id); if (r?.k.off) return r.k.off(r, W); if (r?.k.seat) return stop(r); return !!r && seen(r) == null },
     seat(id, i = 0, o = {}) { const r = R.get(id); if (r?.k.seat) return r.k.seat(r, W, o, i); const n = r && seen(r); if (n == null) return r ? r.lastSeat && Object.assign(o, r.lastSeat) : null; const p = r.tr[n].at(r.on[n], {}), a = p.yaw + r.a, cp = Math.cos(p.pitch), fx = Math.sin(a) * cp, fy = Math.sin(p.pitch), fz = Math.cos(a) * cp, [x, z] = r.out(p.x, p.z), g = i * 6.6, q = { x: x - fx * g, y: p.y + 2.6 - fy * g, z: z - fz * g, fx, fy, fz, ux: -Math.sin(a) * fy, uy: cp, uz: -Math.cos(a) * fy }; q.y = Math.max(1.2, q.y); if (!i) r.lastSeat = q; return Object.assign(o, q) },

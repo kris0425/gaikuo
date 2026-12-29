@@ -29,6 +29,8 @@ void mInit(){ mState = vec4(1.,1.,0.,.37);
 }
 vec3 mSpin(vec3 p, bool dir){ float k = aMat.y;
  if(k==3.){ vec3 c=vec3(dir?0.:aUv.x,dir?0.:aUv.y,0.); float a=uTime*1.7+mObj[3].x*.37+mObj[3].z*.21, s=sin(a), o=cos(a); vec2 d=p.xy-c.xy; return vec3(c.xy+vec2(d.x*o-d.y*s,d.x*s+d.y*o),p.z); }
+ if(k==25.){ vec2 c=dir?vec2(0.):aUv; float a=uTime*19.+mObj[3].x*.1, s=sin(a), o=cos(a); vec2 d=p.xy-c; return vec3(c+vec2(d.x*o-d.y*s,d.x*s+d.y*o),p.z); }
+ if(k==26.){ vec2 c=dir?vec2(0.):aUv; float a=uTime*23.*sign(aUv.x*aUv.y+.001), s=sin(a), o=cos(a); vec2 d=p.xz-c; return vec3(c.x+d.x*o+d.y*s,p.y,c.y-d.x*s+d.y*o); }
  if(k==18.){ vec2 c=dir?vec2(0.):aUv, d=p.xy-c; float a=sin(uTime*1.25)*(.34+.38*sin(uTime*.19+1.)), s=sin(a), o=cos(a); return vec3(c+vec2(d.x*o-d.y*s,d.x*s+d.y*o),p.z); }
  if(k==20.){ float a=uTime*1.3+aUv.y, s=sin(a), o=cos(a); vec2 c=dir?vec2(0.):vec2(aUv.x,aMat.z*.4), d=p.xy-c; return vec3(c+vec2(d.x*o-d.y*s,d.x*s+d.y*o),p.z); }
  if(k==23.){ vec2 c=dir?vec2(0.):aUv; float f=aUv.x*1.7+aUv.y*.9, a=.6*smoothstep(-.4,.4,sin(uTime*.31+f))-.3+.1*sin(uTime*.83+f*2.), s=sin(a), o=cos(a); vec2 d=p.xz-c; return vec3(c.x+d.x*o+d.y*s,p.y,c.y-d.x*s+d.y*o); }
