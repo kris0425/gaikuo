@@ -1,6 +1,6 @@
-// 模型對外接口：initModels / getModel / getVehicle / getProp / getScaffold / getThumb / setNight / setTime / materials
+// 模型對外接口：initModels / getModel / getVehicle / getProp / getThumb / setNight / setTime / materials
 import { ZKEY, CAT, CELL } from './data.js';
-import { Kit, META, inset } from './models-kit.js';
+import { Kit, META } from './models-kit.js';
 import { buildAtlas } from './models-atlas.js';
 import './models-atlas-town.js';
 import { materials, makeMaterials, setSky, U } from './models-mat.js';
@@ -24,7 +24,7 @@ import { CENTS2, CENT2P, CENT2L } from './models-cent2.js';
 import { GRAND3, GRAND3P, GRAND3L } from './models-grand3.js';
 import { WORLD } from './models-world.js';
 import { AIRS, AIRP } from './models-air.js';
-import { LOTS, lotKinds, drawLot, outline } from './models-lot.js';
+import { LOTS, lotKinds, drawLot } from './models-lot.js';
 import { BOATP } from './models-boats.js';
 import { DECOP } from './models-deco.js';
 import { RAILP, RAILT, RLOD } from './models-rail.js';
@@ -95,13 +95,6 @@ export const around = { before: null, after: null }; // 畫縮圖前後要做的
 export function setNight(n) { U.uNight.value = n; setSky(T, n) }
 export function setTime(s) { U.uTime.value = s % 3600 }
 export function setHour(h) { const w = (a, b, v) => Math.max(0, Math.min(1, (v - a) / (b - a))); U.uLit.value = h < 6 ? .12 + .1 * w(4, 6, h) : h < 12 ? .3 : h < 22 ? .3 + .38 * w(17, 20, h) : .68 - .5 * w(22, 25, h); U.uShop.value = h < 5 ? .25 : h > 22 ? 1 - .75 * w(22, 24, h) : 1 }
-// 施工鷹架：鋼管＋綠色防塵網（網在材質上半透明）
-let netTex, netMat; export function getScaffold(fw, fd, h, cut) {
-  h = Math.max(6, Math.ceil(h / 4) * 4); const id = `s:${fw}_${fd}_${h}_${cut || 0}`; if (memo[id]) return memo[id];
-  if (!netMat) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = 'rgba(52,140,92,.80)'; x.fillRect(0, 0, 128, 128); for (let i = 0; i < 128; i += 4) { x.fillStyle = 'rgba(20,80,50,.22)'; x.fillRect(i, 0, 1.4, 128); x.fillRect(0, i, 128, 1.4) } for (let i = 0; i < 5; i++) { x.fillStyle = `rgba(160,220,180,${.08 + i % 2 * .07})`; x.fillRect(i * 27, 0, 11, 128) } x.fillStyle = '#e4e9ea'; for (const q of [0, 64]) { x.fillRect(q, 0, 5, 128); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(q + 5, 0, 2, 128); x.fillStyle = '#e4e9ea' } x.fillStyle = '#c79f3a'; x.fillRect(0, 118, 128, 8); x.fillStyle = '#dfe5e6'; x.fillRect(0, 60, 128, 4); x.strokeStyle = '#d5dbdc'; x.lineWidth = 3; x.beginPath(); x.moveTo(0, 118); x.lineTo(64, 0); x.moveTo(64, 118); x.lineTo(128, 0); x.stroke(); netTex = new T.CanvasTexture(c); netTex.colorSpace = T.SRGBColorSpace; netTex.wrapS = netTex.wrapT = T.RepeatWrapping; netTex.anisotropy = 4; netMat = new T.MeshLambertMaterial({ map: netTex, transparent: true, side: T.DoubleSide, depthWrite: true, alphaTest: .05 }); netMat.name = 'scaffold' }
-  const X = fw * 8 - .5, Z = fd * 8 - .5, p = [], n = [], u = [], ix = []; const q = (x0, z0, x1, z1, nx, nz) => { const i = p.length / 3, l = Math.hypot(x1 - x0, z1 - z0) / 4; p.push(x0, .1, z0, x1, .1, z1, x1, h, z1, x0, h, z0); for (let j = 0; j < 4; j++) n.push(nx, 0, nz); const L = Math.round(l), V = Math.round(h / 4); u.push(0, 0, L, 0, L, V, 0, V); ix.push(i, i + 1, i + 2, i, i + 2, i + 3) }; if (cut) { const P = inset(outline(fw, fd, cut), .5); P.forEach((a, i) => { const b = P[(i + 1) % P.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); q(a[0], a[1], b[0], b[1], -(b[1] - a[1]) / l, (b[0] - a[0]) / l) }) } else { q(-X, Z, X, Z, 0, 1); q(X, -Z, -X, -Z, 0, -1); q(X, Z, X, -Z, 1, 0); q(-X, -Z, -X, Z, -1, 0) }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); g.setIndex(ix); g.computeBoundingSphere(); return memo[id] = { geo: g, mat: netMat, h }
-}
 // 縮圖：鍵＝目錄鍵、'rl' 或 'rl:3'、'road:1'／'street'…、'v:car'、'p:lamp'。'rl:日式宿舍'。回傳 canvas，透明底；ui-kit 會記住畫好的圖
 let TS; const RK = { street: 1, avenue: 2, highway: 3, elev: 4 };
 const thumbModel = key => { const [a, b] = key.split(':'); if (GROW[a] && b && !+b) { const k = kindOf(a, b); return k && getModel(a, k) } if (GROW[a]) { const z = ZKEY[a], lv = +b || 1, lot = a == 'rl' || a == 'cl' ? (a == 'rl' && lv == 1 ? [2, 2] : [1, 1]) : a == 'in' ? [2, 2] : lv > 2 && a == 'rh' ? [2, 2] : z.lots[0]; return getModel(a, { fw: lot[0], fd: lot[1], level: lv, base: 1, ...(a == 'rh' && lv > 3 ? { v: lv == 5 ? 4 : 3 } : { seed: .3 }) }) } const c = CAT[a]; return c && getModel(a, { fw: c.w, fd: c.d }) };
