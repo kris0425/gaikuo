@@ -129,7 +129,7 @@ export function createWalk(W) {
     if (best) return best; if (s.stAt?.[i]) return { k: 's' + s.stAt[i], x: X, z: Z }; { const h = W.hills?.here(P.x, P.z); if (h) return h } if (W.mega?.R.bank && s.terrain[i] == T.WATER && !s.road[i] && P.y > .15 && P.y < .8) return { k: 'bank' }; for (const [p, q] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (inMap(X + p, Z + q) && s.farm?.[ix(X + p, Z + q)]) return { k: 'f' + s.farm[ix(X + p, Z + q)], farm: s.farm[ix(X + p, Z + q)] }; if (W.bridgeAt(X, Z)) return { k: 'br' }; if (s.trees[i] && s.terrain[i] == T.HILL) return { k: 'hill' }; return null }
 
   /* ---- 搭車：人先收起來，鏡頭交給跟拍（world-shot.js）；下車時站到最近的人行道 ---- */
-  const LAND = { wheel: 1, amuse: 1, zoo: 1 }; let ab = null; // 遊樂設施：從哪裡上去就從哪裡下來
+  const LAND = { wheel: 1, amuse: 1, zoo: 1, glide: 1, hotair: 1, swing: 1, skylift: 1, racing: 1 }; let ab = null; // 遊樂設施：從哪裡上去就從哪裡下來
   function drop() { const L = W.people?.extra, i = L ? L.indexOf(args) : -1; if (i >= 0) L.splice(i, 1); args = null; ride = false; B.on = false; for (const k in mesh) mesh[k].visible = false; near.length = 0; const v = materials.uniforms.uVeil; if (v) v.value = 0 }
   function board(k) { if (!on || ab || intro) return false; const o = W.shot.nearest(k, P.x, P.z); if (!o) return false; ab = { k, x: P.x, z: P.z, t: 0, still: 0, bell: false }; drop(); W.shot.follow(k, o); W.shot.set('ride'); return true }
   // 按鈴：遊樂設施馬上下來；公車、捷運、渡輪等它停好。等太久就直接讓你下去

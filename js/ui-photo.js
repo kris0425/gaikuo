@@ -3,8 +3,8 @@
 import { el, txt, cls, css, attr, thumb, clamp, dateText, ymd, calm } from './ui-kit.js';
 import { ico } from './ui-icons.js';
 
-const PIC = { bus: 'v:bus', garbage: 'v:garbage', taxi: 'v:taxi', scooter: 'v:scooter', car: 'v:car', truck: 'v:truck', ped: 'p:folk', mrt: 'p:mrtn', tra: 'p:tran', amuse: 'p:coasthead', zoo: 'p:tourloco', wheel: 'wheel', airport: 'p:jet0', ferry: 'p:fyboat', gondola: 'p:gdcab', parade: 'i:parade' };
-const NONE = { bus: '蓋兩座公車站才會有公車', garbage: '蓋了掩埋場才會有垃圾車', ped: '等有人搬進來', mrt: '在「運輸」拉一條高架捷運就能坐', tra: '在「運輸」拉一條高架鐵路就能坐', amuse: '蓋了遊樂園就能坐', zoo: '蓋了動物園就能坐', wheel: '蓋了大摩天輪就能坐', ferry: '蓋兩座渡輪碼頭就能坐', gondola: '蓋兩座纜車站就能坐', parade: '蓋一座廟才能辦繞境' };
+const PIC = { bus: 'v:bus', garbage: 'v:garbage', taxi: 'v:taxi', scooter: 'v:scooter', car: 'v:car', truck: 'v:truck', ped: 'p:folk', mrt: 'p:mrtn', tra: 'p:tran', amuse: 'p:coasthead', zoo: 'p:tourloco', wheel: 'wheel', racing: 'p:racer', airport: 'p:jet0', ferry: 'p:fyboat', gondola: 'p:gdcab', glide: 'p:para0', hotair: 'p:balloon0', swing: 'swing', scenic: 'pagoda', skylift: 'p:liftpod', parade: 'i:parade' };
+const NONE = { bus: '蓋兩座公車站才會有公車', garbage: '蓋了掩埋場才會有垃圾車', ped: '等有人搬進來', mrt: '在「運輸」拉一條高架捷運就能坐', tra: '在「運輸」拉一條高架鐵路就能坐', amuse: '蓋了遊樂園就能坐', zoo: '蓋了動物園就能坐', wheel: '蓋了大摩天輪就能坐', racing: '蓋了國際賽車場就能坐進去跑', ferry: '蓋兩座渡輪碼頭就能坐', gondola: '蓋兩座纜車站就能坐', glide: '在山上蓋飛行傘起飛場就能飛', hotair: '蓋熱氣球營地或熱氣球嘉年華就能搭', swing: '在山上蓋高空鞦韆就能坐', scenic: '在山上蓋溫泉、觀景台、天文台都能看', skylift: '蓋好太空電梯就能搭上去', parade: '蓋一座廟才能辦繞境' };
 const VIEWS = [['street', 'road', '街道'], ['skyline', 'city', '天際線'], ['tilt', 'cube', '模型'], ['top', 'map', '正上方'], ['tour', 'film', '自動運鏡']];
 const SKIES = [['auto', '照城市的'], ['clear', '晴'], ['cloud', '多雲'], ['rain', '雨'], ['storm', '雷雨'], ['typhoon', '颱風'], ['snow', '下雪']];
 const MONTHS = [['auto', '現在的季節'], [.8, '1 月 過年'], [1.3, '2 月 櫻花'], [2.5, '3 月 風鈴木'], [3.1, '4 月 木棉'], [4.3, '5 月 油桐花'], [5.6, '6 月 鳳凰花'], [6.8, '7 月 紫薇'], [9.4, '10 月 欒樹'], [10.5, '11 月 楓紅'], [11.6, '12 月 聖誕']];
@@ -19,6 +19,9 @@ function tint(src, dst, L) {
   const [, , [sa, ko, fa, gr], ls, lh] = L, s = src.data, d = dst.data, C = v => v < 0 ? 0 : v > 1 ? 255 : v * 255;
   for (let i = 0; i < s.length; i += 4) { const r = s[i] / 255, g = s[i + 1] / 255, b = s[i + 2] / 255, l = r * .3 + g * .59 + b * .11, k = (1 - l) * (1 - l), n = gr ? (Math.random() - .5) * gr * (1.1 - l) : 0; [r, g, b].forEach((v, j) => { let c = (l + (v - l) * sa - .5) * ko + .5 + ls[j] * k + lh[j] * l; c += ([.93, .95, .97][j] - c) * fa * (1 - l); d[i + j] = C(c + n) }); d[i + 3] = 255 } return dst }
 
+// 哪些建築可以自己坐上去：[跟拍的種類, 按鈕上的字]
+export const PLAY = { amuse: ['amuse', '坐雲霄飛車'], zoo: ['zoo', '坐小火車'], wheel: ['wheel', '坐摩天輪'], gondola: ['gondola', '搭纜車'], ferry: ['ferry', '搭渡輪'], glide: ['glide', '去飛'], hotair: ['hotair', '搭上去'], swing: ['swing', '坐上去'], spring: ['scenic', '泡湯'], starhut: ['scenic', '看星星'], skywalk: ['scenic', '走上去'], pagoda: ['scenic', '上塔頂'], view: ['scenic', '看風景'], camp: ['scenic', '看風景'], tea: ['scenic', '喝茶看山'], skylift: ['skylift', '搭上去'], racing: ['racing', '坐進賽車'], balfest: ['hotair', '搭熱氣球'] };
+const NOPE = { gondola: '纜車還沒通車，要有兩座車站', ferry: '渡輪還沒開，要有兩座碼頭', skylift: '電梯停駛中', racing: '賽道現在沒開' };
 export function createPhoto(U, C) {
   const { S, api, audio, world, root } = C, icon = (n, s = 24) => el('span', { html: ico(n, s), style: 'display:contents' }), canvas = document.getElementById('view'), html = document.documentElement;
   const pic = { z: 100, a: 0, la: [...RAW[2]], ls: [0, 0, 0], lh: [0, 0, 0], fine: false }, shots = [], P = { tab: 'follow', blur: 0, look: RAW, ratio: 0, grid: false, stamp: false, paper: false, time: -1, sky: 'auto', month: 'auto' };
@@ -58,7 +61,7 @@ export function createPhoto(U, C) {
   function lookMark() { for (const b of V.looks.children) attr(b, 'aria-checked', String(b.dataset.k == P.look[0])) }
   function albumMark() { if (!V.album) return; const s = shots.at(-1); css(V.album, 'background-image', s ? `url(${s.url})` : 'none'); cls(V.album, 'has', !!s); V.num.hidden = !s; if (s) txt(V.num, shots.length) }
   function say(t, ms = 3200) { V.say = t; sayT = ms / 1000; label() }
-  function label() { const i = shot().info(); let t = V.say || ''; if (!t && shot().touring) t = '自動運鏡・點一下畫面停止'; if (!t && i) t = i.name + (i.shut ? '・打烊了' : i.up != null ? `・離地 ${i.up} 公尺` : i.k == 'ped' ? '' : i.kmh > 2 ? `・時速 ${i.kmh} 公里` : i.k == 'ferry' ? '・靠岸中' : i.k == 'gondola' ? '・在站裡' : /^(amuse|zoo|mrt|tra)$/.test(i.k) ? '・停在站上' : '・停著'); txt(V.label, t); cls(V.label, 'on', !!t) }
+  function label() { const i = shot().info(); let t = V.say || ''; if (!t && shot().touring) t = '自動運鏡・點一下畫面停止'; if (!t && i) t = i.name + (i.shut ? '・打烊了' : i.up != null ? `・離地 ${i.up} 公尺` : i.k == 'ped' ? '' : i.kmh > 2 ? `・時速 ${i.kmh} 公里` : i.k == 'ferry' ? '・靠岸中' : i.k == 'gondola' ? '・在站裡' : /^(scenic|swing)$/.test(i.k) ? '' : /^(amuse|zoo|mrt|tra)$/.test(i.k) ? '・停在站上' : '・停著'); txt(V.label, t); cls(V.label, 'on', !!t) }
 
   /* ---------- 版面：橫的放右邊，直的放下面；畫布跟著縮 ---------- */
   function fit() {
@@ -70,15 +73,17 @@ export function createPhoto(U, C) {
   function rect() { const W = V.view.clientWidth || innerWidth, H = V.view.clientHeight || innerHeight, r = P.ratio; if (!r && !P.paper) return [W, H]; const q = r || W / H; let w = Math.min(W, H * q), h = w / q; if (P.paper) { const u = Math.min(w, h) / 100, [a, b] = paper(u), k = Math.min(1, W / (w + a * 2) * .97, H / (h + a + b) * .97); w *= k; h *= k } return [Math.round(w), Math.round(h)] }
 
   /* ---------- 跟拍 ---------- */
-  const STY = k => [k != 'wheel' && ['chase', '後面'], ['air', '空中'], ['ride', k == 'ped' ? '視線' : /amuse|zoo|wheel|airport/.test(k) ? '座位' : /^(mrt|tra)$/.test(k) ? '車頭' : k == 'ferry' ? '船上' : k == 'gondola' ? '車廂裡' : k == 'parade' ? '陪著走' : '車上'], ['side', k == 'wheel' ? '地面' : /amuse|zoo/.test(k) ? '旁邊' : /^(mrt|tra)$/.test(k) ? '橋邊' : k == 'ferry' ? '水邊' : k == 'gondola' ? '半空中' : '路邊']].filter(Boolean);
+  const STY = k => [!/^(wheel|hotair|swing|scenic|skylift)$/.test(k) && ['chase', '後面'], ['air', '空中'], ['ride', k == 'ped' ? '視線' : /amuse|zoo|wheel|airport|glide|hotair|swing/.test(k) ? '座位' : k == 'scenic' ? '看出去' : k == 'skylift' ? '艙裡' : /^(mrt|tra)$/.test(k) ? '車頭' : k == 'ferry' ? '船上' : k == 'gondola' ? '車廂裡' : k == 'parade' ? '陪著走' : '車上'], !/^(hotair|swing|scenic|skylift)$/.test(k) && ['side', k == 'glide' ? '半空中' : k == 'wheel' ? '地面' : /amuse|zoo/.test(k) ? '旁邊' : /^(mrt|tra)$/.test(k) ? '橋邊' : k == 'ferry' ? '水邊' : k == 'gondola' ? '半空中' : '路邊']].filter(Boolean);
   function kinds() {
     const L = shot().kinds(), now = shot().kind, key = L.map(k => +k.on).join('') + now + shot().style; if (key == kindKey) return; const first = !V.kinds.children.length; kindKey = key;
     if (first) for (const q of L) V.kinds.append(el('button', { id: 'cam-k-' + q.k, 'data-k': q.k, onclick: () => follow(q.k) }, thumb(PIC[q.k], 128), el('span', 0, q.n)));
-    L.forEach((q, i) => { const b = V.kinds.children[i]; attr(b, 'aria-pressed', String(q.k == now)); attr(b, 'aria-disabled', q.on ? null : 'true') });
+    L.forEach((q, i) => { const b = V.kinds.children[i]; if (q.k == now && b.getAttribute('aria-pressed') != 'true') V.kinds.scrollLeft = b.offsetLeft - (V.kinds.clientWidth - b.offsetWidth) / 2; attr(b, 'aria-pressed', String(q.k == now)); attr(b, 'aria-disabled', q.on ? null : 'true') });
     if (!now) return V.ride.replaceChildren(el('p.nt', 0, '也可以直接點畫面上的車子或路人。')); const sg = seg('cam-style', '從哪裡拍', STY(now), () => shot().style, v => { shot().set(v); label() }); V.ride.replaceChildren(sg, el('button.ib#cam-swap', { 'aria-label': '換一台', title: '換一台', onclick: () => follow(now) }, icon('swap')), el('button.ib#cam-leave', { 'aria-label': '不跟了', title: '不跟了', onclick: () => { audio.play('tock'); shot().leave(); kinds(); label() } }, icon('x'))) }
   function follow(k, o) {
     const q = shot().kinds().find(q => q.k == k); if (!o && q && !q.on) { audio.play('no'); return say(NONE[k] || '現在路上沒有' + q.n) } if (!shot().follow(k, o)) { audio.play('no'); return say(k == 'parade' ? world.W.parade.late ? '雨太大，廟方說等雨小一點再辦' : '廟前的路太短，隊伍排不開' : '附近找不到' + (q?.n || '車子')) }
     audio.play('whoosh'); V.say = ''; if (!api.speed) { api.speed = 1; pauseMark() } if (shot().info()?.shut) say('打烊了。把時刻調到白天就會開。', 4200); kinds(); label() }
+  // 從資訊卡「坐上去」：打開跟拍，直接坐進這一座；不能玩就說原因
+  function ride(b) { const p = PLAY[b.type]; if (!p) return; const W = world.W, why = W.hillfun.kindOf(b.type) ? W.hillfun.why(b.id) : '', o = !why && world.shot.play(p[0], b); if (!o) { audio.play('no'); return C.toast({ level: 'info', text: why || NOPE[b.type] || '現在不能玩，晚一點再來', again: true }) } if (!box) open(); if (!box) return; follow(p[0], o) }
   function goView(k) { audio.play('whoosh'); V.say = ''; if (k == 'tour') { shot().tour(); if (!api.speed) { api.speed = 1; pauseMark() } } else { shot().view(k); if (k == 'tilt') { P.blur = BLUR[2][0]; V.blur?.mark() } } kinds(); label() }
   function tap(x, y) {
     if (book || busy) return; if (shot().touring) { shot().stop(); return label() } const h = shot().hit(x, y, S.touch ? 26 : 16); if (h) return follow(h[2], h[1]);
@@ -127,7 +132,7 @@ export function createPhoto(U, C) {
     if ((e.code == 'Space' || e.code == 'Enter') && !on) { e.preventDefault(); return e.repeat || shoot() } if (e.repeat) return; if (e.code == 'KeyP') { e.preventDefault(); V.pause.click() } else if (e.code == 'KeyG') { P.grid = !P.grid; document.getElementById('cam-grid')?.mark(); fit() } }
 
   const add = async (c, sub = '') => { const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .93)); if (!b) return null; const [y, m, d] = ymd(C.sim.day), name = api.cityName || '街廓', s = { url: URL.createObjectURL(b), blob: b, w: c.width, h: c.height, cap: `${name}　${dateText(C.sim.day)}`, file: `${name.replace(/[\\/:*?"<>|\s]+/g, '')}-${y}年${m}月${d}日-${++count}.jpg`, sub }; shots.push(s); if (shots.length > MAX) URL.revokeObjectURL(shots.shift().url); return s };
-  return { add, show(h, f) { if (!shots.length || book) return; host = h; after = f; openBook() }, hide() { book?.done() }, get booked() { return !!book }, open, close, key, tap, get on() { return !!box }, get shots() { return shots }, get P() { return P }, shoot, openBook,
+  return { add, show(h, f) { if (!shots.length || book) return; host = h; after = f; openBook() }, hide() { book?.done() }, get booked() { return !!book }, open, ride, close, key, tap, get on() { return !!box }, get shots() { return shots }, get P() { return P }, shoot, openBook,
     update(dt) {
       if (!box) return; const s = shot(), k = 1 - Math.exp(-dt * 7), z = s.eye ? 60 : clamp(s.z, 2, 4000), L = P.look; pic.z *= (z / pic.z) ** k; pic.a += ((s.eye ? P.blur * .7 : P.blur) - pic.a) * k; if (pic.a < 1e-4) pic.a = 0; for (let i = 0; i < 4; i++) pic.la[i] += (L[2][i] - pic.la[i]) * k; for (let i = 0; i < 3; i++) { pic.ls[i] += (L[3][i] - pic.ls[i]) * k; pic.lh[i] += (L[4][i] - pic.lh[i]) * k } world.setPic(pic);
       if (s.lost) say('開走了，再選一台吧'); if (sayT > 0 && (sayT -= dt) <= 0) { V.say = ''; label() } if ((t1 += dt) > .25) { t1 = 0; label(); kinds(); pauseMark(); V.lens?.mark(); if (P.time < 0) clock(); if (P.stamp) txt(V.stamp.children[1], dateText(C.sim.day)) } if ((t2 += dt) > 1.4 && (wide || P.tab == 'look')) { t2 = 0; grab() }

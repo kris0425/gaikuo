@@ -17,7 +17,7 @@ export const MEGA = [
   { key: 'glow', name: '城市夜景', ico: 'moon', unlock: 6, months: 12, cost: s => k1(300000 + 250 * houses(s)), up: 2600, fx: { tour: .4, shop: .05, pow: .03 }, mood: .01, desc: '高樓和橋裝上會變色的燈，每天晚上八點有燈光秀。', good: '觀光收入多四成，店家收入多半成' }];
 export const MG = Object.fromEntries(MEGA.map(m => [m.key, m]));
 // 後五項是真的蓋一座：規則和一般公共設施一樣（目錄在 data.js），這裡管完工、全市的影響、幫忙找地
-export const GRAND = CATALOG.filter(c => c.grand), GR = Object.fromEntries(GRAND.map(c => [c.key, c])), TEN = MEGA.length + GRAND.length;
+export const GRAND = CATALOG.filter(c => c.grand === 1), CENT = CATALOG.filter(c => c.grand === 2) /* 世紀工程：十大建設之後的另一章，自己算幾項、自己慶祝 */, GR = Object.fromEntries([...GRAND, ...CENT].map(c => [c.key, c])), TEN = 10 /* 完成十項就是「十大建設」 */, ALL = MEGA.length + GRAND.length;
 
 export function mixMega(Sim) {
   const P = {
@@ -40,12 +40,12 @@ export function mixMega(Sim) {
     _megaDay() {
       for (const k of this._mgo || []) { const x = this.life.mega[k], m = MG[k]; x.p = Math.round((x.p + (this.sandbox ? m.months / 2 : 1) / (m.months * DAYS_MONTH)) * 1e6) / 1e6; if (x.p < .99999) continue; x.p = 1; x.d = this.day; this._ad = true; this._tally(); this.emit('mega', { k, done: true }) } this._mgo = null },
     _megaFx(m) { const M = this.life.mega; let v = 0; for (const k in M) if (M[k].d && MG[k]) { for (const f in MG[k].fx) m[f] = (m[f] || 0) + MG[k].fx[f]; v += MG[k].mood } const G = this._gd = this._grands(); for (const k in G) if (G[k].progress >= 1) { for (const f in GR[k].fx) m[f] = (m[f] || 0) + GR[k].fx[f]; v += GR[k].mood } return v },
-    // —— 五座大型建設 ——
+    // —— 大型建設和世紀工程：真的蓋一座 ——
     _grands() { const o = {}; for (const b of this.buildings.values()) if (b._c && b._c.grand) o[b.type] = b; return o },
-    get grandDone() { const G = this._grands(); let n = 0; for (const k in G) if (G[k].progress >= 1) n++; return n },
+    _built(t) { const G = this._grands(); let n = 0; for (const k in G) if (G[k].progress >= 1 && GR[k].grand === t) n++; return n }, get grandDone() { return this._built(1) }, get centDone() { return this._built(2) },
     grandView(k) { const m = GR[k], b = this._grands()[k], S = this.stats; return { m, b, st: b ? b.progress >= 1 ? 'done' : 'work' : !this.unlocked(k) ? 'lock' : this.sandbox || S.money >= m.cost ? 'ready' : 'save', p: b ? b.progress : 0, cost: m.cost, left: Math.max(1, Math.ceil((1 - (b ? b.progress : 0)) * (this.sandbox ? 20 : m.days) / DAYS_MONTH)), short: Math.max(0, m.cost - S.money) } },
-    // 每天看一下：第一次完工就慶祝；十項都好了再慶祝一次
-    _grandDay() { const G = this._gd || {}, L = this.life; for (const k in G) if (G[k].progress >= 1 && !L.grand?.[k]) { (L.grand ||= {})[k] = this.day; this._ad = true; this.emit('grand', { k, n: this.megaDone + this.grandDone }) } if (L.grand && !L.grand.all && this.megaDone + this.grandDone >= TEN) { L.grand.all = this.day; this.emit('grand', { k: 'all', n: TEN }) } },
+    // 每天看一下：第一次完工就慶祝；完成十項、全部蓋好、世紀工程全部蓋好各再慶祝一次
+    _grandDay() { const G = this._gd || {}, L = this.life; for (const k in G) if (G[k].progress >= 1 && !L.grand?.[k]) { (L.grand ||= {})[k] = this.day; this._ad = true; this.emit('grand', { k, n: GR[k].grand === 2 ? this.centDone : this.megaDone + this.grandDone }) } if (L.grand && !L.grand.all && this.megaDone + this.grandDone >= TEN) { L.grand.all = this.day; this.emit('grand', { k: 'all', n: TEN }) } if (L.grand && !L.grand.more && this.megaDone + this.grandDone >= ALL) { L.grand.more = this.day; this.emit('grand', { k: 'more', n: ALL }) } if (L.grand && !L.grand.cent && this.centDone >= CENT.length) { L.grand.cent = this.day; this.emit('grand', { k: 'cent', n: CENT.length }) } },
     // 背後三排要幾乎都是水，貨輪才停得進來
     quayOk(x, z, w, d, rot) { const r = rot + 2 & 3, [a, b, m, n] = r === 0 ? [x, z + d, w, 3] : r === 1 ? [x + w, z, 3, d] : r === 2 ? [x, z - 3, w, 3] : [x - 3, z, 3, d]; let v = 0; for (let j = b; j < b + n; j++) for (let i = a; i < a + m; i++) if (i >= 0 && j >= 0 && i < N && j < N && this.terrain[j * N + i] === W && !this.road[j * N + i] && !this.elev[j * N + i]) v++; return v >= m * n * .9 },
     // 幫忙找地：放得下、正面有路、拆得少、離市中心近。最多給 max 個，彼此隔開
@@ -55,5 +55,5 @@ export function mixMega(Sim) {
       for (let far = 0; far < 2 && !L.length; far++) for (let rot = 0; rot < 4; rot++) { /* 先找路邊；都沒有才找還沒有路的地方 */ const w = rot & 1 ? c.d : c.w, d = rot & 1 ? c.w : c.d; for (let z = 0; z + d <= N; z++) for (let x = 0; x + w <= N; x++) { if (q(bad, x, z, w, d)) continue; const v = q(wet, x, z, w, d); if (v > w * d * (c.fill || 0)) continue; const f = rot === 0 ? q(rd, x, z + d, w, 1) : rot === 1 ? q(rd, x + w, z, 1, d) : rot === 2 ? q(rd, x, z - 1, w, 1) : q(rd, x - 1, z, 1, d); if (!f !== !!far || c.quay && !this.quayOk(x, z, w, d, rot)) continue; const n = q(old, x, z, w, d); L.push([n * 1.4 + v * .2 + Math.hypot(x + w / 2 - h.x, z + d / 2 - h.z) * .7 - f * .4, x, z, w, d, rot, n, far]) } }
       L.sort((a, b) => a[0] - b[0]); for (const [, x, z, w, d, rot, n, far] of L) { if (O.length >= max) break; if (O.some(o => Math.hypot(o.x + o.w / 2 - x - w / 2, o.z + o.d / 2 - z - d / 2) < 7)) continue; if (this._site(c, x, z, w, d, rot, null, []).reason) continue; O.push({ x, z, w, d, rot, n, far }) } return O },
     // 錢夠了就提醒一下
-    _megaTip(add) { if (this.sandbox || this.megaBusy) return; const S = this.stats; for (const m of MEGA) { const v = this.megaView(m.key); if (v.st === 'ready' && S.money > v.pay * 3 && S.net > v.pay * .45) { add(29, 'mega', 'good', `市庫有餘力，可以推動「${m.name}」了`, undefined, undefined, { open: ['office', 'mega'], label: '去看看' }); return } } for (const m of GRAND) { const v = this.grandView(m.key); if (v.st === 'ready' && S.money > v.cost * 1.2 && S.net > m.upkeep * 1.5) { add(29, 'mega', 'good', `市庫有餘力，可以蓋「${m.name}」了`, undefined, undefined, { open: ['office', 'mega'], label: '去看看' }); return } } } };
+    _megaTip(add) { if (this.sandbox || this.megaBusy) return; const S = this.stats; for (const m of MEGA) { const v = this.megaView(m.key); if (v.st === 'ready' && S.money > v.pay * 3 && S.net > v.pay * .45) { add(29, 'mega', 'good', `市庫有餘力，可以推動「${m.name}」了`, undefined, undefined, { open: ['office', 'mega'], label: '去看看' }); return } } for (const m of [...GRAND, ...CENT]) { const v = this.grandView(m.key); if (v.st === 'ready' && S.money > v.cost * 1.2 && S.net > m.upkeep * 1.5) { add(29, 'mega', 'good', `市庫有餘力，可以蓋「${m.name}」了`, undefined, undefined, { open: ['office', 'mega'], label: '去看看' }); return } } } };
   for (const k of Object.getOwnPropertyNames(P)) Object.defineProperty(Sim.prototype, k, Object.getOwnPropertyDescriptor(P, k)) }
