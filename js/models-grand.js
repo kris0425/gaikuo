@@ -15,14 +15,14 @@ const W = '#ffffff', PL = 'plain', S = Math.sin, C = Math.cos, TAU = Math.PI * 2
 // 岸邊的擋土牆：基地伸進水裡的時候看得到
 const skirt = (k, w, d, c = '#bdb8ac') => k.keep(() => k.box(0, -4.6, 0, w, 4.66, d, 'conc', c, { skip: 'td' }));
 // 有厚度的板子（機翼、尾翼）：四個角照順序，t 厚度
-const fin = (k, a, b, c, d, t, col, L = PL) => k.part(() => {
+export const fin = (k, a, b, c, d, t, col, L = PL) => k.part(() => {
   const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - a[0], d[1] - a[1], d[2] - a[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1, o = (p, s) => [p[0] + n[0] / l * t / 2 * s, p[1] + n[1] / l * t / 2 * s, p[2] + n[2] / l * t / 2 * s], P = [a, b, c, d];
   k.q(o(a, 1), o(b, 1), o(c, 1), o(d, 1), L, col); k.q(o(d, -1), o(c, -1), o(b, -1), o(a, -1), L, shade(col, .9)); for (let i = 0; i < 4; i++) { const p = P[i], q = P[(i + 1) % 4]; k.q(o(p, -1), o(q, -1), o(q, 1), o(p, 1), PL, shade(col, .95)) } });
 // 沿 z 的旋轉體：prof＝[[z, 半徑, 中心高], …]，f(第幾圈, 第幾格) 給顏色
-const body = (k, prof, n, f) => k.part(() => { const m = k.lod ? 6 : n; for (let i = 0; i + 1 < prof.length; i++) { const [z0, r0, y0] = prof[i], [z1, r1, y1] = prof[i + 1], sl = (r0 - r1) / (z1 - z0 || 1), l = Math.hypot(1, sl); for (let j = 0; j < m; j++) { const a = j / m * TAU, b = (j + 1) / m * TAU, col = f(i, (j + .5) / m), V = (z, r, y, t) => k.v(S(t) * r, y + C(t) * r, z, S(t) / l, C(t) / l, sl / l, 0, 0, col, 0), p = V(z0, r0, y0, a), q = V(z0, r0, y0, b), s = V(z1, r1, y1, b), t = V(z1, r1, y1, a); k.i.push(p, s, q, p, t, s) } } });
+export const body = (k, prof, n, f) => k.part(() => { const m = k.lod ? 6 : n; for (let i = 0; i + 1 < prof.length; i++) { const [z0, r0, y0] = prof[i], [z1, r1, y1] = prof[i + 1], sl = (r0 - r1) / (z1 - z0 || 1), l = Math.hypot(1, sl); for (let j = 0; j < m; j++) { const a = j / m * TAU, b = (j + 1) / m * TAU, col = f(i, (j + .5) / m), V = (z, r, y, t) => k.v(S(t) * r, y + C(t) * r, z, S(t) / l, C(t) / l, sl / l, 0, 0, col, 0), p = V(z0, r0, y0, a), q = V(z0, r0, y0, b), s = V(z1, r1, y1, b), t = V(z1, r1, y1, a); k.i.push(p, s, q, p, t, s) } } });
 const LIN = c => shade(c, 1); // 十六進位 → 模型用的顏色
 // 高燈桿
-const mast = (k, x, z, h = 19) => { k.tube([x, 0, z], [x, h, z], .24, 6, PL, '#c3cace', .13); k.d(() => { k.box(x, h, z, 3.2, .3, .5, PL, '#8d979c', { skip: '' }); k.as(FX.NIGHT, () => { for (const a of [-1.1, 0, 1.1]) k.box(x + a, h - .16, z, .8, .16, .9, 'emit', '#fff1d0', { skip: 't' }) }) }) };
+export const mast = (k, x, z, h = 19) => { k.tube([x, 0, z], [x, h, z], .24, 6, PL, '#c3cace', .13); k.d(() => { k.box(x, h, z, 3.2, .3, .5, PL, '#8d979c', { skip: '' }); k.as(FX.NIGHT, () => { for (const a of [-1.1, 0, 1.1]) k.box(x + a, h - .16, z, .8, .16, .9, 'emit', '#fff1d0', { skip: 't' }) }) }) };
 // 牌子：z 是牌子的背面
 const sign = (k, x, y, z, w, s) => signH(k, x, y, z, w, w / 4, SPR[s], .4);
 
