@@ -4,7 +4,7 @@ const dark = (c, k = .84) => { const n = parseInt(c.slice(1), 16), f = s => Math
 
 // 臉：o.eye 眼睛（dot 睜眼、arc 笑瞇瞇）、o.mouth、o.brow 眉色、o.jaw 下巴寬
 function head(o) {
-  const s = SK[o.skin || 0], d = dark(s, .86), j = o.jaw || 15, k = o.kid ? 3 : 0, y = 58 + k, eye = o.eye || 'dot', x = o.kid ? 9.500 : 8.800; let r = P(`M42 74h16v18q-8 7-16 0z`, d) + E(29.500, y + 1, 4, 5.500, s) + E(70.500, y + 1, 4, 5.500, s) + E(29.500, y + 1.500, 1.800, 3, d) + E(70.500, y + 1.500, 1.800, 3, d);
+  const s = SK[o.skin || 0], d = dark(s, .86), k = o.kid ? 3 : 0, y = 58 + k, eye = o.eye || 'dot', x = o.kid ? 9.500 : 8.800; let r = P(`M42 74h16v18q-8 7-16 0z`, d) + E(29.500, y + 1, 4, 5.500, s) + E(70.500, y + 1, 4, 5.500, s) + E(29.500, y + 1.500, 1.800, 3, d) + E(70.500, y + 1.500, 1.800, 3, d);
   r += P(`M30 48C30 34 39 28 50 28s20 6 20 20v12C70 72 61 ${82 - k} 50 ${82 - k}S30 72 30 60z`, s); r += E(38.500, y + 8.500, 4.200, 2.600, '#e8795f', ' opacity=".28"') + E(61.500, y + 8.500, 4.200, 2.600, '#e8795f', ' opacity=".28"');
   const br = o.brow || '#3a2c26', by = y - 7.500; r += L(`M${50 - x - 4} ${by + .8}q4-2.200 7.500-.4M${50 + x - 3.500} ${by + .4}q3.500-1.800 7.500.4`, br, o.kid || o.fem ? 1.500 : 2.100);
   r += eye == 'arc' ? L(`M${50 - x - 3.500} ${y + .8}q3.500-3.600 7 0M${50 + x - 3.500} ${y + .8}q3.500-3.600 7 0`, '#3a2c26', 1.900) : E(50 - x, y, 2.100, 2.700, '#2b2320') + E(50 + x, y, 2.100, 2.700, '#2b2320') + C(50 - x + .7, y - 1, .75, '#fff') + C(50 + x + .7, y - 1, .75, '#fff') + (o.fem ? L(`M${50 - x - 3.200} ${y - 1.600}l1.500 .9M${50 + x + 3.200} ${y - 1.600}l-1.500 .9`, '#2b2320', 1.100) : '');
@@ -29,4 +29,3 @@ const WHO = {
   runner: ['#ffc27a', '#ffe2bc', () => body(SK[1], P('M30 91 40 87q10 14 20 0l10 4q-6 12-4 31H34q2-19-4-31z', '#2f6fd0') + L('M37 88.500q0 12-4 18M63 88.500q0 12 4 18', '#ffd84a', 2)) + head({ skin: 1, mouth: 'open', brow: '#1f1a18' }) + P('M29 51C25 33 30 26 36 25l-1-6 8 3 2-7 7 6 5-6 3 7 7-2-1 6c7 2 9 10 5 25l-3-5H32z', '#1f1a18') + P('M29.500 41q20.500-6 41 0v6q-20.500-6-41 0z', '#e8492f') + L('M29.500 62q-1 14 6 26M70.500 62q1 14-6 26', '#fff', 1.500) + C(29.500, 60.500, 2, '#fff') + C(70.500, 60.500, 2, '#fff')] };
 
 let n = 0; export function face(k) { const w = WHO[k] || WHO.man, id = 'fc' + n++; return `<svg viewBox="0 0 100 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${w[0]}"/><stop offset="1" stop-color="${w[1]}"/></linearGradient><rect width="100" height="120" fill="url(#${id})"/><circle cx="50" cy="56" r="42" fill="#fff" opacity=".28"/>${w[2]()}</svg>` }
-export const FACES = Object.keys(WHO);

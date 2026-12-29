@@ -1,10 +1,10 @@
 // 大建設的後十五項：水庫大壩、國際醫學城、大學城、國際賽車場、超級購物城、電影城、郵輪碼頭、造船廠、太陽能塔電廠、流行音樂中心、山海大佛、中央公園、室內滑雪場、水上樂園、防災指揮中心。
 // 和 models-grand.js 同一套寫法：函式都是 k，公尺，正面朝 +z，基地中心是原點。賽車和郵輪由 world-grand.js 擺位置。
-import { ground, tank, garden, solar, antenna, flagpole, loft, spin, bush, tree, carP, CARC, FX, SPR, shade, mixc, rect } from './models-parts.js';
+import { ground, garden, solar, antenna, flagpole, spin, tree, carP, CARC, FX, SPR, shade, mixc, rect } from './models-parts.js';
 import { inset } from './models-kit.js';
 import { people, veh, lamps, trees, benches, blob2, hedge, court, oval } from './models-svc.js';
 import { glow, hip, arches } from './models-town.js';
-import { hw, gw, rim, rail, kit, lob } from './models-town2.js';
+import { hw, gw, rim, lob } from './models-town2.js';
 import { jet } from './models-civic.js';
 import { bow, vault, saw } from './models-big.js';
 import { skin, band, sph, ringO, halo, steps } from './models-mark.js';
@@ -19,7 +19,7 @@ function dam(k) {
   const X = 80, Z = 56, H = 27, WY = 23.4, CN = '#dfddd4'; ground(k, 160, 112, 'grass', '#eaf3d8'); const n = k.lod ? 8 : 24;
   // 三面的山坡把水圍起來
   const G = '#dbe8bd', G2 = '#cfdfae', bx = 60, bz = -40; k.keep(() => { k.q([-X, .1, -Z], [-X, .1, 14], [-bx, H, 2], [-bx, H, bz], 'grass', G2); k.q([X, .1, 14], [X, .1, -Z], [bx, H, bz], [bx, H, 2], 'grass', G2); k.q([X, .1, -Z], [-X, .1, -Z], [-bx, H, bz], [bx, H, bz], 'grass', G); for (const s of [-1, 1]) { const a = [s * X, .1, 14], b = [s * 52, .1, 17], c = [s * bx, H, 2]; s > 0 ? k.t(b, a, c, 'grass', G) : k.t(a, b, c, 'grass', G) } });
-  k.keep(() => { const I = [[-bx, bz], [bx, bz], [bx, 2], [-bx, 2]], i = 5; k.q([-bx, H, 2], [-bx + i, WY, 0], [-bx + i, WY, bz + i], [-bx, H, bz], 'stone', '#c9bfa6'); k.q([bx - i, WY, 0], [bx, H, 2], [bx, H, bz], [bx - i, WY, bz + i], 'stone', '#c9bfa6'); k.q([-bx + i, WY, bz + i], [bx - i, WY, bz + i], [bx, H, bz], [-bx, H, bz], 'stone', '#c9bfa6') }); k.as(FX.OFF, () => k.keep(() => k.flat(-bx + 3, bz + 3, bx - 3, 2.9, WY + .1, 'water', '#cfe6e2')));
+  k.keep(() => { const i = 5; k.q([-bx, H, 2], [-bx + i, WY, 0], [-bx + i, WY, bz + i], [-bx, H, bz], 'stone', '#c9bfa6'); k.q([bx - i, WY, 0], [bx, H, 2], [bx, H, bz], [bx - i, WY, bz + i], 'stone', '#c9bfa6'); k.q([-bx + i, WY, bz + i], [bx - i, WY, bz + i], [bx, H, bz], [-bx, H, bz], 'stone', '#c9bfa6') }); k.as(FX.OFF, () => k.keep(() => k.flat(-bx + 3, bz + 3, bx - 3, 2.9, WY + .1, 'water', '#cfe6e2')));
   // 弧形的壩：下面寬、上面窄
   const F = (u, v) => { const x = -bx + 2 * bx * u, b = 11 * (1 - (x / bx) ** 2); return [x * (1 - .06 * (1 - v)), .1 + (H + .1) * v, 3 + b * .5 + 13 * Math.pow(1 - v, 1.7)] }; k.as(FX.FLOOD, () => k.keep(() => skin(k, F, n, 5, 'conc', (u, v, i, j) => (i + j) % 2 ? CN : '#d5d3ca', { tile: 1, lu: 8, lv: 3, U: 14, V: 4 }))); const cr = Array.from({ length: n + 1 }, (_, i) => { const p = F(i / n, 1); return [p[0], p[2]] });
   k.keep(() => k.part(() => { for (let i = 0; i < n; i++) { const [a, b] = cr[i], [c, d] = cr[i + 1]; k.q([a, H + .2, b + .6], [c, H + .2, d + .6], [c, H + .2, d - 5.4], [a, H + .2, b - 5.4], 'asph', '#e2e2de'); k.wall(c, d - 5.4, a, b - 5.4, WY - 2, H + 1.3, 'conc', CN); k.wall(a, b + .6, c, d + .6, H - 1, H + 1.3, 'conc', WH); k.wall(c, d + .4, a, b + .4, H + .2, H + 1.3, 'conc', WH) } }));
@@ -53,7 +53,7 @@ const heli = (k, x, y, z, a) => k.at(x, y, z, a, () => { k.blob(0, 1.7, .6, 1.3,
 
 // ==== 大學城 10×7 ====
 function unicity(k) {
-  const BR = '#d98f6a', CR = '#f3ead8', RF = '#5f7f78'; ground(k, 160, 112, 'grass', '#e9f3d6'); k.flat(-6, 6, 6, 56, .12, 'pave', '#efe6d4'); k.flat(-80, 47, 80, 56, .11, 'pave', '#eae3d4'); k.flat(-58, 8, 58, 14, .125, 'pave', '#efe6d4'); k.part(() => k.cap(ring(k.lod ? 12 : 30, 12, .5, 0, 24), .15, 'pave', '#f5eddf'));
+  const CR = '#f3ead8', RF = '#5f7f78'; ground(k, 160, 112, 'grass', '#e9f3d6'); k.flat(-6, 6, 6, 56, .12, 'pave', '#efe6d4'); k.flat(-80, 47, 80, 56, .11, 'pave', '#eae3d4'); k.flat(-58, 8, 58, 14, .125, 'pave', '#efe6d4'); k.part(() => k.cap(ring(k.lod ? 12 : 30, 12, .5, 0, 24), .15, 'pave', '#f5eddf'));
   // 紅磚大樓：拱廊、窗、斜屋頂
   const hall = (x, z, w, d, h, ry = 0) => k.at(x, 0, z, ry, () => { k.as(FX.WIN, () => k.keep(() => hw(k, box(0, 0, w, d), 5, h, 'univF', '#f4d4c0', 3.4))); k.keep(() => k.poly(box(0, 0, w, d), .1, 5, 'stone', CR)); arches(k, -w / 2, w / 2, d / 2 + .5, .1, 5, Math.round(w / 4.6), { c: CR, n: 5 }); k.d(() => k.flat(-w / 2, d / 2 - .2, w / 2, d / 2 + .5, 5, PL, CR)); rim(k, box(0, 0, w, d), h, .9, .7, CR, 1); hip(k, 0, h + .3, 0, w, d, d * .32, 'jtile', RF) });
   hall(-46, -4, 44, 14, 17); hall(46, -4, 44, 14, 17); hall(-68, 28, 26, 12, 13, PI / 2); hall(68, 28, 26, 12, 13, -PI / 2);
@@ -106,7 +106,7 @@ const torus2 = (k, x, y, z, R, r, n, m, c, L = PL) => skin(k, (u, v) => { const 
 
 // ==== 電影城 8×6 ====
 function cinepark(k) {
-  const NV = '#1b1d3a', RD = '#c8322a', CR = '#f1e4cc'; ground(k, 128, 96, 'pave', '#ece6da'); k.flat(-5, -8, 5, 48, .12, 'asph', '#d5d5d2');
+  const RD = '#c8322a', CR = '#f1e4cc'; ground(k, 128, 96, 'pave', '#ece6da'); k.flat(-5, -8, 5, 48, .12, 'asph', '#d5d5d2');
   // 四座攝影棚：大圓頂鐵皮屋
   for (const [x, z, c, i] of [[-44, -32, '#d8b98a', 1], [-14, -32, '#c9a77c', 2], [16, -32, '#d8b98a', 3], [46, -32, '#c9a77c', 4]]) { k.keep(() => { k.poly(box(x, z, 27, 26), .1, 12, 'rib', shade(c, 1.05)); vault(k, x - 13.5, x + 13.5, z, 13.4, 12, 6, 8, 'tin', '#b9c4c8', { a: .12 }); k.d(() => k.box(x, .1, z + 13.1, 8, 8, .4, PL, RD, { skip: 'bd' })) }); k.as(FX.LIT, () => k.d(() => { for (let q = 0; q < i; q++) k.box(x + 9 + (q % 2) * 2 - 1, 8 - (q >> 1) * 2, z + 13.2, 1.2, 1.2, .3, 'emit', '#ffd84a') })) }
   // 片場老街：左邊西部小鎮，右邊大都市
@@ -250,7 +250,7 @@ function waterpk(k) {
 
 // ==== 防災指揮中心 6×5 ====
 function safehq(k) {
-  const RD = '#d8322a', BL = '#1f4f8f', OR = '#f28a3c'; ground(k, 96, 80, 'pave', '#e6e8e6', [-30, -30, 34, 12]);
+  const RD = '#d8322a', OR = '#f28a3c'; ground(k, 96, 80, 'pave', '#e6e8e6', [-30, -30, 34, 12]);
   // 主樓：底下架高，圓形的指揮大廳，上面是觀測塔
   const P = ring(k.lod ? 14 : 36, 20, .5, -10, -10); lob(k, P, .1, 6, { all: 1, u: 5 }); k.as(FX.WIN, () => k.keep(() => gw(k, P, 6, 17, 'gB', '#d6e8f2'))); for (const y of [6, 11.4, 17]) rim(k, P, y, 1.3, 1, y == 11.4 ? OR : WH, 1); k.deck(P, 17.2, 1.1, 'roofc', '#cfd6d9', WH); k.as(FX.NIGHT, () => k.poly(ring(36, 21.5, .5, -10, -10), 11.2, 11.6, 'emit', '#ffb060')); k.as(FX.FLOOD, () => k.keep(() => k.cyl(-10, 17, -12, 4.4, 3.4, 26, k.lod ? 8 : 18, 'conc', '#eceeea', { cap: '' }))); k.cyl(-10, 41, -12, 4, 8, 3, 20, PL, WH, { cap: '' }); k.as(FX.LIT, () => k.keep(() => k.cyl(-10, 44, -12, 8, 8.6, 4, k.lod ? 8 : 20, 'gC', '#d6eef8', { cap: '' }))); k.cyl(-10, 48, -12, 9.4, 9, 1, 20, PL, OR, { cap: 'td' });
   // 雷達球、轉動的天線、碟子

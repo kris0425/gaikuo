@@ -2,7 +2,7 @@
 // 拉的時候會自己接上附近的軌道、自己設站、自己分出行車路線。只跟軌道有關：沒有軌道的城市完全不受影響。
 import { N, T, RAILS, RAILC, MILESTONES, CAT, ix, inMap } from './data.js';
 import { nb } from './sim-elev.js';
-const NN = N * N, ON = 128, none = () => { }, fmt = v => Math.round(v).toLocaleString('en-US'), r2 = v => Math.round(v), clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
+const NN = N * N, ON = 128, none = () => { }, fmt = v => Math.round(v).toLocaleString('en-US'), r2 = v => Math.round(v);
 export const bits = v => (v & 1) + (v >> 1 & 1) + (v >> 2 & 1) + (v >> 3 & 1); // 接了幾個方向（位元 0–3：+z、+x、−z、−x）
 export const axis = v => (v & 15) === 5 ? 0 : (v & 15) === 10 ? 1 : -1; // 直的一格：0 沿 z、1 沿 x；轉彎、岔路、盡頭是 -1
 const dirOf = (i, j) => j - i === N ? 0 : j - i === 1 ? 1 : i - j === N ? 2 : 3, BRIDGE = 1.5, XFER = 4; // 水上的造價倍數；兩種車站隔幾格以內可以轉乘

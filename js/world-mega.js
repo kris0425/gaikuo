@@ -8,13 +8,13 @@ import { husk } from './world-warm.js';
 import { ss } from './world-util.js';
 const KEYS = ['ave', 'ug', 'bank', 'roof', 'glow'], INF = 1e9;
 export function createMega(W) {
-  const { sim } = W, R = {}, O = {}; let far = 0, wait = 0;
+  const { sim } = W, R = {}, O = {}; let wait = 0;
   const mid = k => { const m = sim.life.mega?.[k], c = sim.map.center; return m && m.x != null ? m : c };
   const dist = (k, x, z) => { const c = O[k] || mid(k); return Math.hypot(x - c.x, z - c.z) };
   // 城市有多大：離中心最遠的那條路
   function size(k) { let f = 8; for (let z = 0, i = 0; z < N; z++) for (let x = 0; x < N; x++, i++) if (sim.road[i] && !sim.fixed[i]) { const d = dist(k, x, z); if (d > f) f = d } return f }
   // 推到離中心幾格：兩格兩格往外走，路面才不用每天重做。完工就是整張地圖
-  const reach = k => { const p = sim.megaAt(k); return p >= 1 ? INF : !sim.life.mega?.[k] ? 0 : 2 + Math.floor(p * (far = size(k)) / 2) * 2 };
+  const reach = k => { const p = sim.megaAt(k); return p >= 1 ? INF : !sim.life.mega?.[k] ? 0 : 2 + Math.floor(p * size(k) / 2) * 2 };
   for (const k of KEYS) { O[k] = mid(k); R[k] = reach(k) }
   const at = (k, x, z) => { const r = R[k]; return r > 0 && (r === INF || dist(k, x, z) < r) };
   let lamp = 0; function step() {

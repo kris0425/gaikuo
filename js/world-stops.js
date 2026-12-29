@@ -1,7 +1,7 @@
 // 公車服務：每一站停哪一格路、班車從哪裡開來、誰在等車、上車與下車。只是畫面，不影響模擬。
 import { N, CELL, HALF, FLAG, ix, inMap } from './data.js';
 import { HW } from './world-roads.js';
-import { clamp, lerp, ss } from './world-util.js';
+import { clamp, lerp } from './world-util.js';
 const D = [[0, 1], [1, 0], [0, -1], [-1, 0]], STEP = [N, 1, -N, -1], KIND = { bus: 1, depot: 1 }, DOOR = 4.9, EXIT = -.3, HALFW = 1.5; // 前門、後門離車身中心多遠（往車頭為正）；車身半寬
 const mid = v => (v + .5) * CELL - HALF, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const up = b => b && KIND[b.type] && b.progress >= 1, frontCell = b => { const [dx, dz] = D[b.rot]; return [b.x + (b.w >> 1) + (dx > 0 ? b.w - (b.w >> 1) : dx < 0 ? -(b.w >> 1) - 1 : 0), b.z + (b.d >> 1) + (dz > 0 ? b.d - (b.d >> 1) : dz < 0 ? -(b.d >> 1) - 1 : 0)] };

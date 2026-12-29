@@ -1,12 +1,12 @@
 // 地標之二：大摩天輪、棒球場、展覽館、博物院。函式都是 k，公尺，正面朝 +z，基地中心是原點
-import { ground, patch, tank, stair, planter, bush, tree, signH, garden, solar, antenna, flagpole, fence, wallB, lathe, spin, uvq, bigWheel, gondola, FX, SPR, shade, mixc, rect } from './models-parts.js';
-import { ngon, inset } from './models-kit.js';
+import { ground, patch, stair, planter, tree, signH, garden, antenna, flagpole, wallB, lathe, uvq, bigWheel, gondola, FX, SPR, shade } from './models-parts.js';
+import { inset } from './models-kit.js';
 import { people, veh, lamps, trees, benches, blob2, hedge } from './models-svc.js';
-import { pane, glow, sun } from './models-town.js';
-import { gw, rim, rail, lob, cir, ferris } from './models-town2.js';
+import { glow, sun } from './models-town.js';
+import { gw, rim, rail, lob, ferris } from './models-town2.js';
 import { ring, jet } from './models-civic.js';
 import { bow } from './models-big.js';
-import { skin, sheet, steps, halo, ringO, band, guard, sph, coin } from './models-mark.js';
+import { skin, steps, band, guard, sph, coin } from './models-mark.js';
 const W = '#ffffff', PL = 'plain', S = Math.sin, C = Math.cos, TAU = Math.PI * 2, GOLD = '#f2c14e';
 
 // ==== 大摩天輪：立在兩層樓的商場頂上 ====
@@ -53,7 +53,7 @@ function stadium(k) {
   // 球員
   people(k, [[HM[0] - 1, HM[1] - .2, 0], [HM[0], HM[1] - 2.4, 0], [0, HM[1] + 8, 3.14], [7.4, HM[1] + 9.4, 3.9], [3.6, HM[1] + 14.6, 3.4], [-3.8, HM[1] + 14.4, 2.9], [-7.6, HM[1] + 9.2, 2.4], [-13, 9, 2.7], [0, 15.4, 3.14], [13, 8.6, 3.6], [8.4, HM[1] + 7.2, 5.5]], { y: .2, who: ['runner', 'man2', 'runner', 'runner2'], arm: 0 });
   // 廣場：大棒球、球棒、售票口
-  const bx = 29.4, bz = 31; k.box(bx, .1, bz, 7, .9, 6, 'stone', '#dfe0dc', { skip: 'd' }); k.box(bx + 5.6, .1, bz + 2.2, 1.7, .9, 1.7, 'stone', '#dfe0dc', { skip: 'd' }); sph(k, bx, 4.4, bz, 3.5, 24, PL, W, { m: 12, lu: 7, lv: 4 }); k.d(() => { for (const s of [-1, 1]) { let p = null; for (let i = 0; i <= 22; i++) { const t = i / 22 * TAU, a = [S(t) * 1.02, s * (1.06 + .34 * C(2 * t)), C(t) * 1.02], l = Math.hypot(...a), q = [bx + a[1] / l * 3.53, 4.4 + a[0] / l * 3.53, bz + a[2] / l * 3.53]; if (p) k.tube(p, q, .06, 3, PL, RD); if (i % 1 == 0) { const m = [q[0] - bx, q[1] - 4.4, q[2] - bz]; k.tube([q[0] - .3, q[1] + .16, q[2]], [q[0] + .3, q[1] - .16, q[2]], .07, 3, PL, RD) } p = q } } lathe(k, bx + 5.6, 1, bz + 2.2, [[.34, 0], [.42, .2], [.24, .5], [.26, 3], [.55, 6], [.62, 7.6], [.36, 8.2], [.05, 8.3]], 12, 'wood', '#f0cf9a') });
+  const bx = 29.4, bz = 31; k.box(bx, .1, bz, 7, .9, 6, 'stone', '#dfe0dc', { skip: 'd' }); k.box(bx + 5.6, .1, bz + 2.2, 1.7, .9, 1.7, 'stone', '#dfe0dc', { skip: 'd' }); sph(k, bx, 4.4, bz, 3.5, 24, PL, W, { m: 12, lu: 7, lv: 4 }); k.d(() => { for (const s of [-1, 1]) { let p = null; for (let i = 0; i <= 22; i++) { const t = i / 22 * TAU, a = [S(t) * 1.02, s * (1.06 + .34 * C(2 * t)), C(t) * 1.02], l = Math.hypot(...a), q = [bx + a[1] / l * 3.53, 4.4 + a[0] / l * 3.53, bz + a[2] / l * 3.53]; if (p) k.tube(p, q, .06, 3, PL, RD); if (i % 1 == 0) { k.tube([q[0] - .3, q[1] + .16, q[2]], [q[0] + .3, q[1] - .16, q[2]], .07, 3, PL, RD) } p = q } } lathe(k, bx + 5.6, 1, bz + 2.2, [[.34, 0], [.42, .2], [.24, .5], [.26, 3], [.55, 6], [.62, 7.6], [.36, 8.2], [.05, 8.3]], 12, 'wood', '#f0cf9a') });
   for (const x of [-31, -25]) { k.box(x, .1, 30, 5, 3.4, 3, PL, WL, { skip: 'd', top: [PL, RD] }); k.d(() => { k.as(FX.LIT, () => k.box(x, 1.3, 31.44, 4, 1.2, .16, 'emit', '#ffe6b0', { skip: 'btd' })); k.box(x, 3.5, 30.4, 5.8, .3, 4.2, PL, RD, { skip: '' }) }) } flagpole(k, -18.6, .1, 33.4, 12); flagpole(k, -15.6, .1, 33.4, 12); flagpole(k, 18.6, .1, 33.4, 12);
   k.flat(-39, 36.4, -9, 39.2, .11, 'grass', W); k.flat(9, 36.4, 39, 39.2, .11, 'grass', W); trees(k, [[-36, 37.8, 6.4], [-29, 38, 6], [-21.4, 37.8, 6.4], [-13, 38, 6], [13, 38, 6], [21.4, 37.8, 6.4], [36.6, 37.6, 6.4], [-37.6, 26, 6], [-36.8, 18.4, 5.6], [37.4, 18.4, 5.6], [36.4, 24.6, 6], [36.8, -36.8, 6], [-36.8, -36.8, 6], [30.4, -37, 5.4], [-30.4, -37, 5.4]], 6.2); lamps(k, [[-7.4, 38.4], [7.4, 38.4], [-22, 34.4], [22, 34.4]]); veh(k, 'bus', 0, 36.2, 1.57);
   people(k, 0, { path: [[-6, 39.4], [-20, 35.6], [-28, 33.6]], n: 7, wide: 1.8, sp: .85, who: ['man', 'girl', 'kid', 'dad', 'man2', 'lady', 'kid2'] }); people(k, [[-31.6, 33, 3.1], [-30.4, 33.1, 3.2], [-25.6, 33, 3], [-24.2, 33.2, 3.3], [26.6, 35.2, 2.9], [28, 35.6, 3.1], [30, 35.4, 3.2]], { who: ['man', 'kid', 'girl', 'office', 'kid2', 'dad', 'lady'], arm: 2 }); k.glow ||= []; glow(k, [0, 0, '#f4f8ff', 30], [-28, 33, '#ffe6c0', 10], [29, 33, '#ffe6c0', 10], [0, 34, '#ffe6c0', 12]) }
@@ -65,7 +65,7 @@ const bear = (k, x, z, s) => k.at(x, .1, z, .12, () => { const B = '#2b2f36', D 
   k.keep(() => { const P = (a, b) => { const y = (b - 4) / 3.7, q = a / 3.2, r = Math.sqrt(Math.max(.02, 1 - y * y - q * q)); return [a, b, -.2 + r * 2.8 + .07] }; for (const s of [-1, 1]) { const L = [[0, 4.9], [.95, 5.65], [1.75, 6.55]]; for (let i = 0; i < 2; i++) { const [a, b] = [L[i], L[i + 1]], w = .72 - i * .14, w2 = i ? .28 : .58, V = [P(s * a[0], a[1] - w), P(s * b[0], b[1] - w2), P(s * b[0], b[1] + .1), P(s * a[0], a[1] + .1)]; s > 0 ? k.q(V[0], V[1], V[2], V[3], PL, W) : k.q(V[1], V[0], V[3], V[2], PL, W) } } });
   e(-3.3, 4.6, .9, .95, 2, 1, 12, D); k.part(() => { for (const [p, q, r] of [[[3, 5.6, .6], [4.6, 7.2, 1.2], .95], [[4.6, 7.2, 1.2], [5, 9, 1.4], .85]]) k.tube(p, q, r, 10, PL, D, r * .92) }); e(5.05, 9.3, 1.4, 1, 1, 1, 12, D); k.d(() => coin(k, 5.05, 9.35, 2.42, .55, T, 12)) }, s);
 function expo(k) {
-  const WL = '#f6f7f6', X0 = -37.4, X1 = 25.6, ZF = 5, ZB = -20, OV = 5.4, N = 48; ground(k, 80, 48, 'pave', '#eef0ee'); const hy = x => 13.4 + 3.6 * C((x - X0) / (X1 - X0) * 3 * TAU + Math.PI) + (x - X0) * .02, px = u => X0 + (X1 - X0) * u;
+  const WL = '#f6f7f6', X0 = -37.4, X1 = 25.6, ZF = 5, ZB = -20, OV = 5.4; ground(k, 80, 48, 'pave', '#eef0ee'); const hy = x => 13.4 + 3.6 * C((x - X0) / (X1 - X0) * 3 * TAU + Math.PI) + (x - X0) * .02, px = u => X0 + (X1 - X0) * u;
   // 波浪屋頂：白色金屬板，波谷是天窗
   k.keep(() => skin(k, (u, v) => { const x = px(u), z = ZF + OV + (ZB - 1 - ZF - OV) * v; return [x, hy(x) + .9 * Math.pow(1 - v, 5) * 1.4, z] }, 60, 6, PL, (u, v, i) => { const q = u * 3 % 1, g = Math.abs(q - .5) > .44; return g && v > .16 ? '#8cc6dc' : W }, { tile: 1, lu: 15, lv: 1 })); k.d(() => { skin(k, (u, v) => { const x = px(1 - u), z = ZF - .2 + (OV + .2) * (1 - v); return [x, hy(x) - .5 + 1.26 * Math.pow(1 - (ZF + OV - z) / 31.4, 5), z] }, 48, 2, 'jwood', '#f6dcb4', { U: 10, V: .8 }); skin(k, (u, v) => { const x = px(u); return [x, hy(x) + .76 + v * .52, ZF + OV + .02] }, 60, 1, PL, '#dfe5e6'); k.as(FX.NIGHT, () => skin(k, (u, v) => { const x = px(u); return [x, hy(x) + .7 + v * .14, ZF + OV + .04] }, 60, 1, 'emit', '#bfe8ff')); /* 屋頂板的接縫：跟著屋面起伏，不會埋進去一半 */ for (let i = 1; i < 60; i += 3) { const x = px(i / 60), P = (q, j) => [x + q, hy(x + q) + 1.26 * Math.pow(1 - j / 6, 5) + .05, ZF + OV + (ZB - 1 - ZF - OV) * j / 6]; for (let j = 0; j < 6; j++) k.q(P(-.08, j), P(.08, j), P(.08, j + 1), P(-.08, j + 1), PL, '#d9dfe1') } });
   // 玻璃正面、側牆、後面的卸貨口

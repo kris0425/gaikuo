@@ -1,8 +1,8 @@
 // 渡輪：岸上的候船室、伸進水裡的棧橋和浮動碼頭、小型雙層交通船。
 // 船頭朝 +z、水面是 y=0；線條的顏色（船公司）擺出去的時候才染，不想被染到的面用 FX.OFF、FX.CABIN。
-import { ground, patch, planter, tree, bush, signH, scooters, flagpole, FX, SPR, shade } from './models-parts.js';
+import { ground, patch, planter, tree, bush, signH, scooters, flagpole, FX, SPR } from './models-parts.js';
 import { shore, shoreReach, quay, GAPS, rail, lampPost, WY } from './models-water.js';
-const PL = 'plain', W = '#ffffff', NAVY = '#1c5f9a', SEA = '#2b87b8', DARK = '#2a3136', STEELC = '#dfe6e8', ORNG = '#ee6c23', WOOD = '#c79a62';
+const PL = 'plain', W = '#ffffff', NAVY = '#1c5f9a', SEA = '#2b87b8', DARK = '#2a3136', ORNG = '#ee6c23', WOOD = '#c79a62';
 // 碼頭的尺寸：棧橋面多高、浮台面多高、浮台半長與寬、活動便橋多長；船靠岸時離浮台內側多遠
 export const PIER = { y: .28, py: WY + .66, half: 9.5, deep: 6.2, ramp: 8, berth: 9.35 };
 // 船：船長的一半、半寬、甲板高、上層甲板高、總高；座位 [x, z]

@@ -4,7 +4,7 @@ export const T = { LAND: 0, WATER: 1, HILL: 2 };
 export const ROAD = { NONE: 0, STREET: 1, AVENUE: 2, HIGHWAY: 3 };
 export const ZONE = { NONE: 0, RL: 1, RH: 2, CL: 3, CH: 4, IN: 5, OF: 6 };
 export const ix = (x, z) => z * N + x, inMap = (x, z) => x >= 0 && z >= 0 && x < N && z < N;
-export const cx2w = c => (c + .5) * CELL - HALF, w2c = w => Math.floor((w + HALF) / CELL);
+export const cx2w = c => (c + .5) * CELL - HALF;
 // 不規則的基地：b.cut 記外框裡哪幾格不是這棟的（見 sim-lot.js）。own 問某一格是不是它的
 export const lotBit = (b, x, z) => { const X = x - b.x, Z = z - b.z, r = b.rot & 3, p = r === 0 ? X : r === 1 ? b.d - 1 - Z : r === 2 ? b.w - 1 - X : Z, q = r === 0 ? b.d - 1 - Z : r === 1 ? b.w - 1 - X : r === 2 ? Z : X; return q * (r & 1 ? b.d : b.w) + p };
 export const own = (b, x, z) => !b.cut || !(b.cut >> lotBit(b, x, z) & 1);

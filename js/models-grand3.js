@@ -1,14 +1,11 @@
 // 大建設再兩座：熱氣球嘉年華、戰爭博物館。和 models-grand2.js 同一套寫法：公尺，正面朝 +z，基地中心是原點。
 // 嘉年華的氣球是另外的零件（FEST），由 world-grand.js 的 SKYF 一顆一顆送上天、再放回自己的位置 PADS。
-import { ground, flagpole, FX, SPR, shade, mixc, rect } from './models-parts.js';
-import { people, veh, lamps, trees, benches, blob2, hedge } from './models-svc.js';
+import { ground, flagpole, FX, SPR, shade, mixc } from './models-parts.js';
+import { people, veh, lamps, trees, benches, hedge } from './models-svc.js';
 import { glow } from './models-town.js';
-import { gw, hw, rim, lob } from './models-town2.js';
-import { bow } from './models-big.js';
 import { skin, band, steps } from './models-mark.js';
 import { ring, sign, WHO, torus } from './models-cent.js';
 const W = '#ffffff', PL = 'plain', S = Math.sin, C = Math.cos, PI = Math.PI, TAU = PI * 2, WH = '#f5f8f8', ST = '#4a5a64', DK = '#2a3238', GD = '#f2c14e', HU = ['#e2574c', '#f2a33c', '#f2d23c', '#4aa58a', '#3a86c8', '#9a6fc0'];
-const box = (x, z, w, d) => rect(x - w / 2, z - d / 2, x + w / 2, z + d / 2);
 
 // ==== 熱氣球嘉年華 10×9 ====
 export const PADS = []; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) if (i || j != 3) PADS.push([-60 + i * 25 + j % 2 * 11, -58 + j * 23]); // 十五個起飛的位置，每顆離二十公尺以上

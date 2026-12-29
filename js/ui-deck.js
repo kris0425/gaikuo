@@ -1,7 +1,7 @@
 // 建築圖鑑：每一種房子和設施一張卡。城裡蓋過就收進來，點一張看大圖、看怎麼得到，還可以飛過去看
 import { CATALOG, CATS, CAT, ZKEY, MILESTONES, fw, fd } from './data.js';
 import * as models from './models.js';
-import { el, add, txt, attr, thumb, cash, dateText, catIcon } from './ui-kit.js';
+import { el, attr, thumb, cash, dateText, catIcon } from './ui-kit.js';
 import { ico } from './ui-icons.js';
 
 // 房子的介紹。數字是原本的款式（等級），其他是有名字的種類

@@ -2,13 +2,13 @@
 import * as THREE from 'three';
 import { N, CELL, HALF, T, ZONES, FARMS, ix, fw, fd } from './data.js';
 import * as models from './models.js';
-import { noiseTex, waveTex, clamp, lin, canvas2d } from './world-util.js';
+import { noiseTex, waveTex, clamp, canvas2d } from './world-util.js';
 import { createCam } from './world-cam.js';
 import { createLight, createPost } from './world-light.js';
 import { createGround } from './world-ground.js';
 import { createRoads } from './world-roads.js';
 import { createLots } from './world-lots.js';
-import { createBuild, adapt, wishes } from './world-build.js';
+import { createBuild, wishes } from './world-build.js';
 import { createScatter, createTrees } from './world-scatter.js';
 import { season } from './models-tree.js';
 import { seaOf } from './season.js';
@@ -50,14 +50,14 @@ export async function createWorld({ canvas, sim, quality = 'mid', lux = null, li
   const on = { boat: null, hover: null, click: null, down: null, move: null, up: null, cancel: null, thunder: null, boom: null, ride: null, grand: null, parade: null }, hold = new URLSearchParams(location.search).has('hold'), W = { THREE, renderer, scene, u, sim, quality, q: { ...QUAL[quality] }, materials: models.materials, layer: null, frames: 0, uiScale: 1, uiK: 1, pr: 1, pxW: 1, pxH: 1 };
   const inner = { ...on, hover: c => { W.preview?.hover(c); on.hover?.(c) } }; for (const k of ['click', 'down', 'move', 'up', 'cancel']) inner[k] = a => on[k]?.(a); for (const k of ['drag', 'drop']) inner[k] = a => on[k]?.(a); for (const k of ['grab', 'hold', 'lift', 'menu']) inner[k] = (...a) => on[k]?.(...a);
   W.cam = createCam({ canvas, on: inner, W }); W.light = createLight(W); W.post = createPost(W); W.lux = lux ? lux(W) : null; W.warm = createWarm(W); W.shot = createShot(W); W.walk = createWalk(W); scene.matrixWorldAutoUpdate = true;
-  const parts = ['parade', 'farm', 'sky', 'fest', 'regatta', 'ferry', 'hills', 'deco', 'preview', 'shore', 'mega', 'rides', 'hillfun', 'grand', 'beacon', 'lines', 'people', 'stops', 'traffic', 'fx', 'build', 'trees', 'roads', 'scatter', 'ground']; let deco = 'auto', off = [], tilt = true, layerWant = 0, plot = 0, bound = 0, tool = false, selected = null, lost = false, drops = 1, slow = 0, good = 0, lastT = 0, fps = 60, cpu = 0, mini = null, miniT = -9, W0 = 0, H0 = 0;
+  const parts = ['parade', 'farm', 'sky', 'fest', 'regatta', 'ferry', 'hills', 'deco', 'preview', 'shore', 'mega', 'rides', 'hillfun', 'grand', 'beacon', 'lines', 'people', 'stops', 'traffic', 'fx', 'build', 'trees', 'roads', 'scatter', 'ground']; let deco = 'auto', tilt = true, layerWant = 0, plot = 0, bound = 0, tool = false, selected = null, lost = false, drops = 1, slow = 0, good = 0, lastT = 0, fps = 60, cpu = 0, mini = null, miniT = -9, W0 = 0, H0 = 0;
   // 開場鏡頭：有城市就對準房子最密的地方，空地圖就對準聯外道路的盡頭
   function home(s) {
     const p = 42 * Math.PI / 180, B = [...s.buildings.values()].filter(b => !(b.kind == 'svc' && /pump|tower|wind|solar|gas|treat/.test(b.type))); if (B.length < 6) { const e = s.map.entry; let q = s.map.center || { x: N / 2, z: N / 2 }, bd = -1; if (e) for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) if (s.road[ix(x, z)]) { const d = Math.hypot(x - e.x, z - e.z); if (d > bd) { bd = d; q = { x, z } } } return { x: q.x, z: q.z, d: 430, yaw: -.5, p: 47 * Math.PI / 180 } }
     const w = B.map(b => b.w * b.d * Math.min(60, W.build.info(b)?.h || 6) ** 1.25), at = (fx, fz, r) => { let X = 0, Z = 0, S = 0; B.forEach((b, i) => { const x = b.x + b.w / 2, z = b.z + b.d / 2, k = w[i] * Math.exp(-((x - fx) ** 2 + (z - fz) ** 2) / r / r); X += x * k; Z += z * k; S += k }); return [X / S, Z / S] }; let [x, z] = at(N / 2, N / 2, 90); for (let k = 0; k < 8; k++)[x, z] = at(x, z, 26); const d = 560; let yaw = -.5, best = 1e9; for (const y of [-.5, .5, -1.05, 1.05, .75]) { let c = Math.abs(y + .5) * 4; for (let q = .25; q < .8; q += .06) c += Math.max(0, W.groundY((x + .5) * CELL - HALF + Math.sin(y) * d * q, (z + .5) * CELL - HALF + Math.cos(y) * d * q) - 3); if (c < best) { best = c; yaw = y } } return { x, z, d, yaw, p } }
   let busy = false, skyMode = ''; function* make(s, wait) {
     for (const b of s.buildings.values()) if (b._c?.shore) b.rot = s.shoreRot(b.x, b.z, b.w, b.d, b.rot, b.type); // 舊存檔的抽水站：背面轉向水邊，只影響外觀
-    W.shot.end(); for (const p of parts) W[p]?.dispose?.(), W[p] = null; off = []; W.sim = sim = s; W.frames = 0; W.layer = null; layerWant = 0; u.uReach.value = u.uTiles.value = 0; mini = null; selected = null; W.moveId = 0; W.shoreTool = null;
+    W.shot.end(); for (const p of parts) W[p]?.dispose?.(), W[p] = null; W.sim = sim = s; W.frames = 0; W.layer = null; layerWant = 0; u.uReach.value = u.uTiles.value = 0; mini = null; selected = null; W.moveId = 0; W.shoreTool = null;
     W.month = null; mNow = monthOf(); season(mNow); seas(1); W.scatter = createScatter(W); W.lots = createLots(W); W.sky = createSky(W); W.wx.onBolt = (d, p) => on.thunder?.(d, p); W.onDrop = (x, z) => on.ride?.(x, z); W.onGrand = (k, r, p) => on.grand?.(k, ...r.out(p.x, p.z)); if (skyMode) W.sky.set(skyMode); W.cityName = () => on.name?.() || ''; W.fest = createFest(W); W.festSound = (d, p, k) => on.boom?.(d, p, k); W.regatta = createRegatta(W); W.onBoat = k => on.boat?.(k); { const m = W.deco?.mode || deco; W.deco = createDeco(W); W.deco.set(m); W.onDeco = (k, p) => on.deco?.(k, p); W.onFerry = (k, x, z) => on.grand?.(k, x, z); W.onTrain = (k, x, z) => on.grand?.(k ? 'train' : 'metro', x, z) } yield ['攤開地形', 0]; W.ground = createGround(W); W.mega = createMega(W); yield ['種樹', .1]; W.trees = createTrees(W); W.farm = createFarm(W); yield ['鋪路', .2]; W.stops = createStops(W); W.roads = createRoads(W); yield ['車子進場', .28]; W.build = createBuild(W);
     W.fx = createFx(W); W.traffic = createTraffic(W); yield; W.people = createPeople(W); W.lines = createLines(W); W.shore = createShore(W); W.rides = createRides(W); W.hillfun = createHillFun(W); W.grand = createGrand(W); W.beacon = createBeacon(W); W.ferry = createFerry(W); W.hills = createHills(W); W.parade = createParade(W); W.onParade = k => on.parade?.(k); W.preview = createPreview(W); yield; W.warm.first(); yield; for (const p of W.build.init(wait)) yield p.length ? ['蓋房子', .34 + p[0] * .6, p[1]] : ['蓋房子', .34 + p * .6]; W.hills.first(); W.ground.bakeAll(); W.linkLM?.(); W.preview.tool(tool); yield ['蓋房子', 1];
     // 事件只當提示；真正的差異由各模組自己比對，漏了事件也不會壞

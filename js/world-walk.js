@@ -10,7 +10,7 @@ import { HW } from './world-roads.js';
 import { createFoot, walkIn } from './world-foot.js';
 import { createMyCar } from './world-mycar.js';
 import { clamp, lerp, ss, lin } from './world-util.js';
-const PI = Math.PI, DEG = PI / 180, wrap = a => a - 2 * PI * Math.round(a / (2 * PI)), mid = v => (v + .5) * CELL - HALF, cellAt = v => Math.floor((v + HALF) / CELL), NN = N * N;
+const PI = Math.PI, DEG = PI / 180, wrap = a => a - 2 * PI * Math.round(a / (2 * PI)), mid = v => (v + .5) * CELL - HALF, cellAt = v => Math.floor((v + HALF) / CELL);
 // 可以扮成誰：名字是 models-people.js 的造型，衣服跟著季節換
 export const WHO = [['man', '男生'], ['girl', '女生'], ['office', '上班族'], ['dress', '長髮女生'], ['elder2', '阿公'], ['elder', '阿嬤'], ['kid', '弟弟'], ['kid2', '妹妹']];
 const CAP = ['#f4f4f1', '#d14a3c', '#e9c24a', '#7fb8c8', '#3f6ea5'].map(h => { const n = parseInt(h.slice(1), 16); return (n >> 16 & 255) + (n >> 8 & 255) * 256 + (n & 255) * 65536 }); // 安全帽的顏色

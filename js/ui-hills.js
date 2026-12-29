@@ -1,5 +1,5 @@
 // 山上的介面文字：放設施時說會和誰連起來、步道多長，還有手冊裡的說明。
-import { CAT, CELL } from './data.js';
+import { CAT } from './data.js';
 import { HILLS } from './sim-hills.js';
 const num = v => Math.round(v).toLocaleString('en-US'); let last = 0, timer = 0;
 export const onHill = t => !!t && !!CAT[t.key]?.mt; // 要在山坡上找位置的工具

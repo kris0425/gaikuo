@@ -1,5 +1,5 @@
 // 第二批貼圖：新建築用的招牌、店面、牆面、貨櫃、列車、海報。排在 models-atlas.js 的圖層後面，原本的圖層編號不變
-import { c, r, def, spr, sh, vary, pk, R, S, V, poly, disc, line, text, tile, stucco, noise, drip, stains, cells, glass, win, grille, ac, beam, shelf, room, doorG } from './models-atlas.js';
+import { c, r, def, spr, sh, vary, pk, R, S, V, poly, disc, line, text, tile, stucco, noise, stains, cells, glass, beam, shelf, room, doorG } from './models-atlas.js';
 // ==== 招牌（4:1，一層四塊）。[小圖名, 字, 底色, 字色, 花樣] ====
 const SG = [
   ['nCv1', '好鄰居便利店', '#ffffff', '#1c7a46', 'band'], ['nCv2', '日日鮮超商', '#ffffff', '#1c5fa8', 'band2'], ['nGas1', '山海加油站', '#d5281f', '#ffffff', 'under'], ['nGas2', '太平洋加油站', '#14538f', '#ffffff', 'under'],

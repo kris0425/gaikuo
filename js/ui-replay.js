@@ -22,7 +22,7 @@ export function createReplay(U, C) {
     root.insertBefore(box, C.layerTop); mark() }
   function mark() { const on = F.play && !(F.t >= 1 && F.tail >= END); if (V.go._on === on) return; V.go._on = on; V.go.replaceChildren(icon(on ? 'pause' : 'play', 26)); attr(V.go, 'aria-label', on ? '停一下' : '繼續看') }
   function card(on) {
-    if (!V.card || V.card.hidden === !on) return; V.card.hidden = !on; cls(box, 'end', on); if (!on) return; const s = C.sim, c = F.c; V.sign.replaceChildren(el('b', 0, api.cityName || s.name), el('span', 0, `${span(s.day)}，從一條路開始`)); let road = 0, shops = 0; for (let i = 0; i < s.road.length; i++) if (s.road[i] && !s.fixed[i]) road++; for (const b of s.buildings.values()) if (b._c) shops++;
+    if (!V.card || V.card.hidden === !on) return; V.card.hidden = !on; cls(box, 'end', on); if (!on) return; const s = C.sim; V.sign.replaceChildren(el('b', 0, api.cityName || s.name), el('span', 0, `${span(s.day)}，從一條路開始`)); let road = 0, shops = 0; for (let i = 0; i < s.road.length; i++) if (s.road[i] && !s.fixed[i]) road++; for (const b of s.buildings.values()) if (b._c) shops++;
     V.sum.replaceChildren(...[[num(s.stats.pop), '人'], [num(s.buildings.size - shops), '棟房子'], [num(shops), '座設施'], [(road * CELL / 1000).toFixed(1), '公里的路']].map(([a, b]) => el('span', 0, el('b', 0, a), b))); audio.play('fanfare') }
 
   /* ---------- 存成影片：從頭再演一次，邊演邊錄 ---------- */

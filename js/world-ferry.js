@@ -1,14 +1,14 @@
 // 渡輪的樣子：船沿著平順的航道來回開、靠岸、上下客，船尾拖著水花；碼頭上候船的人；圖層和小地圖上的航線。
 // 航線由 sim-ferry.js 決定，曲線和「一次只能過一艘」由 world-seaway.js 算。只是畫面，不影響模擬。
 import * as THREE from 'three';
-import { N, CELL, HALF, T, ix, inMap } from './data.js';
+import { N, CELL, HALF, ix, inMap } from './data.js';
 import { nb } from './sim-elev.js';
 import { WATER_Y } from './map.js';
 import { getProp, materials } from './models.js';
 import { PIER, SHIP } from './models-ferry.js';
 import { shoreReach } from './models-water.js';
 import { chart, loop, locks, gap, BOAT } from './world-seaway.js';
-import { clamp, lerp, lin, ss, hash } from './world-util.js';
+import { clamp, lerp, lin, hash } from './world-util.js';
 import { husk } from './world-warm.js';
 const PI = Math.PI, mid = c => (c + .5) * CELL - HALF, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), HIGH = 5.8, CAP = { low: 4, mid: 8, high: 12, ultra: 14 };
 
@@ -22,7 +22,7 @@ export function humps(sim) {
     top(x, z, m) { if (!top.size) return; let c = 0; for (const [a, b] of [[x - 1, z - 1], [x, z - 1], [x - 1, z], [x, z]]) if (inMap(a, b)) c = Math.max(c, top.get(ix(a, b)) || 0); if (!c) return; const t = Math.min(5, m) / c; return HIGH * (t < 1 ? t * (1.14 - .14 * t) : 1 + (1 - 1 / t) * .12) } } }
 
 export function createFerry(W) {
-  const { sim, scene, u } = W, own = [], low = () => W.quality == 'low';
+  const { sim, scene, u } = W, own = [];
   let L = [], net = null, sig = '', qual = W.quality, work = null, V = [], tid = 0, F = null, wait = 0, rev = 0, pose = new Map, ships = [], hush = 0;
 
   // ═══ 航道 ═══
@@ -121,7 +121,7 @@ export function createFerry(W) {
   function drawHint() { const f = hintW; hintW = null; const l = sim.ferryLink(f.x, f.z, f.w, f.d, f.rot, f.me); if (!l.path) return; const o = berth(f), b = l.b, g = berth(b), end = q => [q.x, q.z]; let P = [end(o), ...l.path.slice(1, -1).map(i => [mid(i % N), mid(i / N | 0)]), end(g)]; for (let k = 0; k < 6; k++) P = P.map((p, i) => i && i < P.length - 1 ? [(P[i - 1][0] + p[0] * 2 + P[i + 1][0]) / 4, (P[i - 1][1] + p[1] * 2 + P[i + 1][1]) / 4] : p); W.lines?.ferryHint(P) }
 
   const api = {
-    people, hint, get boats() { return V }, get ships() { return ships }, get loops() { return L }, get field() { return F }, get rev() { return rev }, get ready() { return !work && net && sig === net.sig }, poses: () => pose, get lines() { return P2 },
+    people, hint, get boats() { return V }, get ships() { return ships }, get loops() { return L }, get field() { return F }, get rev() { return rev }, get ready() { return !work && net && sig === net.sig }, get lines() { return P2 },
     // 這裡是不是渡輪會經過的水面（漁船、天鵝船讓開）
     near(x, z, r = 15) { const a = (x + HALF) / 8 | 0, b = (z + HALF) / 8 | 0; return a >= 0 && b >= 0 && a < BG && b < BG && band[b * BG + a] < r + 3 },
     map(g, sz) { const k = sz / N / CELL; for (const l of P2) { g.beginPath(); l.P.forEach(([x, z], i) => i ? g.lineTo((x + HALF) * k, (z + HALF) * k) : g.moveTo((x + HALF) * k, (z + HALF) * k)); g.lineJoin = g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,.92)'; g.lineWidth = Math.max(2.6, sz / 62); g.stroke(); g.strokeStyle = l.col; g.lineWidth = Math.max(1.5, sz / 105); g.stroke() } },

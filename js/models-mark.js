@@ -1,13 +1,13 @@
 // 地標之一：市政府、古城門、燈塔、歌劇院、水族館、天文館。全市各一座。函式都是 k，公尺，正面朝 +z，基地中心是原點
-import { ground, patch, tank, stair, planter, bush, tree, carP, CARC, signH, garden, solar, antenna, flagpole, fence, wallB, lathe, spin, leap, FX, SPR, SHUT, ac, shade, mixc, col, rect } from './models-parts.js';
-import { META, ear, ngon, inset } from './models-kit.js';
-import { people, veh, lamps, trees, benches, blob2, lobby, block, swallow, lantern, hedge } from './models-svc.js';
-import { hip, arches, pane, glow, sun, wash, plate } from './models-town.js';
-import { hw, gw, rim, rail, lob, cir } from './models-town2.js';
-import { ring, jet, wet, dog } from './models-civic.js';
+import { ground, patch, tank, bush, tree, carP, CARC, signH, garden, flagpole, wallB, lathe, spin, leap, FX, SPR, SHUT, ac, shade, mixc, col, rect } from './models-parts.js';
+import { META, ear, inset } from './models-kit.js';
+import { people, veh, lamps, trees, benches, blob2, swallow, lantern, hedge } from './models-svc.js';
+import { hip, pane, glow, wash } from './models-town.js';
+import { hw, rim, rail, lob } from './models-town2.js';
+import { ring, jet } from './models-civic.js';
 import { prism } from './models-props.js';
 import { veh as parkVeh } from './models-veh.js';
-const W = '#ffffff', PL = 'plain', CR = '#f4f2ec', S = Math.sin, C = Math.cos, TAU = Math.PI * 2, GOLD = '#f2c14e';
+const W = '#ffffff', PL = 'plain', S = Math.sin, C = Math.cos, TAU = Math.PI * 2, GOLD = '#f2c14e';
 // ==== 共用 ====
 // 通過每個點的平滑曲線：P＝[[t, 值]…]
 export const curve = P => t => { let i = 0; while (i < P.length - 2 && t > P[i + 1][0]) i++; const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)], h = c[0] - b[0], u = Math.min(1, Math.max(0, (t - b[0]) / h)), m0 = (c[1] - a[1]) / (c[0] - a[0]) * h, m1 = (d[1] - b[1]) / (d[0] - b[0]) * h, q = u * u, r = q * u; return b[1] * (2 * r - 3 * q + 1) + m0 * (r - 2 * q + u) + c[1] * (3 * q - 2 * r) + m1 * (r - q) };
@@ -48,7 +48,7 @@ function cityhall(k) {
   // 背面：一整排辦公室的窗、公務車庫、洽公的側門
   k.at(0, 0, -21.4, Math.PI, () => { k.as(FX.WIN, () => { for (const s of [-1, 1]) k.wall(s > 0 ? 9 : -27.4, .08, s > 0 ? 27.4 : -9, .08, 1.1, 6.3, 'pre', '#f1e8d8', { nu: k.lod ? 3 : 3, nv: 1 }) }); k.d(() => { for (const s of [-1, 1]) for (let i = 0; i <= 3; i++) k.box(s * 18.2 - 9.2 + i * 6.13, .1, .1, .7, 6.9, .5, PL, ST, { skip: 'btd' }); for (let i = 0; i < 3; i++) { const x = -5.2 + i * 4.4; k.wall(x - 1.9, .1, x + 1.9, .1, .1, 4.3, ...SHUT[i], W); k.box(x, 4.3, .2, 4.3, .4, .5, PL, SH, { skip: 'b' }) } k.box(-.8, 4.9, .5, 13.6, .25, 1.5, PL, GN, { skip: 'b' }); k.box(7.3, .1, .16, 1.9, 3, .2, 'glass', '#dfeef2', { skip: 'btd' }); for (const x of [-14, 15]) for (const o of [0, 1.3]) ac(k, x + o, 6.5, .3, 0) }) });
   // 雙塔：石柱、窗帶、綠琉璃瓦的冠
-  for (const s of [-1, 1]) { const x = s * 17.2, P = rect(x - 7.4, -18.4, x + 7.4, -4.4); hw(k, P, 8.1, 36.1, 'pre', '#f1e8d8', 2.95); k.d(() => { for (const r of [0, 1.5708, 3.1416, 4.7124]) k.at(x, 8.1, -11.4, r, () => { const f = r % 3.1416 ? 7.4 : 7; for (let i = 1; i < 5; i++) k.box(-7.4 + 2.96 * i, 0, (r % 3.1416 < .1 ? 7 : 7.4) + .12, .56, 28, .5, PL, ST, { skip: 'btd' }) }); for (const [a, b] of [[-7.4, -18.4], [7.4, -18.4], [7.4, -4.4], [-7.4, -4.4]]) k.as(FX.FLOOD, () => k.box(x + a, 8.1, b, 1.3, 28.6, 1.3, PL, ST, { skip: 'td' })); for (const y of [15.1, 22.1, 29.1]) rim(k, P, y, .35, .5, SH) }); rim(k, P, 36.4, .9, .8, ST, 1); hip(k, x, 36.8, -11.4, 13.4, 12.6, 3.4, 'rtile', GN, { ov: 1, r: 2 }); k.d(() => { k.cyl(x, 40, -11.4, .5, .1, 1.8, 7, PL, GOLD, { cap: '' }); for (const y of [12, 19, 26, 33]) k.as(FX.NIGHT, () => k.box(x, y - .4, -4.26, 13, .14, .1, 'emit', '#ffe2a8', { skip: 'b' })) }) }
+  for (const s of [-1, 1]) { const x = s * 17.2, P = rect(x - 7.4, -18.4, x + 7.4, -4.4); hw(k, P, 8.1, 36.1, 'pre', '#f1e8d8', 2.95); k.d(() => { for (const r of [0, 1.5708, 3.1416, 4.7124]) k.at(x, 8.1, -11.4, r, () => { for (let i = 1; i < 5; i++) k.box(-7.4 + 2.96 * i, 0, (r % 3.1416 < .1 ? 7 : 7.4) + .12, .56, 28, .5, PL, ST, { skip: 'btd' }) }); for (const [a, b] of [[-7.4, -18.4], [7.4, -18.4], [7.4, -4.4], [-7.4, -4.4]]) k.as(FX.FLOOD, () => k.box(x + a, 8.1, b, 1.3, 28.6, 1.3, PL, ST, { skip: 'td' })); for (const y of [15.1, 22.1, 29.1]) rim(k, P, y, .35, .5, SH) }); rim(k, P, 36.4, .9, .8, ST, 1); hip(k, x, 36.8, -11.4, 13.4, 12.6, 3.4, 'rtile', GN, { ov: 1, r: 2 }); k.d(() => { k.cyl(x, 40, -11.4, .5, .1, 1.8, 7, PL, GOLD, { cap: '' }); for (const y of [12, 19, 26, 33]) k.as(FX.NIGHT, () => k.box(x, y - .4, -4.26, 13, .14, .1, 'emit', '#ffe2a8', { skip: 'b' })) }) }
   // 月洞牆與上面的空中議事廳
   k.as(FX.FLOOD, () => moon(k, -9.8, 9.8, 8.1, 28.4, -5.6, -8.8, 0, 17.4, 7.9, 'stone', ST, { ci: '#e9d7b4', Li: PL, n: 32 })); neon(k, 0, 17.4, -5.4, 8.2, .16, '#ffd98a', 36); k.box(0, 28.4, -11, 19.8, 6.9, 12.8, 'gW', '#e9f4f0', { skip: '', side: [PL, ST], top: ['roofc', '#d2cec4'] }); k.d(() => { rim(k, rect(-9.8, -17.4, 9.8, -4.6), 35.4, .5, .5, ST); k.box(0, 28.3, -11, 20, .6, 13.3, PL, SH, { skip: '' }) }); signH(k, 0, 22.9 + 6.6, -4.4, 13, 3.25, SPR.cityhall, .35);
   garden(k, 0, 35.3, -11, 14, 8, 3); flagpole(k, 0, 35.3, -6.4, 9); k.d(() => { k.cyl(0, 8.1, -16.4, 3.2, 3, .7, 12, 'stone', '#e6dcc8', { cap: '' }) }); k.as(FX.OFF, () => k.d(() => k.cyl(0, 8.7, -16.4, 2.8, 2.8, .06, 12, 'water', '#aee0e8', { cap: 't' }))); jet(k, 0, -16.4, 2.4, 8.8, .12); trees(k, [], 4); for (const [x, z] of [[-6.4, 1.2], [6.4, 1.2], [-11.4, .8], [11.4, .8], [-26.6, 1], [26.6, 1]]) tree(k, x, 8.1, z, 4.2, 0);
@@ -157,7 +157,7 @@ function aqua(k) {
 export const sph = (k, x, y, z, r, n, L, c, o = {}) => skin(k, (u, v) => { const a = u * TAU, b = (o.b0 ?? -Math.PI / 2) + v * ((o.b1 ?? Math.PI / 2) - (o.b0 ?? -Math.PI / 2)); return [x + S(a) * C(b) * r, y + S(b) * r, z + C(a) * C(b) * r] }, n, o.m || n >> 1, L, c, { loop: 1, ...o });
 const orbitR = (k, x, z, r, y, c, w = .12, n = 40) => k.d(() => ring(k, x, z, r - w, r + w, y, PL, c, n));
 function astro(k) {
-  const NV = '#1f2f6a', NL = '#3b4fa0', GL = '#dfeef4'; ground(k, 48, 48, 'pave', '#ebe9e4');
+  const NL = '#3b4fa0'; ground(k, 48, 48, 'pave', '#ebe9e4');
   // 玻璃館
   const G = rect(-20.4, -20, 7.6, 1.6), SX = -6.4, SY = 14.4, SZ = -9.2, SR = 10.4; lob(k, G, .1, 6.6, { all: 1, u: 5, c: '#e6eeff' }); k.deck(G, 6.6, .9, 'pu', '#cfd6e6', '#e6eaf2'); k.d(() => { rim(k, G, 6.9, .7, .7, '#e6eaf2'); for (let i = 0; i < 7; i++) k.box(-20 + i * 4.5, .1, 2, .5, 6.6, .5, PL, '#e6eaf2', { skip: 'td' }) }); signH(k, -6.4, 7.6, 1.7, 12, 3, SPR.astro, .4);
   // 大星球：深藍到紫，上面一整片星星和星座連線

@@ -92,7 +92,7 @@ export function createCam({ canvas, on, W }) {
     // —— 拍照用 ——
     get free() { return free }, setFree(o) { if (!o == !free) { if (o) Object.assign(free, o); return } halt(); v.x = v.z = 0; if (o) { free = { min: 12, low: 1.5 * DEG, orbit: false, own: false, drive: null, ...o }; pull = mix = 1 } else { free = null; fly = still ? 0 : 1 } lim(g); if (!free) { lim(c); if (still) snap() } moved = 0; place() },
     put(o, now) { Object.assign(g, o); lim(g); if (now) { snap(); pull = 1; place() } else fly = 1; moved = 0 }, // 改鏡頭的目標：x、z 是世界座標
-    blend(sec = 1) { E0.copy(cam.position); const l = E0.distanceTo(A) || 40; A0.copy(E0).add(cam.getWorldDirection(new THREE.Vector3).multiplyScalar(l)); mix = still ? 1 : 0; mixT = sec }, cutNow() { mix = 1 }, get mixing() { return mix < 1 }, place, solid, ray,
+    blend(sec = 1) { E0.copy(cam.position); const l = E0.distanceTo(A) || 40; A0.copy(E0).add(cam.getWorldDirection(new THREE.Vector3).multiplyScalar(l)); mix = still ? 1 : 0; mixT = sec }, cutNow() { mix = 1 }, place, solid, ray,
     cam, g, c, pick, ground, cellOf, get tool() { return tool }, get moving() { return moved < .25 },
     setTool(b) { tool = !!b; if (mode == 'draw' && !b) { mode = null; downSent = false; clearTimeout(timer) } hovered = null },
     pan(dx, dy) { const r = canvas.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, a = ground(x, y), b = ground(x + dx, y + dy); if (a && b) shift(b.x - a.x, b.z - a.z); fly = 0 }, // 以螢幕像素平移

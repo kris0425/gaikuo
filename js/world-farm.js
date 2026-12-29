@@ -1,7 +1,7 @@
 // 農漁村的畫面：地面的顏色（CROPS，畫在 world-ground.js 裡）、一排一排的稻子和蔬菜、沿著山坡的茶、魚塭的堤岸與水車、果樹和果子，
 // 還有在田裡忙的人、插秧機、收割機和白鷺鷥。一區塊一份，田有變動才重做。
 import * as THREE from 'three';
-import { N, CELL, HALF, T, FARMS, ix, inMap } from './data.js';
+import { N, CELL, HALF, T, ix, inMap } from './data.js';
 import { Kit, getProp, materials } from './models.js';
 import { patch, glc, lin, hash, clamp } from './world-util.js';
 import { husk } from './world-warm.js';
@@ -103,7 +103,7 @@ export function createFarm(W) {
     const e0 = C.get(c); if (e0) free(e0); C.delete(c); const L = cellsOf(c); if (!L[6].length) { W.scatter.set('fm' + c, null); return } mats(); const ox = (c % NC + .5) * CH * CELL - HALF, oz = ((c / NC | 0) + .5) * CH * CELL - HALF, e = { ox, oz, cells: L[6] };
     const add = (g, m, cast) => { if (!g) return null; const q = new THREE.Mesh(g, m); q.receiveShadow = true; q.castShadow = !!cast; q.matrixAutoUpdate = false; scene.add(q); return q }; e.sow = add(sow(L[1].concat(L[2])), sowM); e.tea = add(tea(L[4]), teaM, 1); const bg = banks(L[5], ox, oz); if (bg) { const q = e.bank = new THREE.InstancedMesh(bg, materials.prop, 1); q.setMatrixAt(0, m4.makeTranslation(ox, 0, oz)); q.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array([1, 1, 1]), 3); q.customDepthMaterial = materials.propDepth; q.castShadow = q.receiveShadow = true; q.matrixAutoUpdate = false; q.computeBoundingSphere(); scene.add(q) }
     C.set(c, e); things(c, L[6]) }
-  function sync(all) { const ch = new Set, mk = (x, z) => { if (inMap(x, z)) ch.add((z >> 4) * NC + (x >> 4)) }; let any = false, water = false; sim._farmCare(); for (let i = 0; i < N * N; i++) { const v = now(i); if (old[i] === v) continue; if ((old[i] & 7) !== (v & 7)) any = true; old[i] = v; const x = i % N, z = i / N | 0; mk(x, z); mk(x - 1, z); mk(x + 1, z); mk(x, z - 1); mk(x, z + 1) } if (all) for (const c of ch) build(c); else for (const c of ch) if (!later.includes(c)) later.push(c); if (any) W.ground?.dirtyCells(); return any }
+  function sync(all) { const ch = new Set, mk = (x, z) => { if (inMap(x, z)) ch.add((z >> 4) * NC + (x >> 4)) }; let any = false; sim._farmCare(); for (let i = 0; i < N * N; i++) { const v = now(i); if (old[i] === v) continue; if ((old[i] & 7) !== (v & 7)) any = true; old[i] = v; const x = i % N, z = i / N | 0; mk(x, z); mk(x - 1, z); mk(x + 1, z); mk(x, z - 1); mk(x, z + 1) } if (all) for (const c of ch) build(c); else for (const c of ch) if (!later.includes(c)) later.push(c); if (any) W.ground?.dirtyCells(); return any }
 
   // —— 田裡的人和機器 ——
   const M = {}, CAP = 6, pick = a => a[Math.random() * a.length | 0]; let near = [], nT = 9, nx = 1e9, nz = 1e9, Q = [], jobs = [];
@@ -123,6 +123,6 @@ export function createFarm(W) {
   sync(true); mon = Math.floor(u.uMon.value * 4);
   return { sync, people, spot, C, get left() { return later.length }, warm() { mats(); return [husk(sowM, { now: C.size > 0 }), husk(teaM, { cast: 1, now: C.size > 0 })] },
     update(dt) {
-      const c = W.cam.c, f = W.q.far; uFar.value = 300 * f + 40; uTFar.value = 850 * f; if ((wait += dt) > 1.1 || seenV !== sim.fV) { wait = 0; if (seenV !== sim.fV || C.size) { seenV = sim.fV; sync() } const m = Math.floor(u.uMon.value * 4); if (m !== mon) { mon = m; for (const [k, e] of C) if (!later.includes(k)) things(k, e.cells) } }
+      const f = W.q.far; uFar.value = 300 * f + 40; uTFar.value = 850 * f; if ((wait += dt) > 1.1 || seenV !== sim.fV) { wait = 0; if (seenV !== sim.fV || C.size) { seenV = sim.fV; sync() } const m = Math.floor(u.uMon.value * 4); if (m !== mon) { mon = m; for (const [k, e] of C) if (!later.includes(k)) things(k, e.cells) } }
       if (later.length) build(later.shift()); const e = W.cam.cam.position; for (const o of C.values()) { const d = Math.max(0, Math.hypot(o.ox - e.x, e.y, o.oz - e.z) - 181), on = W.layer ? false : true; if (o.sow) o.sow.visible = on && d < uFar.value; if (o.tea) o.tea.visible = d < uTFar.value } },
     dispose() { for (const [k, e] of C) { free(e); W.scatter?.set('fm' + k, null) } C.clear(); for (const k in M) { scene.remove(M[k]); M[k].dispose() } for (const o of own) o.dispose() } } }

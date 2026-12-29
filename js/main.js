@@ -25,7 +25,7 @@ async function change(s, v) {
   try { await new Promise(r => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 120) }); beat = performance.now(); await world.load(s, step); world.look(v); ui.setSim(s); return true } finally { moving = false; fresh = null; last = performance.now(); window.cityVeil?.(false) } }
 async function enter(d, demo) { if (moving) return false; try { const s = Sim.load(d.sim); cityName = title(d.name); slot = d.slot || null; slotAt = d.at || Date.now(); api.isDemo = !!demo; lastSim = JSON.stringify(s.serialize()); lastAuto = performance.now(); saves.begin(saves.loaded()); await change(s, eye(d)); return playing = true } catch (e) { console.warn('讀檔失敗', e); return false } }
 export const api = {
-  isDemo: false, pace: 'mid', get playing() { return playing }, start() { playing = true }, pauseGame(v) { playing = !v },
+  isDemo: false, pace: 'mid', get playing() { return playing }, start() { playing = true },
   get speed() { return speed }, set speed(v) { speed = Math.max(0, Math.min(3, v | 0)) }, get cityName() { return cityName }, set cityName(v) { cityName = String(v).trim().slice(0, 24) || '新城市' },
   async newGame(o = {}) { if (moving) return; saves.begin(); cityName = title(o.name); slot = null; api.isDemo = false; const p = change(new Sim({ map: o.map || 'river', mapNo: o.mapNo, level: o.level, seed: o.seed ?? Math.random(), sandbox: !!o.sandbox, own: o.own ?? true })); if (!moving) playing = true; await p; playing = true; speed = 1; world.intro?.() },
   // 挑戰：先把手上的城市存好，再載入那一關的起始城市。挑戰自動存在另一份（autoq），不會蓋掉自己的城市

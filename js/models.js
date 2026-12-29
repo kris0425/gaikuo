@@ -1,5 +1,5 @@
 // 模型對外接口：initModels / getModel / getVehicle / getProp / getThumb / setNight / setTime / materials
-import { ZKEY, CAT, CELL } from './data.js';
+import { ZKEY, CAT } from './data.js';
 import { Kit, META } from './models-kit.js';
 import { buildAtlas } from './models-atlas.js';
 import './models-atlas-town.js';
@@ -50,7 +50,7 @@ export const nameOf = (key, fw, fd, level, v, cut) => { if (cut && GROW[key]) { 
 export const kinds = () => Object.keys(GROW).flatMap(key => { const m = new Map; for (const t of MORE) for (const lot in t[key] || {}) for (const e of t[key][lot]) { const id = key + ':' + e[0], q = m.get(id); if (!q) m.set(id, { id, key, name: e[0], lv: [e[2], e[3]], lots: [lot] }); else { q.lv = [Math.min(q.lv[0], e[2]), Math.max(q.lv[1], e[3])]; if (!q.lots.includes(lot)) q.lots.push(lot) } } for (const e of LOTS[key]) m.set(key + ':' + e[0], { id: key + ':' + e[0], key, name: e[0], lv: [e[2], e[3]], lots: ['odd'] }); return [...ZKEY[key].cells.map((_, i) => ({ id: key + ':' + (i + 1), key, name: '', lv: [i + 1, i + 1], lots: null })), ...m.values()] });
 // 有名字的種類挑一款當代表：最高的等級、不大不小的基地
 const KIND = {}, kindOf = (key, name) => KIND[key + ':' + name] ||= (() => { const o = LOTS[key].find(e => e[0] == name); if (o) { const big = key != 'rl' && key != 'cl', lv = Math.min(o[3], key == 'rh' ? 3 : 2) < o[2] ? o[2] : Math.min(o[3], key == 'rh' ? 3 : 2); return { fw: big ? 3 : 2, fd: 2, cut: big ? 32 : 8, level: lv, v: lotKinds(key, lv).findIndex(e => e[0] == o) } } const L = MORE.flatMap(t => Object.entries(t[key] || {}).flatMap(([lot, a]) => a.filter(e => e[0] == name).map(e => [lot, e]))), q = L[L.length >> 1]; if (!q) return null; const [fw, fd] = q[0].split('x').map(Number); return { fw, fd, level: q[1][3], kind: q[1] } })();
-const memo = {}, bytes = {};
+const memo = {};
 let T, R3, atlas; export const info = { ids: 0 };
 // o.pause：每畫一小段就停一下，讓開場畫面動
 export async function initModels(THREE, renderer, o = {}) { if (T) return materials; const t = performance.now(); T = THREE; size(o.quality); R3 = renderer; const veh = loadVehicles(1); atlas = await buildAtlas(THREE, renderer, o.quality || 'mid', o.pause); await veh; await o.pause?.(1); makeMaterials(THREE, atlas.tex); initTrees(THREE, materials); info.atlas = { size: atlas.size, layers: atlas.layers, bytes: atlas.bytes }; info.initMs = performance.now() - t; return materials }
@@ -69,7 +69,7 @@ export function getModel(key, o) { const [id, f] = plan(key, o); if (memo[id]) r
 const jobs = new Map, busy = new Map; let crew = [], bell = null; const ring = () => { bell?.(); bell = null }, size = q => { cap = CAP[q] || CAP.mid; full = FULL[q] || FULL.mid };
 export const modelKey = (key, o) => plan(key, o)[0], modelState = id => memo[id] ? 'ok' : busy.has(id) ? 'busy' : jobs.has(id) ? 'todo' : '';
 export const forge = (t, q, [key, o]) => { T = t; size(q); const [id, f] = plan(key, o); return make(id, f) }; // 幫手那邊用的
-const thaw = g => { const a = new T.BufferGeometry, b = new T.Vector3, v = q => new T.Vector3(q.x, q.y, q.z); for (const k in g.attributes) { const q = g.attributes[k]; a.setAttribute(k, new T.BufferAttribute(q.array, q.itemSize, q.normalized)) } a.setIndex(new T.BufferAttribute(g.index.array, 1)); a.boundingBox = new T.Box3(v(g.boundingBox.min), v(g.boundingBox.max)); a.boundingSphere = new T.Sphere(v(g.boundingSphere.center), g.boundingSphere.radius); return a };
+const thaw = g => { const a = new T.BufferGeometry, v = q => new T.Vector3(q.x, q.y, q.z); for (const k in g.attributes) { const q = g.attributes[k]; a.setAttribute(k, new T.BufferAttribute(q.array, q.itemSize, q.normalized)) } a.setIndex(new T.BufferAttribute(g.index.array, 1)); a.boundingBox = new T.Box3(v(g.boundingBox.min), v(g.boundingBox.max)); a.boundingSphere = new T.Sphere(v(g.boundingSphere.center), g.boundingSphere.radius); return a };
 const fire = w => { w.on = 0; w.h.terminate(); for (const [id, x] of busy) if (x[1] === w) { busy.delete(id); jobs.set(id, x[0]) } crew = crew.filter(q => q !== w); ring() };
 const deal = w => { if (!w.on) return; const L = []; for (const [id, s] of [...jobs].slice(-5)) { jobs.delete(id); busy.set(id, [s, w]); L.push([id, s]) } if (L.length) w.h.postMessage({ q: w.q, list: L }); else fire(w) };
 export function ask(list, q) {

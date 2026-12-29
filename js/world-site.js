@@ -9,7 +9,7 @@ import { clamp, lerp, ss, Geo, patch } from './world-util.js';
 import { husk } from './world-warm.js';
 
 export const PIT = .10, TOP = .90; // 工程進度：這之前在挖地基，這之後已經封頂
-const STEEL = '#8f979c', YEL = '#e9b22c', RED = '#d6361f';
+const YEL = '#e9b22c', RED = '#d6361f';
 // 層高與目前的樣子：v → 樓板切在哪裡、立柱頂多高、澆置面推到哪裡
 export const floorsOf = h => Math.max(1, Math.floor(h / 3.4 + .5));
 export function stage(o) {

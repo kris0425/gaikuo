@@ -1,13 +1,12 @@
 // 世紀工程的後六項：星球劇場、恐龍島、粒子加速器、巨人機器人、世界樹、雲中城。
 // 和 models-cent.js 同一套寫法：函式都是 k，公尺，正面朝 +z，基地中心是原點。加速器裡跑的光點由 world-grand.js 擺位置。
-import { ground, solar, antenna, bush, tree, carP, CARC, FX, SPR, shade, mixc, rect } from './models-parts.js';
-import { inset } from './models-kit.js';
+import { ground, solar, bush, tree, carP, CARC, FX, shade, mixc, rect } from './models-parts.js';
 import { people, veh, lamps, trees, benches, blob2, hedge } from './models-svc.js';
 import { glow } from './models-town.js';
 import { gw, rim, lob } from './models-town2.js';
 import { jet } from './models-civic.js';
 import { bow, vault } from './models-big.js';
-import { skin, band, sph, ringO, halo, steps } from './models-mark.js';
+import { skin, band, sph, ringO, steps } from './models-mark.js';
 import { ring, skirt, sign, WHO, torus } from './models-cent.js';
 import { tower, torus2, blobP, box } from './models-grand2.js';
 const W = '#ffffff', PL = 'plain', S = Math.sin, C = Math.cos, PI = Math.PI, TAU = PI * 2, WH = '#f5f8f8', ST = '#4a5a64', DK = '#2a3238', GD = '#f2c14e';
@@ -37,7 +36,7 @@ function trex(k, x, z, ry, s) { const a = '#9a6a4a', b = '#6b4636'; k.at(x, 0, z
 function trike(k, x, z, ry, s) { const a = '#8a8f6a', b = '#666b4c'; k.at(x, 0, z, ry, () => { k.keep(() => sweep(k, [[0, 1.4, -6.6, .1], [0, 2.4, -4, .8], [0, 3.2, -1.4, 1.9], [0, 3.2, 1.2, 1.9], [0, 3, 3.2, 1.3], [0, 2.7, 4.6, 1.1], [0, 1.9, 6.3, .45], [0, 1.7, 6.6, .08]], 14, 22, skinC(a, b, '#ddd2aa'), { lu: 7, lv: 7 })); k.keep(() => k.part(() => { const n = 10, f = i => { const t = -1.9 + 3.8 * i / n; return [S(t) * 2.7, 3.6 + C(t) * 2.7, 2.6 - C(t) * .8] }; for (let i = 0; i < n; i++) { const p = f(i), q = f(i + 1), o = [0, 3.1, 3.9]; k.t(o, q, p, PL, i % 2 ? '#b0664a' : '#c98a5a'); k.t(o, p, q, PL, b) } })); for (const q of [-1, 1]) { k.keep(() => k.tube([q * .6, 3.6, 4.7], [q * 1, 5, 7.2], .3, 6, PL, '#f3ead2', .04)); for (const e of [-1, 1]) { leg(k, [[q * 1.2, 2.6, e * 1.7, .8], [q * 1.4, .3, e * 1.8, .6]], a); foot(k, q * 1.4, e * 1.8, .75, b) } k.d(() => k.blob(q * .92, 3.1, 5, .13, .15, .15, DK, DK, 0, PL, -1)) } k.tube([0, 2.4, 6], [0, 3.2, 6.9], .2, 5, PL, '#f3ead2', .03) }, s) }
 function stego(k, x, z, ry, s) { const a = '#b08a4a', b = '#8a6436'; k.at(x, 0, z, ry, () => { k.keep(() => sweep(k, [[0, 2.6, -8, .1], [0, 2.8, -5, .7], [0, 4, -2, 1.8], [0, 4.2, .6, 2], [0, 3, 3.4, 1.2], [0, 2, 5.4, .6], [0, 1.8, 6.8, .42], [0, 1.7, 7.1, .05]], 14, 22, skinC(a, b, '#e9d9a8'), { lu: 7, lv: 7 })); k.keep(() => { for (let i = 0; i < 9; i++) { const t = i / 8, zz = -5.6 + t * 9.4, y = 3.3 + 2.7 * S((t * .8 + .16) * PI), h = .7 + 1.7 * S(t * PI), q = i % 2 ? .35 : -.35; k.part(() => { const P = [[q, y, zz - h * .5], [q * 1.6, y + h * .8, zz - h * .55], [q * 2, y + h * 1.5, zz], [q * 1.6, y + h * .8, zz + h * .55], [q, y, zz + h * .5]]; for (let j = 1; j < 4; j++) { k.t(P[0], P[j], P[j + 1], PL, '#d8603c'); k.t(P[0], P[j + 1], P[j], PL, '#e8804c') } }) } }); for (const q of [-1, 1]) { for (const e of [-1, 1]) { leg(k, [[q * 1.2, 3.2, e * 1.7 - .4, .9], [q * 1.4, .3, e * 1.9 - .4, .55]], a); foot(k, q * 1.4, e * 1.9 - .4, .7, b) } k.tube([0, 2.8, -7], [q * 1.4, 3.9, -7.8], .16, 4, PL, '#f3ead2', .02) } }, s) }
 function dino(k) {
-  const JG = '#c9dc9a', WD = '#7a5236'; skirt(k, 160, 128); ground(k, 160, 128, 'grass', '#d6e6a8'); k.flat(-5, 24, 5, 64, .13, 'dirt', '#e6d2a8');
+  const WD = '#7a5236'; skirt(k, 160, 128); ground(k, 160, 128, 'grass', '#d6e6a8'); k.flat(-5, 24, 5, 64, .13, 'dirt', '#e6d2a8');
   const way = P => k.part(() => { for (let i = 0; i < P.length - 1; i++) { const [a, b] = [P[i], P[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), x = -(b[1] - a[1]) / l * 2.6, z = (b[0] - a[0]) / l * 2.6; k.q([a[0] + x, .13, a[1] + z], [b[0] + x, .13, b[1] + z], [b[0] - x, .13, b[1] - z], [a[0] - x, .13, a[1] - z], 'dirt', '#e6d2a8') } }); way([[0, 26], [-16, 18], [-34, 16], [-56, 22], [-70, 14]]); way([[0, 26], [14, 16], [36, 14], [58, 20], [70, 12]]); way([[0, 26], [-1, 8], [2, -8], [0, -20]]);
   // 湖和瀑布的岩山
   k.keep(() => blob2(k, -34, -22, 27, 19, 'sand', '#e6d6a8', .12, k.lod ? 12 : 28)); k.as(FX.OFF, () => k.keep(() => blob2(k, -36, -24, 23, 15, 'water', '#cfeae2', .16, k.lod ? 12 : 28))); const rock = (x, z, r, h, sd) => k.keep(() => skin(k, (u, v) => { const a = u * TAU, q = r * (1 - .72 * Math.pow(v, 1.4)) * (1 + .14 * S(a * 4 + sd) + .08 * S(a * 9 + v * 7)); return [x + S(a) * q, .1 + h * S(v * PI / 2), z + C(a) * q] }, k.lod ? 9 : 24, k.lod ? 4 : 9, 'stone', (u, v, i, j) => v > .82 ? '#7f9f5a' : ['#a08a70', '#8f7a62', '#b09a7e'][(i * 3 + j) % 3], { tile: 1, loop: 1, lu: 9, lv: 4 })); rock(-52, -44, 16, 22, 1); rock(-30, -48, 12, 15, 3); k.as(FX.FLOW, () => k.keep(() => k.q([-47, .3, -28.6], [-40, .3, -28.6], [-44, 16.4, -36.6], [-48, 16.4, -36.6], 'flow', '#f2fbfd', { nu: .7, nv: 1.6 })));

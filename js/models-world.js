@@ -4,9 +4,8 @@ import { ground, flagpole, FX, SPR, shade, mixc, rect } from './models-parts.js'
 import { inset } from './models-kit.js';
 import { people, lamps, trees, benches, blob2, hedge } from './models-svc.js';
 import { glow, hip, arches } from './models-town.js';
-import { gw } from './models-town2.js';
-import { skin, sph, ringO, steps } from './models-mark.js';
-import { ring, WHO, torus } from './models-cent.js';
+import { skin, sph, steps } from './models-mark.js';
+import { WHO, torus } from './models-cent.js';
 import { sweep } from './models-cent2.js';
 const W = '#ffffff', PL = 'plain', S = Math.sin, C = Math.cos, PI = Math.PI, TAU = PI * 2, WH = '#f5f8f8', DK = '#2a3238', GD = '#f2c14e';
 const box = (x, z, w, d) => rect(x - w / 2, z - d / 2, x + w / 2, z + d / 2);
@@ -24,7 +23,7 @@ function eiffel(k) {
     { const m = 13, P = (i, a, b) => { const y = Y2 + (YT - Y2) * i / m, h = Hw(y) * .86; return [a * h, y, b * h] }, cs = [[-1, 1], [1, 1], [1, -1], [-1, -1]]; k.keep(() => { for (let i = 0; i < m; i++) for (const [a, b] of cs) k.tube(P(i, a, b), P(i + 1, a, b), .55 - i * .015, k.lod ? 3 : 4, PL, IR) }); for (let i = 0; i < m; i++) for (let q = 0; q < 4; q++) { const [a, b] = cs[q], [c, d] = cs[(q + 1) % 4]; k.keep(() => X(P(i, a, b), P(i + 1, c, d), .26)); k.d(() => { X(P(i, c, d), P(i + 1, a, b), .26); X(P(i, a, b), P(i, c, d), .2) }) } }
     // 三層平台、第一層下面的四道大拱
     for (const [y, h, t] of [[Y1, Hw(Y1) + 2, 2.6], [Y2, Hw(Y2) + 1.8, 2.2], [YT, 4.6, 1.6]]) { k.keep(() => k.box(0, y, 0, h * 2, t, h * 2, PL, IR, { skip: '' })); k.d(() => { for (const s of [-1, 1]) { k.box(0, y + t, s * h, h * 2, 1.1, .16, PL, I2, { skip: '' }); k.box(s * h, y + t, 0, .16, 1.1, h * 2, PL, I2, { skip: '' }) } }) }
-    k.keep(() => { const n = k.lod ? 5 : 14, h = 24.6; for (let q = 0; q < 4; q++) k.at(0, 0, 0, q * PI / 2, () => { for (const [r, y] of [[15.5, 7], [17, 7.4]]) { const f = t => { const a = t * PI, yy = y + S(a) * 15; return [-C(a) * r, yy, Hw(yy) + .2] }; for (let i = 0; i < n; i++) k.tube(f(i / n), f((i + 1) / n), .4, 3, PL, IR) } }) });
+    k.keep(() => { const n = k.lod ? 5 : 14; for (let q = 0; q < 4; q++) k.at(0, 0, 0, q * PI / 2, () => { for (const [r, y] of [[15.5, 7], [17, 7.4]]) { const f = t => { const a = t * PI, yy = y + S(a) * 15; return [-C(a) * r, yy, Hw(yy) + .2] }; for (let i = 0; i < n; i++) k.tube(f(i / n), f((i + 1) / n), .4, 3, PL, IR) } }) });
     k.keep(() => { k.cyl(0, YT + 1.6, 0, 3, 2.4, 4, 8, PL, IR); k.cyl(0, YT + 5.6, 0, 2.6, .5, 2.6, 8, PL, I2); k.tube([0, YT + 8, 0], [0, YT + 17, 0], .4, 5, PL, IR, .1) }) });
   // 晚上閃閃發亮
   k.as(FX.LIT, () => k.d(() => { for (const [y, h] of [[Y1 + .5, Hw(Y1) + 2.05], [Y2 + .5, Hw(Y2) + 1.85]]) for (let q = 0; q < 4; q++) k.at(0, 0, 0, q * PI / 2, () => k.wall(-h + 1, h, h - 1, h, y, y + 1.2, 'emit', '#ffe0a0')) })); k.as(FX.NIGHT, () => k.d(() => { for (let i = 0; i < 90; i++) { const y = 4 + i * 1.24, h = Hw(y) * (y > Y2 ? .88 : 1), a = i * 2.4, sx = S(a) > 0 ? 1 : -1, sz = C(a) > 0 ? 1 : -1; k.box(sx * h, y, sz * h, .55, .55, .55, 'emit', '#fff3c0', { skip: '' }) } })); k.as(FX.BLINK, () => k.box(0, YT + 17, 0, .7, .7, .7, 'emit', '#fff6d0', { skip: '' }));

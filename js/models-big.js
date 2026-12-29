@@ -1,12 +1,12 @@
 // 新的公共設施之二：學校、醫院、車站、電廠和水廠。函式都是 (k, 第幾款)，公尺，正面朝 +z，基地中心是原點
-import { ground, patch, tank, stair, planter, bush, tree, carP, CARC, signH, garden, solar, antenna, flagpole, fence, wallB, lathe, loft, spin, FX, SPR, shade, mixc, rect } from './models-parts.js';
-import { ngon, inset } from './models-kit.js';
-import { people, veh, lamps, trees, benches, loop, oval, blob2, lobby, roofKit, block, hedge, court } from './models-svc.js';
+import { ground, patch, tank, tree, carP, CARC, signH, garden, solar, antenna, flagpole, fence, wallB, lathe, spin, FX, SPR, shade, rect } from './models-parts.js';
+import { inset } from './models-kit.js';
+import { people, veh, lamps, trees, benches, loop, oval, blob2, lobby, block, hedge, court } from './models-svc.js';
 import { hip, arches, pane, glow } from './models-town.js';
-import { hw, gw, rim, rail, kit, lob, cir, mural } from './models-town2.js';
-import { bike, ring, cross } from './models-civic.js';
+import { hw, gw, rim, rail, kit, lob, mural } from './models-town2.js';
+import { bike, ring } from './models-civic.js';
 import { veh as parkVeh } from './models-veh.js';
-const W = '#ffffff', PL = 'plain', CR = '#f4f2ec', DK = '#2a2f34', S = Math.sin, C = Math.cos;
+const W = '#ffffff', PL = 'plain', DK = '#2a2f34', S = Math.sin, C = Math.cos;
 // ==== 共用零件 ====
 // 拱頂：沿 x 拉長的弧形屋頂。z 中心、r 半寬、y 起拱高、h 拱高；o.f(i, n) 可換每一條的 [圖層, 顏色]，o.under 底面顏色
 export const vault = (k, x0, x1, z, r, y, h, n, L, c, o = {}) => k.part(() => { const m = k.lod ? 3 : n, a0 = o.a ?? .5, s0 = S(a0), c0 = C(a0), P = i => { const t = a0 + i / m * (Math.PI - 2 * a0); return [y + (S(t) - s0) / (1 - s0) * h, z + C(t) / c0 * r] }; for (let i = 0; i < m; i++) { const [ya, za] = P(i), [yb, zb] = P(i + 1), [l, q] = o.f ? o.f(i, m) : [L, c]; k.as(l == 'solar' ? FX.OFF : k.fx, () => k.q([x0, ya, za], [x1, ya, za], [x1, yb, zb], [x0, yb, zb], l, q)); if (!k.lod && o.under) k.q([x1, ya - .14, za], [x0, ya - .14, za], [x0, yb - .14, zb], [x1, yb - .14, zb], PL, o.under) } if (o.end) { const [l, q] = o.end, mid = [y, z]; for (const s of o.ends || [-1, 1]) { const X = s > 0 ? x1 : x0; for (let i = 0; i < m; i++) { const [ya, za] = P(i), [yb, zb] = P(i + 1); const A = [X, ya, za], B = [X, yb, zb], M = [X, mid[0], mid[1]]; s > 0 ? k.t(M, A, B, l, q) : k.t(M, B, A, l, q); if (o.ends && o.under) s > 0 ? k.t(M, B, A, PL, o.under) : k.t(M, A, B, PL, o.under) } } } });
