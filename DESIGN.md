@@ -78,6 +78,7 @@ getScaffold(fw,fd,h) → {geo, mat}；getThumb(key) → dataURL 或 canvas（工
 ### world.js
 createWorld({canvas, sim, quality}) → world：update(dt, speed), setSim(sim), pick(clientX,clientY)→{x,z}|null, showPreview(result|null, {kind,key,rot}), setLayer(key|null), focus(x,z,dist), setTime('auto'|小時), setQuality('low'|'mid'|'high'|'ultra'), setTilt(bool), select(b|null), setTool(bool 是否有工具), on: {hover(cell), click(cell), down(cell), move(cell), up(cell), cancel()}, stats()→{fps,calls,tris}, project(x,y,z)→螢幕座標, camInfo()→{x,z,dist}, setUiScale(k)（地圖上的標記跟著介面放大）, edge(前後,左右)（邊緣捲動的方向，-1..1）
 世界負責鏡頭輸入：左鍵有工具時送事件、沒工具時平移；右鍵拖曳旋轉；中鍵平移；滾輪縮放；WASD/方向鍵平移（按住 Shift 加快）、Q/E 旋轉、R/F 俯仰、＋/− 縮放、Ctrl＋左鍵拖曳旋轉。觸控：單指有工具時畫、無工具時平移；雙指平移、縮放、旋轉。
+鏡頭讓路（`js/world-clear.js`）：拉近時眼睛和前面一小段不可以在房子、山或高架裡，擋住就抬高或退後，過了再慢慢回來，不會把房子藏起來。`cam.c` 是玩家要的位置，`cam.view` 是讓路之後真正用的。逛街、拍照、坐車（`cam.free`）自己管自己的鏡頭；飛來飛去都走 `cam.blend`／`cam.glide`，不會瞬間跳過去。測試：`test/cam-clear.js 寬 高 touch|desk 存檔.json`。
 
 ### main.js 的 api（整合者寫，介面照這份用）
 api.playing（false＝還在開始畫面，模擬不走但鏡頭與車流會動）, api.start(), api.speed 0..3, api.cityName（可讀寫）, api.isDemo
@@ -129,7 +130,9 @@ createUI({sim, world, api}) → ui：update(dt)、setSim(sim)。api：{speed(get
 - 牆面、屋頂、招牌都在一張圖集（`models-atlas*.js`）。招牌在 `SG` 表加一行就有；只用通用詞。
 - 改了圖集或共用零件以後，用 `test/models-hash.mjs` 比對：舊外觀要完全一樣，或只多出零件。
 
-- 沒有破洞：牆和屋頂只畫朝外的那一面，漏一片或轉錯邊就會看穿。`test/models-holes.mjs [名稱開頭] [列幾行]` 從八個方向、兩種俯角、近遠兩版去看每一種外觀，算出看得到多少「背面」；改過模型就跑一次（`PART=0/4` 到 `3/4` 可以同時跑），大於 40 平方公尺的要修，十幾平方公尺以下多半是欄杆或柱子邊。女兒牆用 `k.para`（外、上、內三面），兩面都看得到的薄板用 `k.q2`；遠版一定要留的屋頂用 `k.keep`。
+- 沒有破洞：牆和屋頂只畫朝外的那一面，漏一片或轉錯邊就會看穿。`test/models-holes.mjs [名稱開頭] [列幾行]` 從八個方向、兩種俯角、近遠兩版去看每一種外觀，算出看得到多少「背面」；改過模型就跑一次（`PART=0/4` 到 `3/4` 可以同時跑），大於 40 平方公尺的要修，十幾平方公尺以下多半是欄杆或柱子邊。女兒牆用 `k.para`（外、上、內三面），兩面都看得到的薄板用 `k.q2`；遠版一定要留的屋頂用 `k.keep`；整段都要從背面看得到的（管子裡面、矮牆背面、棚子底）包在 `k.two(() => …)` 裡，會自動多畫一份反過來、暗一點的。騎樓 `arcade` 的 `e: [左, 右]` 決定要不要畫兩端牆的裡面那一面。
+- 找是哪一行漏的：`node test/models-back.mjs [near|lod] [名稱開頭] [列幾行]`，把露出來的背面歸到畫那一片的程式位置，照大小排好（四份同時跑，約半分鐘）。
+- 疊在同一平面的兩片會閃：`Kit.settle()` 自動把後畫的往外挪 1.5 公分；同一個零件裡顏色不同也算兩片。
 - 沒有浮在半空的零件：`test/models-float.mjs`（`PART=0/4` 可以分四份同時跑）把每一種外觀拆成一塊一塊，列出沒碰到任何東西的。留著的都是故意的（跳起來的海豚、氣球、燈籠、碼頭的燈）。
 - 背面和側面不是空牆：`models-back.js` 的 `dress(k, 名字, 編號)` 在每一款蓋完之後，找出後面、左邊、右邊沒有東西的整片牆，補上窗戶、後門、冷氣、水管、鐵捲門、停車場出入口。`BACK` 表決定每一種房子用哪一種做法（`home`、`shop`、`work`、`pod` 裙樓、`end` 邊間側牆）；沒寫在表上的不會動。邊間側牆會換成鐵皮或刷漆、偶爾是彩繪牆，每一款不一樣；同一種房子要保留原本的牆面材質就寫 `keep: 1`。新種類的背面若已經自己畫好，就不用加進表裡。
 - 斜屋頂下面的牆不能比屋頂高，太陽能板、冷氣、機房不要疊在一起：改過屋頂後從後上方看一次。

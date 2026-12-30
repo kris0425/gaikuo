@@ -60,8 +60,8 @@ h1,h2,h3,p,dl,dd,ul,ol,figure{margin:0;padding:0}ul,ol{list-style:none}
 .hud .bad .i{color:var(--redink)}
 .demand{display:flex;gap:.25rem;height:2.6875rem}
 .demand span{position:relative;width:1.125rem;font-size:.8125rem;line-height:.875rem;text-align:center;padding-top:1.8125rem}
-.demand span:before{content:'';position:absolute;left:0;right:0;top:.875rem;height:1px;background:var(--mute);opacity:.6}
-.demand i{position:absolute;left:.125rem;width:.875rem;top:.90625rem;height:.875rem;transform-origin:top;transform:scaleY(calc(var(--v,0)*-1));background:var(--c);border-radius:1px}
+.demand span:before{content:'';position:absolute;left:0;right:0;top:.9375rem;height:1px;background:var(--mute);opacity:.6}
+.demand i{position:absolute;left:.125rem;width:.875rem;top:.96875rem;height:.75rem;transform-origin:top;transform:scaleY(calc(var(--v,0)*-1));background:var(--c);border-radius:1px}
 .speed{display:flex;gap:0;align-items:center}
 .hud .speed button{width:2.75rem;height:2.75rem;padding:0;justify-content:center}.hud .speed button.on{background:var(--plate)}
 .hud .speed button.on[data-s="0"]{background:var(--red)}

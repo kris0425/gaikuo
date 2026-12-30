@@ -23,7 +23,7 @@ node test/start.js     # 試跑一支測試，看到「全部正確」就對了
 
 ## 測試
 
-- `bash tools/test-all.sh`：一次跑 60 支，約二十分鐘，每支都要 `exit 0`。
+- `bash tools/test-all.sh`：一次跑九十幾支，隨時三支同時跑，每支都要 `exit 0`。
 - `node test/farm.mjs`、`node test/ferry.mjs`、`node test/hills.mjs`：農漁村、渡輪、山上的規則。`node test/walk-ui.js 390 844 touch light 存檔`：逛街。`node test/drive-ui.js 390 844 touch light 存檔`：附身路上的車。
 - `node test/cars-gap.js 存檔 mid 17.5 160`：尖峰車流跑一分多鐘，車子不能疊在一起，也不能塞死。改了 `js/world-gap.js`、`js/world-traffic.js` 或車道位置就跑。
 - `node test/replay.mjs`：時光回放，演完要和真的城市一模一樣。
@@ -32,7 +32,7 @@ node test/start.js     # 試跑一支測試，看到「全部正確」就對了
 - `node test/start.js`、`node test/play.js river`：開始畫面、實際蓋一座城市。
 - `node test/warm.js 390 844 touch low 1`（再跑 `2`）：第一次畫的時候不能卡。
 - `node test/pics.mjs`：大建設、世紀工程的封面圖都在；`node test/fit.mjs`：輪胎、車燈、騎士的手腳、螺旋槳有沒有裝對地方。
-- `node test/models-check.mjs`、`models-holes.mjs`、`models-float.mjs`、`models-tex.mjs`：模型有沒有破洞、浮空、貼圖錯。
+- `node test/models-check.mjs`、`models-holes.mjs`、`models-back.mjs`、`models-float.mjs`、`models-tex.mjs`：模型有沒有破洞、浮空、貼圖錯。
 - `node test/sim-hash.mjs river good 600 .37`：模擬結果要和下面一樣。只改畫面卻變了，就是改壞了。
 
 ```
