@@ -1,17 +1,26 @@
 // 鏡頭與輸入：平移、旋轉、縮放（對準游標）、慣性、觸控。只處理畫布上的指標事件。
 import * as THREE from 'three';
 import { N, CELL, HALF } from './data.js';
+import { createClear } from './world-clear.js';
 export const FOV = 32, DMIN = 45;
 const DEG = Math.PI / 180, clamp = (v, a, b) => v < a ? a : v > b ? b : v, TANF = Math.tan(FOV * DEG / 2);
 export function createCam({ canvas, on, W }) {
   const cam = new THREE.PerspectiveCamera(FOV, 1, 1, 9000);
   const g = { x: 0, y: 0, z: 0, d: 430, yaw: -.5, p: 47 * DEG, f: FOV }, c = { ...g }, v = { x: 0, z: 0 };   // g＝目標，c＝目前
   let vw = 1, vh = 1, tool = false, fly = 0, moved = 9, still = matchMedia('(prefers-reduced-motion: reduce)').matches, tour = null, free = null, tf = TANF, pull = 1; // tour：開局的空拍；free：拍照時的鏡頭（可以壓低、離地、換焦段、跟著東西走），平常是 null，y 固定 0、f 固定 32
+  // 擋到鏡頭時自動讓開的量：l 抬高多少、m 退後幾倍。玩家自己調的角度（g、c）不變，過了就慢慢回來
+  const clr = createClear(W), D0 = { l: 0, m: 1 }, D1 = { l: 0, m: 1 }, D2 = { l: 0, m: 1 }, go = { l: 0, m: 0, x: 0, z: 0, px: 0, pz: 0 }, eff = s => free || !D0.l && D0.m === 1 ? s : { ...s, p: Math.max(s.p, Math.min(82 * DEG, s.p + D0.l)), d: s.d * D0.m };
+  function steer(dt, now) {
+    if (free) { D0.l = go.l = go.m = go.x = go.z = 0; D0.m = 1; go.px = c.x; go.pz = c.z; return } if (now) go.x = go.z = 0; else if (dt > 0) { const k = Math.min(1, dt * 12), lim = c.d * 3; go.x += (clamp((c.x - go.px) / dt, -lim, lim) - go.x) * k; go.z += (clamp((c.z - go.pz) / dt, -lim, lim) - go.z) * k } go.px = c.x; go.pz = c.z;
+    const a = clr.solve(c, D0, D1); let q = D1; if (!now) { const b = clr.solve({ ...g, x: g.x + go.x * .4, z: g.z + go.z * .4 }, D0, D2); if (b > a) q = D2 } // 順便看前面一點，快到了就先抬
+    if (now || still) { D0.l = q.l; D0.m = q.m; go.l = go.m = 0; return } const w = a && !clr.see(c, D0.l, D0.m) ? 15 : clr.cost(q.l, q.m) > clr.cost(D0.l, D0.m) ? 9 : 3, n = Math.max(1, Math.ceil(dt / .02)), h = dt / n; for (let i = 0; i < n; i++) for (const k of ['l', 'm']) { go[k] += ((q[k] - D0[k]) * w * w - 2 * w * go[k]) * h; D0[k] += go[k] * h }
+    if (Math.abs(D0.l - q.l) < 1e-3 && Math.abs(D0.m - q.m) < 1e-3 && Math.abs(go.l) + Math.abs(go.m) < .01) { D0.l = q.l; D0.m = q.m; go.l = go.m = 0 } }
+  const AX = ['x', 'y', 'z', 'd', 'yaw', 'p', 'f'], vel = Object.fromEntries(AX.map(n => [n, 0]));
   const halt = () => { if (tour) { tour = null; Object.assign(g, c); lim(g) } }; // 玩家一動手，鏡頭就停在當下的位置
   const dMax = () => 3300 * clamp(1.25 / (vw / vh), 1, 1.9);
   // 由鏡頭狀態直接算，不必等矩陣更新
   const basis = s => { const sp = Math.sin(s.p), cp = Math.cos(s.p), sy = Math.sin(s.yaw), cy = Math.cos(s.yaw); return { ex: s.x + sy * cp * s.d, ey: s.y + sp * s.d, ez: s.z + cy * cp * s.d, fx: -sy * cp, fy: -sp, fz: -cy * cp, rx: cy, rz: -sy, ux: -sy * sp, uy: cp, uz: -cy * sp } };
-  const ray = (px, py, s = c) => { const r = canvas.getBoundingClientRect(), nx = ((px - r.left) / r.width * 2 - 1) * tf * vw / vh, ny = (1 - (py - r.top) / r.height * 2) * tf, b = basis(s); return { ox: b.ex, oy: b.ey, oz: b.ez, x: b.fx + b.rx * nx + b.ux * ny, y: b.fy + b.uy * ny, z: b.fz + b.rz * nx + b.uz * ny } };
+  const ray = (px, py, s = c) => { const r = canvas.getBoundingClientRect(), nx = ((px - r.left) / r.width * 2 - 1) * tf * vw / vh, ny = (1 - (py - r.top) / r.height * 2) * tf, b = basis(eff(s)); return { ox: b.ex, oy: b.ey, oz: b.ez, x: b.fx + b.rx * nx + b.ux * ny, y: b.fy + b.uy * ny, z: b.fz + b.rz * nx + b.uz * ny } };
   const ground = (px, py, s = c, y = s.y) => { const r = ray(px, py, s); if (r.y > -.02) return null; const t = (y - r.oy) / r.y; return t > 0 && t < 2e4 ? { x: r.ox + r.x * t, z: r.oz + r.z * t } : null };
   const knoll = s => { if (s.d > 520 || !W.groundY) return 0; const Y = W.groundY, r = 13, h = (Y(s.x, s.z) * 2 + Y(s.x - r, s.z) + Y(s.x + r, s.z) + Y(s.x, s.z - r) + Y(s.x, s.z + r)) / 6, t = clamp((520 - s.d) / 300, 0, 1); return Math.max(0, h - .6) * t * t * (3 - 2 * t) };
   const lim = s => { s.x = clamp(s.x, -HALF, HALF); s.z = clamp(s.z, -HALF, HALF); if (free) { s.d = clamp(s.d, free.min, dMax()); s.p = clamp(s.p, free.low, 86 * DEG); s.y = clamp(s.y, 0, 240); s.f = clamp(s.f, 8, 80); return } s.d = clamp(s.d, DMIN, dMax()); s.p = clamp(s.p, 25 * DEG, 80 * DEG); s.y = knoll(s); s.f = FOV };
@@ -82,23 +91,25 @@ export function createCam({ canvas, on, W }) {
   // 拍照時眼睛不可以卡在房子或山裡：近拍遇到牆就往前縮，遠拍只管眼睛那一點
   const solid = (x, y, z) => { if (W.groundY && y < W.groundY(x, z) + 1.1) return true; const q = cellOf({ x, z }); if (q && W.elev && W.sim.elev?.[q.z * N + q.x]) { const d = W.elev.deckY(q.z * N + q.x, x, z); if (y < d + 1.6 && (y > d - 2 || d < 4)) return true } const rt = q && W.rail?.top(q.z * N + q.x); if (rt && y < rt + .8 && y > (W.sim.stAt[q.z * N + q.x] ? 6 : rt - 4)) return true; return !!q && !!W.heightOfCell && W.heightOfCell(q.x, q.z) + .8 > y };
   const reach = b => { const X = b.ex - c.x, Y = b.ey - c.y, Z = b.ez - c.z, at = t => solid(c.x + X * t, c.y + Y * t, c.z + Z * t), st = Math.max(.012, 2.5 / c.d); let t = 0; if (c.d < 90) { while (t < 1 && at(t)) t += st; if (t >= 1) { while (t < 1 + 70 / c.d && at(t)) t += st; return t } for (; t < 1; t += st) if (at(t)) return Math.max(.1, t - st * 1.5); return 1 } for (t = 1; t > .25 && at(t);) t -= st; return t };
-  const place = (dt = 0) => { const b = basis(c); tf = c.f == FOV ? TANF : Math.tan(c.f * DEG / 2); cam.fov = c.f; if (free) return shoot(b, dt); cam.position.set(b.ex, b.ey, b.ez); cam.up.set(0, 1, 0); cam.lookAt(c.x, c.y, c.z); cam.near = Math.max(1, c.d * .05); cam.far = c.d * 3 + 7500; cam.aspect = vw / vh; cam.updateProjectionMatrix(); cam.updateMatrixWorld() };
-  const E = new THREE.Vector3, A = new THREE.Vector3, E0 = new THREE.Vector3, A0 = new THREE.Vector3; let mix = 1, mixT = 1; // E 眼睛、A 看的地方；換鏡位時從舊的滑到新的
+  const place = (dt = 0) => { const e = eff(c), b = basis(e); tf = c.f == FOV ? TANF : Math.tan(c.f * DEG / 2); cam.fov = c.f; if (free) return shoot(b, dt); E.set(b.ex, b.ey, b.ez); A.set(c.x, c.y, c.z); glide(dt); cam.position.copy(E); cam.up.set(0, 1, 0); cam.lookAt(A); cam.near = Math.max(1, e.d * .05); cam.far = e.d * 3 + 7500; cam.aspect = vw / vh; cam.updateProjectionMatrix(); cam.updateMatrixWorld() };
+  const E = new THREE.Vector3, A = new THREE.Vector3, E0 = new THREE.Vector3, A0 = new THREE.Vector3; let mix = 1, mixT = 1, mixUp = 0; // E 眼睛、A 看的地方；換鏡位時從舊的滑到新的
+  // 從一個方向轉到另一個方向：用角度轉。只拉直線的話，前後相反時畫面會在中間突然翻過去
+  const turn3 = (e0, a0, e1, a1, k, q) => { const x0 = a0.x - e0.x, y0 = a0.y - e0.y, z0 = a0.z - e0.z, x1 = a1.x - e1.x, y1 = a1.y - e1.y, z1 = a1.z - e1.z, l0 = Math.hypot(x0, y0, z0) || 1, l1 = Math.hypot(x1, y1, z1) || 1; turn3.on = (x0 * x1 + y0 * y1 + z0 * z1) / l0 / l1 < -.1; const h0 = Math.atan2(x0, z0), w = Math.atan2(x1, z1) - h0, h = h0 + Math.atan2(Math.sin(w), Math.cos(w)) * k, p0 = Math.asin(y0 / l0), p = p0 + (Math.asin(y1 / l1) - p0) * q, l = l0 + (l1 - l0) * k; return turn3.v.set(Math.sin(h) * Math.cos(p), Math.sin(p), Math.cos(h) * Math.cos(p)).multiplyScalar(l) }; turn3.v = new THREE.Vector3;
+  const glide = dt => { if (mix < 1) { mix = Math.min(1, mix + dt / mixT); const k = mix * mix * (3 - 2 * mix); turn3(E0, A0, E, A, k, k); E.lerpVectors(E0, E, k); E.y += Math.sin(k * Math.PI) * mixUp; if (turn3.on || !free) A.copy(E).add(turn3.v); else A.lerpVectors(A0, A, k) } };
   function shoot(b, dt) {
-    const s = free.drive; let ux = 0, uy = 1, uz = 0; if (s) { E.set(s.ex, s.ey, s.ez); A.set(s.ax, s.ay, s.az); if (s.up) { ux = s.ux; uy = s.uy; uz = s.uz } } else { const w = reach(b); pull = dt ? pull + (w - pull) * (1 - Math.exp(-dt * (w < pull ? 16 : 2.6))) : w; E.set(c.x + (b.ex - c.x) * pull, c.y + (b.ey - c.y) * pull, c.z + (b.ez - c.z) * pull); A.set(c.x, c.y, c.z) }
-    if (mix < 1) { mix = Math.min(1, mix + dt / mixT); const k = mix * mix * (3 - 2 * mix); E.lerpVectors(E0, E, k); A.lerpVectors(A0, A, k) }
-    const l = E.distanceTo(A); cam.position.copy(E); cam.up.set(ux, uy, uz); cam.lookAt(A); cam.near = s?.near || clamp(l * .03, .35, 12); cam.far = Math.max(c.d, l) * 3 + 7500; cam.aspect = vw / vh; cam.updateProjectionMatrix(); cam.updateMatrixWorld() }
+    const s = free.drive; let ux = 0, uy = 1, uz = 0; if (s) { E.set(s.ex, s.ey, s.ez); A.set(s.ax, s.ay, s.az); if (s.up) { ux = s.ux; uy = s.uy; uz = s.uz } } else { const w = reach(b); pull = dt ? pull + (w - pull) * (1 - Math.exp(-dt * (w < pull ? 10 : 2.6))) : w; E.set(c.x + (b.ex - c.x) * pull, c.y + (b.ey - c.y) * pull, c.z + (b.ez - c.z) * pull); A.set(c.x, c.y, c.z) }
+    glide(dt); const l = E.distanceTo(A); cam.position.copy(E); cam.up.set(ux, uy, uz); cam.lookAt(A); cam.near = s?.near || clamp(l * .03, .35, 12); cam.far = Math.max(c.d, l) * 3 + 7500; cam.aspect = vw / vh; cam.updateProjectionMatrix(); cam.updateMatrixWorld() }
   const api = {
     // —— 拍照用 ——
-    get free() { return free }, setFree(o) { if (!o == !free) { if (o) Object.assign(free, o); return } halt(); v.x = v.z = 0; if (o) { free = { min: 12, low: 1.5 * DEG, orbit: false, own: false, drive: null, ...o }; pull = mix = 1 } else { free = null; fly = still ? 0 : 1 } lim(g); if (!free) { lim(c); if (still) snap() } moved = 0; place() },
-    put(o, now) { Object.assign(g, o); lim(g); if (now) { snap(); pull = 1; place() } else fly = 1; moved = 0 }, // 改鏡頭的目標：x、z 是世界座標
-    blend(sec = 1) { E0.copy(cam.position); const l = E0.distanceTo(A) || 40; A0.copy(E0).add(cam.getWorldDirection(new THREE.Vector3).multiplyScalar(l)); mix = still ? 1 : 0; mixT = sec }, cutNow() { mix = 1 }, place, solid, ray,
-    cam, g, c, pick, ground, cellOf, get tool() { return tool }, get moving() { return moved < .25 },
+    get free() { return free }, setFree(o) { if (!o == !free) { if (o) Object.assign(free, o); return } halt(); v.x = v.z = 0; if (o) { free = { min: 12, low: 1.5 * DEG, orbit: false, own: false, drive: null, ...o }; pull = mix = 1 } else { free = null; mix = 1; fly = still ? 0 : 1 } lim(g); if (!free) { lim(c); if (still) snap(); steer(0, true) } moved = 0; place() },
+    put(o, now) { Object.assign(g, o); lim(g); if (now) { snap(); pull = 1; steer(0, true); place() } else fly = 1; moved = 0 }, // 改鏡頭的目標：x、z 是世界座標
+    hold() { const e = cam.position.clone(), l = e.distanceTo(A) || 40; return [e, e.clone().add(cam.getWorldDirection(new THREE.Vector3).multiplyScalar(l))] }, blend(sec = 1, from = this.hold(), up = 0) { E0.copy(from[0]); A0.copy(from[1]); mix = still ? 1 : 0; mixT = sec; mixUp = up /* 中途拱起來多高 */ }, cutNow() { mix = 1 }, aimAt: turn3, place, solid, ray,
+    cam, g, c, pick, ground, cellOf, get tool() { return tool }, get view() { return eff(c) }, clear: clr, get moving() { return moved < .25 },
     setTool(b) { tool = !!b; if (mode == 'draw' && !b) { mode = null; downSent = false; clearTimeout(timer) } hovered = null },
     pan(dx, dy) { const r = canvas.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, a = ground(x, y), b = ground(x + dx, y + dy); if (a && b) shift(b.x - a.x, b.z - a.z); fly = 0 }, // 以螢幕像素平移
     edge(f, s) { ef = f; es = s }, resize(w, h) { vw = w; vh = h; lim(g); lim(c); place() }, rotate, zoom: f => zoomAt(f),
     focus(x, z, dist, yaw, p) { tour = null; g.x = (x + .5) * CELL - HALF; g.z = (z + .5) * CELL - HALF; if (dist) g.d = dist; if (yaw != null) g.yaw = c.yaw + Math.atan2(Math.sin(yaw - c.yaw), Math.cos(yaw - c.yaw)); if (p != null) g.p = p; lim(g); v.x = v.z = 0; fly = still ? 0 : 1; if (still) snap(); moved = 0 },
-    jump(x, z, d, yaw, p) { tour = null; g.x = (x + .5) * CELL - HALF; g.z = (z + .5) * CELL - HALF; if (d) g.d = d; if (yaw !== undefined) g.yaw = yaw; if (p !== undefined) g.p = p; lim(g); v.x = v.z = 0; fly = 0; snap(); place() },
+    jump(x, z, d, yaw, p) { tour = null; g.x = (x + .5) * CELL - HALF; g.z = (z + .5) * CELL - HALF; if (d) g.d = d; if (yaw !== undefined) g.yaw = yaw; if (p !== undefined) g.p = p; lim(g); v.x = v.z = 0; fly = 0; snap(); steer(0, true); place() },
     // 從高空看一眼整張地圖，再飛到原本要看的地方
     sweep(sec = 5) { if (still) return false; const b = { ...g }, a = { x: b.x * .15, z: b.z * .15, d: dMax() * .8, yaw: b.yaw - .7, p: 66 * DEG }; lim(a); tour = { a, b, t: 0, sec }; Object.assign(c, a); place(); return true },
     info: () => ({ x: (c.x + HALF) / CELL - .5, z: (c.z + HALF) / CELL - .5, dist: c.d, yaw: c.yaw, pitch: c.p }),
@@ -109,8 +120,8 @@ export function createCam({ canvas, on, W }) {
         if (f || s) { halt(); g.x += (-a * f + b * s) * sp; g.z += (-b * f - a * s) * sp; fly = 0; v.x = v.z = 0; moved = 0 }
         const y = (K.has('KeyQ') ? 1 : 0) - (K.has('KeyE') ? 1 : 0), p = (K.has('KeyR') ? 1 : 0) - (K.has('KeyF') ? 1 : 0); if (y || p) rotate(y * dt * 1.7, p * dt * .9); if (zk) zoomAt(Math.exp(zk * dt * 1.7)) }
       if (!P.size && (v.x || v.z)) { shift(v.x * dt, v.z * dt); const k = Math.exp(-dt * (finger ? 6.5 : 5.2)); v.x *= k; v.z *= k; if (Math.hypot(v.x, v.z) < c.d * .01) v.x = v.z = 0 }
-      if (tour) { const { a, b, sec } = tour, t = Math.min(1, tour.t += dt / sec), s = t < .12 ? 0 : (q => q * q * q * (q * (q * 6 - 15) + 10))((t - .12) / .88), d = a.d * (b.d / a.d) ** s, k = (d - b.d) / Math.max(1, a.d - b.d); c.d = d; c.x = b.x + (a.x - b.x) * k; c.z = b.z + (a.z - b.z) * k; c.yaw = a.yaw + (b.yaw - a.yaw) * s; c.p = a.p + (b.p - a.p) * s; moved = 0; if (t >= 1) { tour = null; Object.assign(c, g) } place(); return }
-      lim(g); const k = 1 - Math.exp(-dt * (still ? 40 : fly ? 4.2 : 13)); let e = 0; for (const n of ['x', 'y', 'z', 'd', 'yaw', 'p', 'f']) { const q = (g[n] - c[n]) * k; c[n] += q; e += Math.abs(g[n] - c[n]) / (n == 'yaw' || n == 'p' ? .01 : c.d * .01) } if (e < .02) { Object.assign(c, g); fly = 0 } else moved = 0;
-      if (free?.own) return; /* 跟拍時由 world-shot.js 等車子走完這一格再擺 */ place(dt); if (!free && hx >= 0 && !P.size && moved < .05) hover(hx, hy) },
+      if (tour) { const { a, b, sec } = tour, t = Math.min(1, tour.t += dt / sec), s = t < .12 ? 0 : (q => q * q * q * (q * (q * 6 - 15) + 10))((t - .12) / .88), d = a.d * (b.d / a.d) ** s, k = (d - b.d) / Math.max(1, a.d - b.d); c.d = d; c.x = b.x + (a.x - b.x) * k; c.z = b.z + (a.z - b.z) * k; c.yaw = a.yaw + (b.yaw - a.yaw) * s; c.p = a.p + (b.p - a.p) * s; moved = 0; if (t >= 1) { tour = null; Object.assign(c, g) } steer(dt); place(); return }
+      lim(g); const k = 1 - Math.exp(-dt * (still ? 40 : 13)), soft = fly && !still; let e = 0; for (const n of AX) { if (soft) { /* 飛過去：慢慢起步、慢慢停 */ const m = Math.max(1, Math.ceil(dt / .02)), h = dt / m, w = 5.4; for (let i = 0; i < m; i++) { vel[n] += ((g[n] - c[n]) * w * w - 2 * w * vel[n]) * h; c[n] += vel[n] * h } } else { vel[n] = 0; c[n] += (g[n] - c[n]) * k } e += Math.abs(g[n] - c[n]) / (n == 'yaw' || n == 'p' ? .01 : c.d * .01) } if (e < .02) { Object.assign(c, g); fly = 0; for (const n of AX) vel[n] = 0 } else moved = 0;
+      if (free?.own) return; /* 跟拍時由 world-shot.js 等車子走完這一格再擺 */ steer(dt); place(dt); if (!free && hx >= 0 && !P.size && moved < .05) hover(hx, hy) },
     dispose() { off.forEach(f => f()); clearTimeout(timer); clearTimeout(ht) } };
   return api }

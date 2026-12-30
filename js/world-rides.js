@@ -41,5 +41,5 @@ export function createRides(W) {
     update(dt, speed) {
       if ((wait += dt) > 1.3) { wait = 0; sync() } if (!R.size) return; const h = W.light.hour, x = W.wx, c = W.cam.c, k = speed ? speed > 2 ? 1.7 : speed == 2 ? 1.3 : 1 : 0;
       for (const r of R.values()) { const p = r.p, go = r.b.on && !(r.b.flags & 449) && h > p.open[0] && h < p.open[1] && !((x?.rain || 0) > p.calm) && !(x?.gust > .7), end = p.hold + p.t[p.M]; if (go || r.t > .01) { const t0 = r.t; r.t += Math.min(.1, dt) * k; if (p.drop && t0 < p.drop && r.t >= p.drop) W.onDrop?.(r.cx, r.cz) } if (r.t >= end) r.t = 0;
-        const vis = !W.layer && Math.hypot(c.x - r.cx, c.z - r.cz) < 330 + c.d * .5 && c.d < 720 && !W.build.of(r.b.id)?.hid; for (const q of r.M) { q.m.visible = vis; if (vis && r.p === plans().amuse) { const g = getProp(q.n + (go || r.t > .01 ? '' : '0')); if (q.m.geometry !== g.geo) q.m.geometry = g.geo } } if (vis) place(r) } },
+        const vis = !W.layer && Math.hypot(c.x - r.cx, c.z - r.cz) < 330 + c.d * .5 && c.d < 720; for (const q of r.M) { q.m.visible = vis; if (vis && r.p === plans().amuse) { const g = getProp(q.n + (go || r.t > .01 ? '' : '0')); if (q.m.geometry !== g.geo) q.m.geometry = g.geo } } if (vis) place(r) } },
     dispose() { for (const r of R.values()) free(r); R.clear() } } }

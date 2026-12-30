@@ -230,7 +230,7 @@ export const MILESTONES = [
   { pop: 0, name: '聚落', gift: 0, land: 0 }, { pop: 240, name: '村', gift: 12000, land: 1 }, { pop: 800, name: '鄉', gift: 18000, land: 2 }, { pop: 2000, name: '鎮', gift: 26000, land: 3 },
   { pop: 4500, name: '縣轄市', gift: 40000, land: 5 }, { pop: 9000, name: '市', gift: 60000, land: 7 }, { pop: 18000, name: '直轄市', gift: 100000, land: 9 }, { pop: 36000, name: '國際都會', gift: 200000, land: 12 },
   { pop: 52000, name: '世界名城', gift: 300000, land: 12 }, { pop: 80000, name: '夢想之都', gift: 500000, land: 12 }]; // land＝累計可加購的土地塊數
-export const START_MONEY = 80000, DAYS_MONTH = 30, SPEEDS = { fast: [0, 1, 2.5, 6], mid: [0, .5, 1.5, 4], slow: [0, .25, 1, 3] }, SUN = { fast: 1, mid: .42, slow: .2 }; // 時間快慢：SPEEDS 每秒幾天（日曆），SUN 太陽走多快（fast 一天約三分半，mid 約八分，slow 約十七分）
+export const START_MONEY = 80000, DAYS_MONTH = 30, SPEEDS = { fast: [0, .7, 2, 5], mid: [0, .33, 1, 3], slow: [0, .18, .7, 2] }, SUN = { fast: .65, mid: .28, slow: .14 }; // 時間快慢：SPEEDS 每秒幾天（日曆），SUN 太陽走多快（fast 一天約五分，mid 約十二分，slow 約二十四分）
 // 難度：money 開局資金；up 花費倍數；gift 升格獎金倍數；land 地價倍數；tol 市民多容忍幾 % 的稅；fire 火災倍數
 export const LEVELS = {
   easy: { name: '輕鬆', desc: '開局 15 萬，中央幫忙出四分之一的花費，市民也比較好說話。', money: 150000, up: .75, gift: 1.3, land: .8, tol: 1.5, fire: .5 },

@@ -38,6 +38,11 @@ export class Kit {
     const n = this.n; if (n === this.B.size) this._sit(wider(this.B)); const T = this.T, cs = T[3], sn = T[4], S = T[5], Y = T[1] + y * T[6], a = n * 3, b = n * 2, d = n * 4, p = this.p, q = this.nn, w = this.u, e = this.c, m = this.m;
     p[a] = T[0] + (x * cs + z * sn) * S; p[a + 1] = Y; p[a + 2] = T[2] + (-x * sn + z * cs) * S; q[a] = nx * cs + nz * sn; q[a + 1] = ny; q[a + 2] = -nx * sn + nz * cs; w[b] = u; w[b + 1] = v; e[d] = c[0]; e[d + 1] = c[1]; e[d + 2] = c[2]; e[d + 3] = this.gl; m[a] = L; m[a + 1] = this.fx; m[a + 2] = th; this.pv[n] = this.pid; if (Y > this.H) this.H = Y; this.n = n + 1; return n
   }
+  // 薄薄一片的東西（棚子、矮牆、幕）：f 畫出來的每一面再補一份朝另一邊的，從背後看才不會消失。q 背面暗多少
+  two(f, q = .8) {
+    const n0 = this.n, i0 = this.i.length; f(this); const n = this.n - n0, i1 = this.i.length; while (this.B.size < this.n + n) this._sit(wider(this.B)); const { p, nn, u, c, m, pv } = this, z = n0 + n;
+    p.copyWithin(z * 3, n0 * 3, z * 3); u.copyWithin(z * 2, n0 * 2, z * 2); c.copyWithin(z * 4, n0 * 4, z * 4); m.copyWithin(z * 3, n0 * 3, z * 3); pv.copyWithin(z, n0, z); for (let i = 0; i < n * 3; i++) nn[z * 3 + i] = -nn[n0 * 3 + i]; for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) c[(z + i) * 4 + j] *= q;
+    for (let i = i0; i < i1; i += 3) this.i.push(this.i[i] + n, this.i[i + 2] + n, this.i[i + 1] + n); this.n = z + n; return this }
   // 同一個東西要放很多份（路邊的機車、汽車）：第一次照做一份留底，之後照抄頂點、換位置。f 裡不能用隨機數
   stamp(key, f) {
     let s = STAMP.get(key); if (!s) { const k = new Kit(this.lod); k.fx = this.fx; k.gl = this.gl; f(k); const n = k.n; s = { n, H: k.H, pid: k.pid, pk: k.pk, i: k.i, p: k.p.slice(0, n * 3), nn: k.nn.slice(0, n * 3), u: k.u.slice(0, n * 2), c: k.c.slice(0, n * 4), m: k.m.slice(0, n * 3), pv: k.pv.slice(0, n) }; k._leave(); STAMP.set(key, s) }
