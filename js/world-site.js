@@ -61,7 +61,7 @@ export function createSite(W) {
     get count() { return sites.size }, warm: () => [husk(sm, { inst: 1 }), husk(mt, { inst: 1, cast: 1 }), husk(mt, { cast: 1 })],
     update(S, dt) {
       if (tick++ % 3 == 0) choose(S); for (const q of all) q.count = 0; for (const e of fleet.values()) e.n = 0; const on = !W.layer, t = u.uTime.value; grp.visible = on;
-      if (on) for (const o of list) { const s = sites.get(o); if (!s || o.v >= 1) { if (s) s.g.visible = false; continue } const q = stage(o), w = fw(o.b), d = fd(o.b), up = o.v < .5, dig = o.v <= 0; s.g.visible = !o.hid; if (s.pit) s.pit.visible = dig; if (o.hid) continue; const p = plan(o.m, w, d);
+      if (on) for (const o of list) { const s = sites.get(o); if (!s || o.v >= 1) { if (s) s.g.visible = false; continue } const q = stage(o), w = fw(o.b), d = fd(o.b), up = o.v < .5, dig = o.v <= 0; s.g.visible = true; if (s.pit) s.pit.visible = dig; const p = plan(o.m, w, d);
         // 鷹架：結構長到哪、搭到哪；外牆完成到哪、拆到哪
         const top = up ? q.cut + (q.k || q.e > .3 ? 1.1 : -.2) : q.fin; if (top > .6) { const e = crew(o.sd < 420 ? o.m.geo : o.m.lod || o.m.geo); if (e.n < CAP) { e.mesh.setMatrixAt(e.n, m4.compose(v3.set(o.c[0], o.y0, o.c[1]), qt.setFromAxisAngle(UP, o.rot * Math.PI / 2), sc.set(1, 1, 1))); e.g.attributes.aTop.setXY(e.n++, Math.min(top, o.m.h + 1.1), o.b.seed) } }
         if (up && !dig && o.sd < 800) for (const [x, z, h] of p.cols) { if (h < q.cut - .4 || h < q.hs * (q.k + .6)) continue; const L = Math.min(q.col, h) - q.cut + .1; if (L < .15 || cols.count >= MAXC) continue; const [a, b] = local(o, x, z); const c = o.m.h > 14 ? .62 : .34; put(cols, a, o.y0 + q.cut - .1, b, o.rot * Math.PI / 2, c, L, c) }
