@@ -5,7 +5,7 @@ import { N, CELL, HALF, FLAG, ix, inMap } from './data.js';
 import { figure, outfit, FIGS, BODY, J } from './models-people.js';
 import { WEAR, clothe, wearing } from './models-wear.js';
 import { HW } from './world-roads.js';
-import { clamp, patch, lin } from './world-util.js';
+import { clamp, patch, lin, SIG } from './world-util.js';
 const D = [[0, 1], [1, 0], [0, -1], [-1, 0]], WD = [[1, 0], [0, -1], [-1, 0], [0, 1]], side = (x, z) => D.findIndex(d => d[0] == x && d[1] == z), dot = (a, b) => a[0] * b[0] + a[1] * b[1];
 const VP = /* glsl */`
 attribute vec4 aC; attribute vec4 aB; attribute vec4 iA; attribute vec4 iC; attribute vec4 iD; uniform float uTime; uniform vec4 uPar[6]; varying vec3 vPc, vPl;
@@ -56,7 +56,7 @@ export function createPeople(W) {
   const hot = (x, z) => { let s = 0; for (const [a, b] of D) if (inMap(x + a, z + b)) { const id = sim.cellB[ix(x + a, z + b)], q = id && sim.buildings.get(id); if (q) s += SHOP.test(q.type) ? 3 : q.type == 'in' ? .25 : .8 } return s };
   const spot = p => { const e = p.side == 0 ? [p.al, p.o] : p.side == 1 ? [p.o, -p.al] : p.side == 2 ? [-p.al, -p.o] : [-p.o, p.al]; return [(p.x + .5) * CELL - HALF + e[0], (p.z + .5) * CELL - HALF + e[1]] };
   const cross = p => { const a = W.roads.arms(p.x, p.z), t = W.roads.junction(p.x, p.z) ? a[p.side] : 0; return t && t != 3 ? HW[t] : 0 }; // 這格路口要過的馬路半寬（匝道口也要停看聽）
-  const green = p => { const ax = p.side & 1; if (W.signalAt(p.x, p.z)) { if (W.parade?.on && W.parade.cuts((p.x + .5) * CELL - HALF + D[p.side][0] * 10, (p.z + .5) * CELL - HALF + D[p.side][1] * 10)) return false; const t = (u.uTime.value + ax * 8 + W.sigPhase(p.x, p.z) * 16) % 16; return t > 8.2 && t < 11.5 } const cx = (p.x + .5) * CELL - HALF + D[p.side][0] * 10, cz = (p.z + .5) * CELL - HALF + D[p.side][1] * 10; if (W.parade?.on && W.parade.cuts(cx, cz)) return false; for (const v of W.traffic?.V || []) if (v.v > .8 && Math.abs(v.x - cx) + Math.abs(v.z - cz) < 17) return false; return true };
+  const green = p => { const ax = p.side & 1; if (W.signalAt(p.x, p.z)) { if (W.parade?.on && W.parade.cuts((p.x + .5) * CELL - HALF + D[p.side][0] * 10, (p.z + .5) * CELL - HALF + D[p.side][1] * 10)) return false; const t = W.sigTime(p.x, p.z, ax); return t > SIG.Y + .2 && t < SIG.T - 4.5 } const cx = (p.x + .5) * CELL - HALF + D[p.side][0] * 10, cz = (p.z + .5) * CELL - HALF + D[p.side][1] * 10; if (W.parade?.on && W.parade.cuts(cx, cz)) return false; for (const v of W.traffic?.V || []) if (v.v > .8 && Math.abs(v.x - cx) + Math.abs(v.z - cz) < 17) return false; return true };
   function turn(p) { // 走到格子盡頭：直走、過馬路或轉彎
     const S = p.side, dm = [WD[S][0] * p.dir, WD[S][1] * p.dir], nx = p.x + dm[0], nz = p.z + dm[1], t = W.roadAt(nx, nz);
     if (!t || !inMap(nx, nz)) { const s = side(dm[0], dm[1]); p.side = s; p.dir = -dot(D[S], WD[s]) || 1; p.al = -p.dir * 6.4; return true } // 外側轉角

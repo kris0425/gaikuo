@@ -1,7 +1,7 @@
 // 天氣的樣子：天色變暗、雨絲、閃電、路面積水、雨傘。規則（什麼時候下雨）在 sim-sky.js，這裡只負責畫。
 // 所有材質共用兩組數字：uWx＝濕、雨、陰、閃光；uWind＝風向兩軸、風力、雨的時間。晴天全是 0，材質裡的判斷式直接跳過，不多花力氣。
 import * as THREE from 'three';
-import { clamp, lerp, ss, Geo } from './world-util.js';
+import { clamp, lerp, ss, Geo, SIGL } from './world-util.js';
 import { husk } from './world-warm.js';
 import { SKY } from './sim-sky.js';
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -49,7 +49,7 @@ export function createSky(W) {
   /* —— 夜裡濕路面上的燈影：每盞路燈、號誌、車燈各一道，朝看的人這邊拉長 —— */
   const sm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, uniforms: { uWx: u.uWx, uWind: u.uWind, uNight: u.uNight, uTime: u.uTime, uLayer: u.uLayer, uNoise: u.uNoise, uPw: { value: .001 } },
     vertexShader: `attribute vec4 aL,aK; uniform vec4 uWx; uniform float uNight,uTime,uLayer,uPw; varying vec2 vQ,vP; varying vec3 vC;
-      void main(){ vec3 L=aL.xyz, col=aK.rgb; float on=uNight; if(aK.w>1.5&&aK.w<2.5){ float t=mod(uTime+floor(aK.x)*8.+fract(aK.x)*16.,16.), st=t<6.4?1.:t<8.?0.:-1.; L.xz+=vec2(cos(aK.y),-sin(aK.y))*st*.6; col=st>.5?vec3(.08,.95,.40):st>-.5?vec3(1.,.60,.06):vec3(1.2,.10,.06); on=.35+.65*uNight; } if(aK.w>2.5) col*=step(.5,fract(uTime*2.2));
+      void main(){ vec3 L=aL.xyz, col=aK.rgb; float on=uNight; if(aK.w>1.5&&aK.w<2.5){ float st=0.; ${SIGL('aK.x')} L.xz+=vec2(cos(aK.y),-sin(aK.y))*st*.6; col=st>.5?vec3(.08,.95,.40):st>-.5?vec3(1.,.60,.06):vec3(1.2,.10,.06); on=.35+.65*uNight; } if(aK.w>2.5) col*=step(.5,fract(uTime*2.2));
         float g=aL.w, h=max(L.y-g,.3), H=max(cameraPosition.y-g,1.), wt=uWx.x;
         #ifdef SEA
         wt=.95;
