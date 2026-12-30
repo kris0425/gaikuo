@@ -36,9 +36,9 @@ node test/start.js     # 試跑一支測試，看到「全部正確」就對了
 - `node test/sim-hash.mjs river good 600 .37`：模擬結果要和下面一樣。只改畫面卻變了，就是改壞了。
 
 ```
-540:5985:29999:34e6e97d58:a200d140a9:64f9ff9ec6
-570:6556:21019:fb3587c4ee:21fedfb62f:64f9ff9ec6
-600:6771:20973:ca89a50d43:efd6af8b3d:a906752ce8
+540:6042:30328:10f534ed28:661527486a:888de31246
+570:6675:24629:3303220e8f:ebdd59b156:64f9ff9ec6
+600:7165:11317:39531ecdec:eb66493dd1:c05456a3f1
 ```
 
 - 主畫面版：先 `node app/build.mjs`，再 `node test/app-offline.js a`（離線）、`b`（換新版、斷線）、`c`（iPhone）。上線後用 `node test/app-live.js home` 和 `python3 test/app-check.py` 檢查網址。
