@@ -30,7 +30,7 @@ export function createStops(W) {
   function send(s) {
     const V = W.traffic.V, busy = c => V.some(v => v.p[v.j] == c && v.s < 15), up = search(s.c, s.h, true, (c, h, d) => d > 4 && !W.traffic.sees(c) && !busy(c)); if (!up || busy(up[0])) return false; const p = [...up], goals = [s.id]; let c = s.c, h = s.h;
     for (let k = 0; k < 3; k++) { const n = search(c, h, false, (e, g) => { const q = at.get(e); return q && q.some(t => t.h == g && !goals.includes(t.id) && road(t.x + D[g][0], t.z + D[g][1])) }, 1500); if (!n || n.length > 40) break; p.push(...n.slice(1)); c = n[n.length - 1]; const t = at.get(c).find(t => !goals.includes(t.id) && t.h == (STEP.indexOf(c - n[n.length - 2]))); if (!t) break; goals.push(t.id); h = t.h }
-    p.push(c + STEP[h]); p.push(...W.traffic.onward(c + STEP[h], h, 16)); const v = W.traffic.spawn(Int32Array.from(p), 'bus', 0, 4, false, null, 1); v.line = 1; v.goals = goals; v.age = .4; return true }
+    p.push(c + STEP[h]); p.push(...W.traffic.onward(c + STEP[h], h, 16)); const v = W.traffic.spawn(Int32Array.from(p), 'bus', 0, 4, false, null, 1); if (!W.traffic.room(v)) { V.pop(); return false } v.line = 1; v.goals = goals; v.age = .4; return true }
   const runs = () => L.length > 1 || L[0]?.b.type === 'depot'; // 轉運站一座就會發車
   const tod = h => h < 5.2 || h > 23.4 ? 0 : h < 6.5 ? .4 : h < 9.3 ? 1 : h < 16 ? .6 : h < 19.5 ? 1 : h < 21.5 ? .55 : .28;
   function lines(dt) {

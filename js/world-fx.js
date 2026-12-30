@@ -1,7 +1,7 @@
 // 特效：煙、火、塵土（全在頂點程式算，CPU 只管發射點）；燈光點；問題圖示。
 import * as THREE from 'three';
 import { FLAG, fw, fd, CELL, HALF } from './data.js';
-import { clamp, lerp, ss, hash, canvas2d } from './world-util.js';
+import { clamp, lerp, ss, hash, canvas2d, SIG, SIGL } from './world-util.js';
 import { centerOf } from './world-build.js';
 import { createPetals } from './world-petals.js';
 const quad = () => { const g = new THREE.InstancedBufferGeometry; g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = 0; return g };
@@ -48,7 +48,7 @@ export function createFx(W) {
   // —— 燈光點（街燈、號誌、車燈、警示燈） ——
   const pMat = own[own.push(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, uniforms: { uTime: u.uTime, uNight: u.uNight, uLayer: u.uLayer, uH: { value: 800 }, uPx: { value: 1 } },
     vertexShader: `attribute vec4 aG; attribute vec3 aCol; uniform float uTime,uNight,uLayer,uH,uPx; varying vec3 vC; varying float vK;
-      void main(){ vec3 q=position; float st=0.; if(aG.z>1.5&&aG.z<2.5){ float t=mod(uTime+floor(aG.w)*8.+fract(aG.w)*16.,16.); st=t<6.4?1.:t<8.?0.:-1.; q+=aCol*st*.6; } vec4 mv=viewMatrix*vec4(q,1.); gl_Position=projectionMatrix*mv; float s=aG.x*uH*projectionMatrix[1][1]*.5/max(1.,-mv.z); float mn=aG.y*uPx; float k=1.; if(s<mn){ k=max(.12,s/mn); s=mn; } gl_PointSize=min(s,96.); vec3 c=aCol; float on=uNight; vK=aG.z;
+      void main(){ vec3 q=position; float st=0.; if(aG.z>1.5&&aG.z<2.5){ ${SIGL('aG.w')} q+=aCol*st*.6; } vec4 mv=viewMatrix*vec4(q,1.); gl_Position=projectionMatrix*mv; float s=aG.x*uH*projectionMatrix[1][1]*.5/max(1.,-mv.z); float mn=aG.y*uPx; float k=1.; if(s<mn){ k=max(.12,s/mn); s=mn; } gl_PointSize=min(s,96.); vec3 c=aCol; float on=uNight; vK=aG.z;
         if(aG.z>1.5&&aG.z<2.5){ c=st>.5?vec3(.10,1.,.42):st>-.5?vec3(1.,.62,.06):vec3(1.,.10,.06); on=.75+.25*uNight; k=max(k,.35); }
         if(aG.z>2.5){ float f=step(.5,fract(uTime*2.2+aG.w)); c*=f; on=1.; } vC=c*on*k*(1.-uLayer*.8); if(on*k<.003) gl_Position=vec4(2.,2.,2.,1.); }`,
     fragmentShader: `varying vec3 vC; varying float vK; void main(){ float r=length(gl_PointCoord-.5)*2.; float a=exp(-r*r*5.)+smoothstep(.42,.2,r)*1.2; if(r>1.) discard; gl_FragColor=vec4(vC*a*1.5*(1.-smoothstep(.8,1.,r)),1.); }` })) - 1];
@@ -56,7 +56,12 @@ export function createFx(W) {
   const still = pts(7000), dyn = pts(4200); let rv = -1; { const d = dyn, { begin, add, end } = d; let on = false; d.begin = function () { begin.call(d); on = !!W.sky?.shine; if (on) W.sky.cars.n = 0 }; d.add = function (x, y, z, s, mn, k, ph, r, g, b) { add.call(d, x, y, z, s, mn, k, ph, r, g, b); if (on) W.sky.cars.add(x, y, z, y - .8, r, g, b, k) }; d.end = function () { end.call(d); if (on) W.sky.cars.end() } } // 路面濕的時候，車燈也映在地上
   function lamps() { still.begin(); for (const [x, y, z, k] of W.mega.bank.heads) still.add(x, y, z, 2.2, 1.4, 0, 0, k[0], k[1], k[2]); for (const [x, y, z, k, s] of W.deco?.heads || []) still.add(x, y, z, 1.7 * s, 1.2, 0, 0, k[0] * .7, k[1] * .7, k[2] * .7); for (const [x, y, z, k] of W.hills?.heads || []) still.add(x, y, z, 1.5, 1.1, 0, 0, k[0] * .8, k[1] * .8, k[2] * .8); for (const c of W.roads.chunks.values()) { for (const [x, y, z, k] of c.heads) still.add(x, y, z, 2.6, 1.5, 0, 0, k[0] * 1.1, k[1] * 1.1, k[2] * 1.1); if (c.sig) for (const s of c.sig) { const a = s[3] * Math.PI / 2, off = W.signalHead || [2.9, 5.68, .34], x = s[0] + off[0] * Math.cos(a) + off[2] * Math.sin(a), z = s[2] - off[0] * Math.sin(a) + off[2] * Math.cos(a); still.add(x, s[1] + off[1], z, 1.0, 1.3, 2, W.sigPhase(s[4], s[5]) + (s[3] & 1 ? 1 : 0), Math.cos(a), 0, -Math.sin(a)) } } still.end() }
   // 號誌：16 秒一輪，每個路口錯開。axis 0＝南北向。
-  W.sigPhase = (x, z) => .02 + hash(x, z, 77) * .95; W.sigState = (x, z, axis) => { const t = (u.uTime.value + axis * 8 + W.sigPhase(x, z) * 16) % 16; return t < 6.4 ? 0 : t < 8 ? 1 : 2 };
+  // 相連或只隔一格的路口一起變燈：大路口才清得空，兩個路口中間那一小段也才不會塞住
+  const sigs = new Map; let sigV = -1; W.sigPhase = (x, z) => {
+    const v = W.roads?.ver; if (v !== sigV) { sigs.clear(); sigV = v } const k = z * 128 + x, h = sigs.get(k); if (h !== undefined) return h; const L = [[x, z]], seen = new Set([k]); let m = k;
+    if (W.signalAt?.(x, z)) for (let i = 0; i < L.length && i < 400; i++) { const [a, b] = L[i]; m = Math.min(m, b * 128 + a); for (const [p, q] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const r of W.sim.road[(b + q) * 128 + a + p] ? [1, 2] : []) { const X = a + p * r, Z = b + q * r, c = Z * 128 + X; if (X < 0 || Z < 0 || X > 127 || Z > 127 || seen.has(c) || !W.signalAt(X, Z)) continue; seen.add(c); L.push([X, Z]) } }
+    const g = .02 + hash(m % 128, m / 128 | 0, 77) * .95; for (const [a, b] of L) sigs.set(b * 128 + a, g); return g };
+  W.sigTime = (x, z, axis) => (u.uTime.value + axis * SIG.T / 2 + W.sigPhase(x, z) * SIG.T) % SIG.T; W.sigState = (x, z, axis) => { const t = W.sigTime(x, z, axis); return t < SIG.G ? 0 : t < SIG.Y ? 1 : 2 };
   // —— 問題圖示 ——
   const ORDER = [FLAG.FIRE, FLAG.POWER, FLAG.WATER, FLAG.NOROAD, FLAG.SEWAGE, FLAG.GARBAGE, FLAG.ABANDON, FLAG.SICK, FLAG.CRIME, FLAG.NOWORK, FLAG.NOGOODS, FLAG.UPGRADE], IC = 420, ig = quad(), iA = attr(ig, 'aO', 4, IC), iB = attr(ig, 'aI', 4, IC), atlas = iconAtlas(); own.push(ig, atlas);
   const im = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { uA: { value: atlas }, uRes: { value: new THREE.Vector2(1, 1) }, uPx: { value: 1 }, uTime: u.uReal }, vertexShader: `attribute vec4 aO,aI; uniform vec2 uRes; uniform float uPx,uTime; varying vec2 vU; varying float vA; void main(){ vec4 p=projectionMatrix*viewMatrix*vec4(aO.xyz,1.); float b=sin(uTime*2.4+aO.x)*1.5; vec2 o=(position.xy*aI.y+aI.zw+vec2(0.,b))*uPx; p.xy+=o/uRes*2.*p.w; gl_Position=p; float i=aI.x; vU=(vec2(mod(i,8.),3.-floor(i/8.))+position.xy*vec2(.5,.5)+.5)/vec2(8.,4.); vA=aO.w; }`, fragmentShader: 'uniform sampler2D uA; varying vec2 vU; varying float vA; void main(){ vec4 c=texture2D(uA,vU); if(c.a<.02) discard; vec3 l=pow(c.rgb,vec3(2.2)); gl_FragColor=vec4(l,c.a*vA); }' }), icons = new THREE.Mesh(ig, im); icons.frustumCulled = false; icons.renderOrder = 60; scene.add(icons); own.push(im);
