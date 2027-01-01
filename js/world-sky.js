@@ -48,7 +48,7 @@ export function createSky(W) {
     path(x + (R() - .5) * 160, y0 + H, z + (R() - .5) * 160, x, y0, z, 30, 1, 1); bg.instanceCount = n; bA.needsUpdate = bB.needsUpdate = true; bolt = 1; pulse = [[0, 1], [.17, .55]]; W.wx.onBolt?.(clamp(d / 700, .3, 2.4), clamp(1.15 - d / 1800, .35, 1)) }
   /* —— 夜裡濕路面上的燈影：每盞路燈、號誌、車燈各一道，朝看的人這邊拉長 —— */
   const sm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, uniforms: { uWx: u.uWx, uWind: u.uWind, uNight: u.uNight, uTime: u.uTime, uLayer: u.uLayer, uNoise: u.uNoise, uPw: { value: .001 } },
-    vertexShader: `attribute vec4 aL,aK; uniform vec4 uWx; uniform float uNight,uTime,uLayer,uPw; varying vec2 vQ,vP; varying vec3 vC;
+    vertexShader: `attribute vec4 aL,aK; uniform vec4 uWx; uniform float uNight,uTime,uLayer,uPw; varying vec2 vQ,vP; varying vec3 vC; varying float vH;
       void main(){ vec3 L=aL.xyz, col=aK.rgb; float on=uNight; if(aK.w>1.5&&aK.w<2.5){ float st=0.; ${SIGL('aK.x')} L.xz+=vec2(cos(aK.y),-sin(aK.y))*st*.6; col=st>.5?vec3(.08,.95,.40):st>-.5?vec3(1.,.60,.06):vec3(1.2,.10,.06); on=.35+.65*uNight; } if(aK.w>2.5) col*=step(.5,fract(uTime*2.2));
         float g=aL.w, h=max(L.y-g,.3), H=max(cameraPosition.y-g,1.), wt=uWx.x;
         #ifdef SEA
@@ -59,9 +59,12 @@ export function createSky(W) {
         len=1.5+.8*h/max(sa,.2); w=.42+.05*h;
         #endif
          vQ=vec2(position.x,position.y*2.-1.);
-        float far=length(cameraPosition-vec3(L.x,g,L.z)), w1=max(w,far*uPw*.9); vP=L.xz+e*(s+(vQ.y<0.?min(len,s*.9+.2):len)*vQ.y)+n*w1*vQ.x; float k=wt*on*(1.-uLayer)*(.32+.68*(1.-sa))*(1.-smoothstep(700.,1900.,far))*w/w1; vC=col*k;
-        vec4 mv=viewMatrix*vec4(vP.x,g+.06,vP.y,1.); gl_Position=projectionMatrix*mv; vec4 q=projectionMatrix*vec4(mv.xyz*(1.-min(.5,.6/max(far,1.))),1.); gl_Position.z=q.z/max(q.w,.001)*gl_Position.w; if(k<.004||mv.z>-1.) gl_Position=vec4(2.,2.,2.,1.); }`,
-    fragmentShader: `varying vec2 vQ,vP; varying vec3 vC; uniform sampler2D uNoise; uniform vec4 uWind; uniform float uTime; void main(){ float n=texture2D(uNoise,vP*.13+vec2(uWind.w*.045,-uWind.w*.03)).b-.5, m=texture2D(uNoise,vP*.033).g, x=vQ.x+n*.8, a=exp(-x*x*6.)*smoothstep(1.,.6,abs(vQ.x))*smoothstep(1.,.1,abs(vQ.y))*(.45+.75*exp(-vQ.y*vQ.y*9.))*(.45+smoothstep(.36,.62,m));
+        float far=length(cameraPosition-vec3(L.x,g,L.z)), w1=max(w,far*uPw*.9); float o0=-min(len,s*.9+.2), o1=len, o=vQ.y<0.?o0:o1;
+         /* 靠近的那一端會跑到鏡頭後面：沿著燈影滑回鏡頭前面，整片都在後面才不畫。只丟掉後面那兩個角的話，剩下的會被扯成一片斜掛在半空的白光 */
+         float z0=(viewMatrix*vec4(L.x+e.x*s,g+.06,L.z+e.y*s,1.)).z, dz=(viewMatrix*vec4(e.x,0.,e.y,0.)).z, lim=-1.-abs((viewMatrix*vec4(n.x,0.,n.y,0.)).z)*w1, zA=z0+dz*o0, zB=z0+dz*o1; bool gone=zA>lim&&zB>lim||cameraPosition.y<g+.25; /* 高架橋上的燈影：人在橋下就看不到 */ if(!gone&&z0+dz*o>lim){ o=(lim-z0)/dz; vQ.y=(o-o0)/(o1-o0)*2.-1.; }
+         vP=L.xz+e*(s+o)+n*w1*vQ.x; vH=cameraPosition.y-g; float k=wt*on*(1.-uLayer)*(.32+.68*(1.-sa))*(1.-smoothstep(700.,1900.,far))*w/w1; vC=col*k;
+        vec4 mv=viewMatrix*vec4(vP.x,g+.06,vP.y,1.); gl_Position=projectionMatrix*mv; vec4 q=projectionMatrix*vec4(mv.xyz*(1.-min(.5,.6/max(far,1.))),1.); gl_Position.z=q.z/max(q.w,.001)*gl_Position.w; if(k<.004||gone) gl_Position=vec4(2.,2.,2.,1.); }`,
+    fragmentShader: `varying vec2 vQ,vP; varying vec3 vC; varying float vH; uniform sampler2D uNoise; uniform vec4 uWind; uniform float uTime; void main(){ float n=texture2D(uNoise,vP*.13+vec2(uWind.w*.045,-uWind.w*.03)).b-.5, m=texture2D(uNoise,vP*.033).g, x=vQ.x+n*.8, a=exp(-x*x*6.)*smoothstep(1.,.6,abs(vQ.x))*smoothstep(1.,.1,abs(vQ.y))*(.45+.75*exp(-vQ.y*vQ.y*9.))*(.45+smoothstep(.36,.62,m))*smoothstep(3.,17.,length(vec3(cameraPosition.xz-vP,vH))); /* 腳邊的淡掉，不然整片路面發白 */
         #ifdef SEA
         float r1=texture2D(uNoise,vec2(vP.x*.05+vP.y*.31,vP.y*.05-vP.x*.31)+uTime*vec2(.021,.013)).b, r2=texture2D(uNoise,vP*.21-uTime*vec2(.017,.024)).g; a*=.25+1.9*smoothstep(.42,.66,r1*.6+r2*.4);
         #endif
